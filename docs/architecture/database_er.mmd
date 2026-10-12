@@ -1,0 +1,127 @@
+%% BugLens - Database ER diagram (PostgreSQL 16)
+erDiagram
+    INVESTIGATIONS ||--|| BUG_REPORTS : "describes"
+    INVESTIGATIONS ||--o{ SOURCE_REFERENCES : "cites"
+    INVESTIGATIONS ||--o{ CODE_EVIDENCE : "locates"
+    INVESTIGATIONS ||--o{ INVESTIGATION_HYPOTHESES : "proposes"
+    INVESTIGATIONS ||--o{ TEST_RUNS : "executes"
+    INVESTIGATIONS ||--o{ REVIEW_DECISIONS : "reviewed_by"
+    INDEXED_DOCUMENTS ||--o{ DOCUMENT_CHUNKS : "split_into"
+    INDEXED_DOCUMENTS ||--o{ SOURCE_REFERENCES : "supports"
+
+    INVESTIGATIONS {
+        uuid id PK
+        text status
+        text repo_url
+        text commit_sha
+        text verification_status
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    BUG_REPORTS {
+        uuid id PK
+        uuid investigation_id FK
+        text title
+        text description
+        text repro_steps
+        text stack_trace
+        text source
+        text jira_key
+        timestamptz created_at
+    }
+
+    INDEXED_DOCUMENTS {
+        uuid id PK
+        text source_type
+        text external_id
+        text title
+        text body
+        text source_url
+        text[] affected_files
+        boolean synthetic
+        text content_hash
+        vector embedding
+        tsvector tsv
+        timestamptz created_at
+    }
+
+    DOCUMENT_CHUNKS {
+        uuid id PK
+        uuid document_id FK
+        int chunk_index
+        text content
+        vector embedding
+        timestamptz created_at
+    }
+
+    SOURCE_REFERENCES {
+        uuid id PK
+        uuid investigation_id FK
+        uuid document_id FK
+        text source_type
+        text external_id
+        text source_url
+        text snippet
+        float score
+        timestamptz created_at
+    }
+
+    CODE_EVIDENCE {
+        uuid id PK
+        uuid investigation_id FK
+        text file_path
+        text symbol
+        int start_line
+        int end_line
+        text reason
+        text commit_sha
+        timestamptz created_at
+    }
+
+    INVESTIGATION_HYPOTHESES {
+        uuid id PK
+        uuid investigation_id FK
+        text statement
+        text status
+        float confidence
+        timestamptz created_at
+    }
+
+    TEST_RUNS {
+        uuid id PK
+        uuid investigation_id FK
+        text command
+        text commit_sha
+        text outcome
+        int exit_code
+        int passed
+        int failed
+        int skipped
+        int duration_ms
+        text stdout
+        text stderr
+        text error
+        timestamptz started_at
+        timestamptz finished_at
+    }
+
+    WEBHOOK_EVENTS {
+        uuid id PK
+        text provider
+        text external_event_id
+        text event_type
+        jsonb payload
+        boolean signature_valid
+        boolean processed
+        timestamptz received_at
+    }
+
+    REVIEW_DECISIONS {
+        uuid id PK
+        uuid investigation_id FK
+        text decision
+        text reviewer
+        text comment
+        timestamptz created_at
+    }

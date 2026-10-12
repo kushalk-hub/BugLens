@@ -1,0 +1,68 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "buglens"
+version = "0.1.0"
+description = "AI-powered defect investigation and fix verification platform."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.29",
+    "pydantic>=2.6",
+    "pydantic-settings>=2.2",
+    "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+# Database / retrieval heavy deps
+db = [
+    "psycopg[binary]>=3.1",
+    "pgvector>=0.2.5",
+]
+# Embeddings (pulls torch; install only when needed)
+ml = [
+    "sentence-transformers>=2.6",
+    "numpy>=1.26",
+]
+# AI workflow
+ai = [
+    "langgraph>=0.1",
+]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.4",
+    "mypy>=1.10",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["shared*", "backend*", "ai*", "retrieval*", "code_intelligence*"]
+exclude = ["*tests*"]
+
+[tool.pytest.ini_options]
+testpaths = [
+    "shared/tests",
+    "backend/tests",
+    "ai/tests",
+    "retrieval/tests",
+    "code_intelligence/tests",
+    "tests",
+]
+pythonpath = ["."]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true

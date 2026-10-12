@@ -1,0 +1,392 @@
+# BugLens — API Contracts
+
+> **Status:** Scaffolded. Only `GET /api/v1/health` is implemented. All other endpoints and models
+> are the frozen target contract for Milestone 1 onward.
+
+- **Base path:** `/api/v1`
+- **Content type:** `application/json; charset=utf-8`
+- **Identifiers:** UUID v4
+- **Timestamps:** ISO 8601 with UTC offset, e.g. `2026-10-12T09:30:00Z`
+- **Source of truth:** the Pydantic models in [`../../shared/api_contracts/`](../../shared/api_contracts/)
+  and the enums in [`../../shared/enums/`](../../shared/enums/). This document explains them.
+
+---
+
+## 1. Shared status enums
+
+These are defined once in `shared/enums/status.py` and must not be re-declared anywhere else.
+
+### InvestigationStatus
+
+| Value | Meaning |
+|---|---|
+| `PENDING` | Created, not yet started |
+| `RUNNING` | At least one step is in progress |
+| `COMPLETED` | All steps finished; a verification status was produced |
+| `BLOCKED` | A required step could not run (sandbox, quota, policy) |
+| `FAILED` | The system itself errored unexpectedly |
+| `NEEDS_REVIEW` | Results exist; a human must decide before anything proceeds |
+
+### StepStatus
+
+| Value | Meaning |
+|---|---|
+| `PENDING` | Not started |
+| `RUNNING` | In progress |
+| `DONE` | Finished successfully |
+| `FAILED` | Errored; run continues where possible |
+| `SKIPPED` | Intentionally not run (prerequisite missing) |
+
+### TestOutcome
+
+| Value | Meaning |
+|---|---|
+| `PASSED` | Tests ran and all passed |
+| `FAILED` | Tests ran and at least one failed |
+| `NOT_RUN` | No test was executed |
+| `INCONCLUSIVE` | Ran but result is ambiguous (e.g. collection error, timeout) |
+
+### VerificationStatus
+
+| Value | Meaning |
+|---|---|
+| `VERIFIED` | Evidence and policy support the claim |
+| `NOT_VERIFIED` | Evidence and policy do not support the claim |
+| `NEEDS_REVIEW` | Insufficient or conflicting evidence; a human must decide |
+
+> **Rule:** verification status is computed by a deterministic function. A passing test alone never
+> yields `VERIFIED`.
+
+### ReviewDecision
+
+| Value | Meaning |
+|---|---|
+| `PENDING` | Awaiting a human decision |
+| `APPROVED` | Human accepted the report/proposal |
+| `REJECTED` | Human rejected it |
+| `CHANGES_REQUESTED` | Human asked for changes |
+
+### Other enums
+
+- **SourceType**: `MANUAL`, `JIRA`, `GITHUB_ISSUE`, `GITHUB_PR`, `CONFLUENCE`, `RCA`
+- **EvidenceType**: `HISTORY`, `CODE`, `TEST`, `DOCUMENT`
+- **HypothesisStatus**: `PROPOSED`, `SUPPORTED`, `CONTRADICTED`, `UNKNOWN`
+- **WebhookProvider**: `JIRA`, `GITHUB`
+
+---
+
+## 2. Error model
+
+Every non-2xx response uses one envelope:
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Human-readable summary.",
+    "details": [
+      { "field": "title", "issue": "must not be empty" }
+    ]
+  }
+}
+```
+
+`details` is optional and may be `[]`.
+
+### Error codes
+
+| HTTP | code | When |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | Request failed Pydantic validation |
+| 401 | `UNAUTHORIZED` | Missing/invalid credentials or webhook signature |
+| 404 | `NOT_FOUND` | Unknown investigation id (or report not ready) |
+| 409 | `CONFLICT` | Duplicate (e.g. idempotent webhook already processed) |
+| 422 | `UNPROCESSABLE_ENTITY` | Semantically invalid (e.g. unknown repo/commit) |
+| 429 | `RATE_LIMITED` | Upstream/LLM quota exhausted |
+| 502 | `UPSTREAM_ERROR` | Jira/Confluence/GitHub/LLM failure |
+| 503 | `SANDBOX_ERROR` | Test sandbox unavailable |
+| 500 | `INTERNAL_ERROR` | Unexpected server error |
+
+Codes live in `shared/errors/codes.py` and are raised as `BugLensError(code, message, http_status, details)`.
+
+---
+
+## 3. `POST /api/v1/investigations`
+
+Submit a bug report and start an investigation.
+
+### Request body — `InvestigationCreateRequest`
+
+| Field | Type | Req. | Validation |
+|---|---|---|---|
+| `title` | string | ✅ | 1–200 chars, not blank |
+| `description` | string | ✅ | 1–10 000 chars |
+| `repro_steps` | string \| null | ➖ | ≤ 5 000 chars |
+| `stack_trace` | string \| null | ➖ | ≤ 20 000 chars |
+| `source` | `SourceType` | ➖ | default `MANUAL` |
+| `jira_key` | string \| null | ➖ | ≤ 50 chars, pattern `^[A-Z][A-Z0-9]+-\d+$` |
+| `repo_url` | string \| null | ➖ | valid URL if provided |
+| `commit_sha` | string \| null | ➖ | 7–40 hex chars if provided |
+
+```json
+{
+  "title": "Payment total is incorrect when coupon and discount are combined",
+  "description": "Applying a 10% discount and a 10% coupon to a 100 subtotal returns the wrong total.",
+  "repro_steps": "1. Add items worth 100\n2. Apply a 10% discount\n3. Apply a 10% coupon",
+  "stack_trace": null,
+  "source": "MANUAL",
+  "jira_key": "PAY-142",
+  "repo_url": "https://github.com/example/shop",
+  "commit_sha": "a1b2c3d"
+}
+```
+
+### Response — `201 Created` — `InvestigationSummary`
+
+```json
+{
+  "id": "3f9c1e2a-7b4d-4e6f-9a10-2c3d4e5f6a7b",
+  "status": "PENDING",
+  "verification_status": null,
+  "repo_url": "https://github.com/example/shop",
+  "commit_sha": "a1b2c3d",
+  "created_at": "2026-10-12T09:30:00Z",
+  "updated_at": "2026-10-12T09:30:00Z"
+}
+```
+
+**Behaviour:** validates → persists `investigations` + `bug_reports` → returns immediately →
+runs the workflow in the background.
+
+### Errors
+
+| Status | code | Cause |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | Missing/short `title`, oversized fields, bad `jira_key` |
+| 422 | `UNPROCESSABLE_ENTITY` | `repo_url`/`commit_sha` cannot be resolved |
+| 500 | `INTERNAL_ERROR` | Persistence failure |
+
+---
+
+## 4. `GET /api/v1/investigations/{investigation_id}`
+
+Retrieve status, step progress, and summary results. Used for polling.
+
+### Path params
+
+| Param | Type | Validation |
+|---|---|---|
+| `investigation_id` | UUID | valid UUID v4 |
+
+### Response — `200 OK` — `InvestigationStatusResponse`
+
+```json
+{
+  "id": "3f9c1e2a-7b4d-4e6f-9a10-2c3d4e5f6a7b",
+  "status": "RUNNING",
+  "verification_status": null,
+  "repo_url": "https://github.com/example/shop",
+  "commit_sha": "a1b2c3d",
+  "steps": [
+    { "name": "Retrieval",         "status": "DONE",    "started_at": "2026-10-12T09:30:01Z", "finished_at": "2026-10-12T09:30:04Z", "error": null },
+    { "name": "Code analysis",     "status": "DONE",    "started_at": "2026-10-12T09:30:04Z", "finished_at": "2026-10-12T09:30:06Z", "error": null },
+    { "name": "AI planning",       "status": "RUNNING", "started_at": "2026-10-12T09:30:06Z", "finished_at": null, "error": null },
+    { "name": "Test execution",    "status": "PENDING", "started_at": null, "finished_at": null, "error": null },
+    { "name": "Verification",      "status": "PENDING", "started_at": null, "finished_at": null, "error": null }
+  ],
+  "created_at": "2026-10-12T09:30:00Z",
+  "updated_at": "2026-10-12T09:30:06Z"
+}
+```
+
+### Errors
+
+| Status | code | Cause |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | malformed UUID |
+| 404 | `NOT_FOUND` | no such investigation |
+
+---
+
+## 5. `GET /api/v1/investigations/{investigation_id}/report`
+
+Retrieve the structured report.
+
+### Response — `200 OK` — `ReportResponse`
+
+```json
+{
+  "investigation_id": "3f9c1e2a-7b4d-4e6f-9a10-2c3d4e5f6a7b",
+  "bug": {
+    "title": "Payment total is incorrect when coupon and discount are combined",
+    "description": "Applying a 10% discount and a 10% coupon to a 100 subtotal returns the wrong total."
+  },
+  "commit_sha": "a1b2c3d",
+  "test_outcome": "FAILED",
+  "verification_status": "NOT_VERIFIED",
+  "review_decision": "PENDING",
+  "facts": [
+    "Command \"pytest tests/ -q\" exited with code 1 at commit a1b2c3d (1 failed, 12 passed).",
+    "calculate_total is defined in shop/pricing.py lines 24 to 41."
+  ],
+  "hypotheses": [
+    { "statement": "The coupon may be computed on the original subtotal instead of the discounted total.", "status": "PROPOSED", "confidence": 0.6 }
+  ],
+  "unknowns": [
+    "Behaviour with partial refunds was not tested.",
+    "No candidate patch was proposed."
+  ],
+  "history_matches": [
+    {
+      "record_id": "9d2b...",
+      "title": "PAY-108 coupon and discount ordering",
+      "source_url": "confluence://RCA/PAY-108",
+      "source_type": "RCA",
+      "score": 0.83,
+      "snippet": "Coupon was applied before the discount, inflating the total...",
+      "synthetic": true,
+      "affected_files": ["shop/pricing.py"]
+    }
+  ],
+  "code_locations": [
+    {
+      "file_path": "shop/pricing.py",
+      "symbol": "calculate_total",
+      "start_line": 24,
+      "end_line": 41,
+      "reason": "name matches 'total'; listed in RCA PAY-108"
+    }
+  ],
+  "test_runs": [
+    {
+      "command": "pytest tests/ -q",
+      "commit_sha": "a1b2c3d",
+      "outcome": "FAILED",
+      "exit_code": 1,
+      "passed": 12,
+      "failed": 1,
+      "skipped": 0,
+      "duration_ms": 1840,
+      "stdout": "...",
+      "stderr": "",
+      "error": null,
+      "started_at": "2026-10-12T09:30:07Z",
+      "finished_at": "2026-10-12T09:30:09Z"
+    }
+  ],
+  "limitations": [
+    "History matches are synthetic and do not prove a shared root cause.",
+    "No code location reached high confidence."
+  ],
+  "policy_version": "v1",
+  "generated_at": "2026-10-12T09:30:10Z"
+}
+```
+
+### Errors
+
+| Status | code | Cause |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | malformed UUID |
+| 404 | `NOT_FOUND` | no such investigation |
+| 409 | `CONFLICT` | report not ready yet (investigation still `RUNNING`) |
+
+> When the report is not ready, return `409 CONFLICT` with message
+> `"report not ready; investigation status is RUNNING"`.
+
+---
+
+## 6. `POST /api/v1/webhooks/jira`
+
+Receive Jira webhook events. **Untrusted input** — verify signature, store, process idempotently.
+
+### Headers
+
+| Header | Required | Notes |
+|---|---|---|
+| `X-Hub-Signature` | ✅ (when secret configured) | HMAC-SHA256 of raw body, `sha256=<hex>` |
+| `X-Atlassian-Webhook-Identifier` | recommended | used as idempotency key |
+| `X-Event-Key` | recommended | e.g. `jira:issue_created` |
+
+### Request body
+
+Raw Jira event JSON (store verbatim in `webhook_events.payload`).
+
+```json
+{ "webhookEvent": "jira:issue_created", "issue": { "key": "PAY-142", "fields": { "summary": "..." } } }
+```
+
+### Response — `202 Accepted`
+
+```json
+{ "status": "accepted", "event_id": "evt_8f1c2d", "duplicate": false }
+```
+
+### Errors
+
+| Status | code | Cause |
+|---|---|---|
+| 401 | `UNAUTHORIZED` | missing/invalid signature |
+| 409 | `CONFLICT` | duplicate event already processed (`duplicate: true` optional) |
+| 400 | `VALIDATION_ERROR` | malformed payload |
+
+---
+
+## 7. `POST /api/v1/webhooks/github`
+
+Receive GitHub webhook events.
+
+### Headers
+
+| Header | Required | Notes |
+|---|---|---|
+| `X-Hub-Signature-256` | ✅ (when secret configured) | `sha256=<hex>` HMAC of raw body |
+| `X-GitHub-Event` | ✅ | e.g. `issues`, `pull_request` |
+| `X-GitHub-Delivery` | ✅ | idempotency key |
+
+### Response — `202 Accepted`
+
+```json
+{ "status": "accepted", "event_id": "7c1a2b3d", "duplicate": false }
+```
+
+Errors: same as Jira (`401` bad signature, `409` duplicate, `400` malformed).
+
+> **Idempotency:** `webhook_events` has a unique constraint on `(provider, external_event_id)`.
+> A repeat delivery returns `409 CONFLICT` (or `202` with `duplicate: true`) — never reprocess.
+
+---
+
+## 8. `GET /api/v1/health`
+
+Liveness/readiness for the app and its dependencies. **Implemented.**
+
+### Response — `200 OK`
+
+```json
+{
+  "status": "ok",
+  "version": "0.1.0",
+  "components": {
+    "database": "ok",
+    "llm": "unconfigured"
+  },
+  "time": "2026-10-12T09:30:00Z"
+}
+```
+
+- `status`: `ok` | `degraded` | `down`
+- `components.database`: `ok` | `down`
+- `components.llm`: `configured` | `unconfigured`
+
+Returns `503` with `status: "down"` if the database is unreachable.
+
+---
+
+## 9. Consistency rules
+
+1. Every endpoint returns either a documented success model or the error envelope.
+2. The frontend imports types generated from `shared/api_contracts/`; it does not redefine them.
+3. Adding/removing/renaming any field requires updating this document in the same PR.
+4. New status values are added to `shared/enums/` first, then used everywhere.
+5. `null` is used for "not yet available"; empty collections are `[]`, never `null`.

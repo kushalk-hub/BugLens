@@ -1,0 +1,69 @@
+{
+  "investigation_id": "3f9c1e2a-7b4d-4e6f-9a10-2c3d4e5f6a7b",
+  "bug": {
+    "title": "Payment total is incorrect when coupon and discount are combined",
+    "description": "Applying a 10% discount and a 10% coupon to a 100 subtotal returns the wrong total."
+  },
+  "commit_sha": "a1b2c3d",
+  "test_outcome": "FAILED",
+  "verification_status": "NOT_VERIFIED",
+  "review_decision": "PENDING",
+  "facts": [
+    "Command \"pytest tests/ -q\" exited with code 1 at commit a1b2c3d (1 failed, 12 passed).",
+    "calculate_total is defined in shop/pricing.py lines 24 to 41."
+  ],
+  "hypotheses": [
+    {
+      "statement": "The coupon may be computed on the original subtotal instead of the discounted total.",
+      "status": "PROPOSED",
+      "confidence": 0.6
+    }
+  ],
+  "unknowns": [
+    "Behaviour with partial refunds was not tested.",
+    "No candidate patch was proposed."
+  ],
+  "history_matches": [
+    {
+      "record_id": "9d2b6f10-0000-4000-8000-000000000001",
+      "title": "PAY-108 coupon and discount ordering",
+      "source_url": "confluence://RCA/PAY-108",
+      "source_type": "RCA",
+      "score": 0.83,
+      "snippet": "Coupon was applied before the discount, inflating the total.",
+      "synthetic": true,
+      "affected_files": ["shop/pricing.py"]
+    }
+  ],
+  "code_locations": [
+    {
+      "file_path": "shop/pricing.py",
+      "symbol": "calculate_total",
+      "start_line": 24,
+      "end_line": 41,
+      "reason": "name matches 'total'; listed in RCA PAY-108"
+    }
+  ],
+  "test_runs": [
+    {
+      "command": "pytest tests/ -q",
+      "commit_sha": "a1b2c3d",
+      "outcome": "FAILED",
+      "exit_code": 1,
+      "passed": 12,
+      "failed": 1,
+      "skipped": 0,
+      "duration_ms": 1840,
+      "stdout": "1 failed, 12 passed in 1.84s",
+      "stderr": "",
+      "error": null,
+      "started_at": "2026-10-12T09:30:07Z",
+      "finished_at": "2026-10-12T09:30:09Z"
+    }
+  ],
+  "limitations": [
+    "History matches are synthetic and do not prove a shared root cause."
+  ],
+  "policy_version": "v1",
+  "generated_at": "2026-10-12T09:30:10Z"
+}

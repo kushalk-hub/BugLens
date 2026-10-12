@@ -1,0 +1,44 @@
+%% BugLens - Data-flow diagram
+%% How data is transformed from raw input to the final evidence report.
+flowchart TD
+    A["Raw bug report<br/>title, description, repro, stack trace"] --> B["Normalise / validate<br/>Pydantic BugReportCreate"]
+    B --> C["Investigation record<br/>uuid + pinned commit_sha"]
+
+    C --> D1["Retrieval query text<br/>title + description"]
+    C --> D2["Code analysis input<br/>bug context + repo path"]
+
+    D1 --> E1["Embedding vector"]
+    D1 --> E2["tsquery keywords"]
+    D1 --> E3["trigram tokens"]
+    E1 --> F1["Semantic candidates"]
+    E2 --> F2["Keyword candidates"]
+    E3 --> F3["Fuzzy candidates"]
+    F1 --> G["RRF merge + threshold"]
+    F2 --> G
+    F3 --> G
+    G --> H["Ranked HistoryMatch list<br/>with source references"]
+
+    D2 --> I1["Parsed symbols<br/>file, name, lines"]
+    I1 --> I2["Scored CodeLocation list"]
+
+    H --> J["Evidence pack - history"]
+    I2 --> J
+
+    J --> K["LLM plan<br/>hypotheses + steps<br/>JSON validated"]
+    K --> L["Permitted test command<br/>allow-list check"]
+    L --> M["Sandbox execution"]
+    M --> N["TestRun<br/>exit code, summary, logs, timings"]
+    N --> O["Evidence extraction<br/>file/line refs + test facts"]
+
+    J --> P["Deterministic verification"]
+    O --> P
+    P --> Q["Report<br/>facts / hypotheses / unknowns<br/>test outcome + verification status"]
+
+    Q --> R["Persisted report + source references"]
+    R --> S["Frontend dashboard"]
+    S --> T["Human review decision"]
+    T --> R
+
+    style C fill:#eef,stroke:#446
+    style Q fill:#efe,stroke:#464
+    style T fill:#fee,stroke:#644

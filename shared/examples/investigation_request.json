@@ -1,0 +1,10 @@
+{
+  "title": "Payment total is incorrect when coupon and discount are combined",
+  "description": "Applying a 10% discount and a 10% coupon to a 100 subtotal returns the wrong total.",
+  "repro_steps": "1. Add items worth 100\n2. Apply a 10% discount\n3. Apply a 10% coupon",
+  "stack_trace": null,
+  "source": "MANUAL",
+  "jira_key": "PAY-142",
+  "repo_url": "https://github.com/example/shop",
+  "commit_sha": "a1b2c3d"
+}

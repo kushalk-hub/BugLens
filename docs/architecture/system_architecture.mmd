@@ -1,0 +1,71 @@
+%% BugLens - High-level system architecture
+%% Render at https://mermaid.live or in any Mermaid-capable viewer.
+flowchart TD
+    subgraph Clients["Clients & Sources"]
+        DEV["Developer / QA"]
+        JIRA["Jira"]
+        GH["GitHub"]
+    end
+
+    subgraph FE["Frontend - React + Vite + TS"]
+        FORM["Bug Submission Form"]
+        PROG["Investigation Progress"]
+        REPORTUI["Evidence Report Dashboard"]
+    end
+
+    subgraph API["Backend - FastAPI"]
+        ROUTES["API Routes /api/v1"]
+        VALID["Pydantic Validation"]
+        SVC["Investigation Service"]
+        WHK["Webhook Handlers"]
+    end
+
+    subgraph AIL["AI Module"]
+        GRAPH["LangGraph Workflow"]
+        PLAN["Planner + Hypotheses"]
+        LLM["LLM Client"]
+    end
+
+    subgraph RET["Retrieval Module"]
+        HYB["Hybrid Search + RRF"]
+        EMB["Embeddings"]
+        INTEG["Jira / Confluence / GitHub"]
+    end
+
+    subgraph CI["Code Intelligence Module"]
+        ANALYZE["Repository Analysis"]
+        PARSE["AST / tree-sitter"]
+        RUNNER["Sandbox Test Runner"]
+        EVID["Evidence Extraction"]
+    end
+
+    subgraph DATA["Data Layer"]
+        PG[("PostgreSQL 16<br/>pgvector + tsvector + pg_trgm")]
+        REPO[("Sample Repository<br/>pinned commit")]
+    end
+
+    OLLAMA["Ollama / OpenRouter"]
+
+    DEV --> FORM
+    JIRA -->|webhook| WHK
+    GH -->|webhook| WHK
+    FORM -->|POST investigations| ROUTES
+    ROUTES --> VALID --> SVC
+    WHK --> SVC
+    SVC --> GRAPH
+    GRAPH --> HYB
+    GRAPH --> ANALYZE
+    GRAPH --> PLAN --> LLM --> OLLAMA
+    HYB --> EMB
+    HYB --> INTEG
+    ANALYZE --> PARSE
+    ANALYZE --> RUNNER
+    RUNNER --> EVID
+    HYB --> PG
+    INTEG --> PG
+    PARSE --> REPO
+    RUNNER --> REPO
+    SVC --> PG
+    SVC --> REPORTUI
+    SVC --> PROG
+    REPORTUI --> DEV

@@ -1,0 +1,59 @@
+%% BugLens - Sequence diagram: bug investigation
+sequenceDiagram
+    autonumber
+    actor User
+    participant FE as Frontend
+    participant API as FastAPI Backend
+    participant SVC as Investigation Service
+    participant WF as LangGraph Workflow
+    participant RET as Retrieval
+    participant CI as Code Intelligence
+    participant LLM as LLM Client
+    participant SBX as Sandbox Test Runner
+    participant DB as PostgreSQL
+
+    User->>FE: Submit bug report
+    FE->>API: POST /api/v1/investigations
+    API->>API: Validate with Pydantic
+    API->>SVC: create_investigation(bug)
+    SVC->>DB: INSERT investigation (PENDING)
+    API-->>FE: 201 Created { investigation_id, status }
+
+    SVC->>WF: start workflow (background)
+    WF->>DB: UPDATE status RUNNING
+    WF->>RET: search_history(bug)
+    RET->>DB: semantic + keyword + fuzzy query
+    RET->>RET: merge with RRF
+    RET-->>WF: ranked HistoryMatch list (may be empty)
+
+    WF->>CI: analyze_repository(bug, history)
+    CI->>CI: parse symbols (AST)
+    CI-->>WF: candidate CodeLocation list
+
+    WF->>LLM: generate plan (bug + evidence)
+    LLM-->>WF: hypotheses + steps (JSON, validated)
+
+    WF->>SBX: run_tests(commit, permitted command)
+    SBX-->>WF: TestRun (exit code, summary, logs)
+
+    WF->>CI: extract_evidence(code + tests)
+    CI-->>WF: EvidencePack
+
+    WF->>WF: decide verification status (deterministic)
+    WF->>DB: persist steps, hypotheses, test_runs, report
+    WF->>DB: UPDATE status COMPLETED or NEEDS_REVIEW
+
+    loop every 1-2 seconds while RUNNING
+        FE->>API: GET /api/v1/investigations/{id}
+        API->>SVC: get_investigation(id)
+        SVC->>DB: SELECT status + steps
+        API-->>FE: progress
+    end
+
+    FE->>API: GET /api/v1/investigations/{id}/report
+    API-->>FE: structured report
+    FE-->>User: findings, evidence, uncertainty
+
+    User->>FE: Review decision
+    FE->>API: review action
+    API->>DB: INSERT review_decision

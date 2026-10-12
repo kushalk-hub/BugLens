@@ -1,0 +1,73 @@
+# ============================================================
+# BugLens local development stack
+#   docker compose up -d postgres      # just the DB
+#   docker compose up                  # full stack
+# NOTE: the test sandbox is a separate, isolated container and is
+# NOT part of this compose file (see code_intelligence/README.md).
+# ============================================================
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: buglens-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-buglens}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-buglens_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-buglens}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - buglens_pgdata:/var/lib/postgresql/data
+      # Fresh install only: initdb runs this once on an empty volume.
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/00_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-buglens} -d ${POSTGRES_DB:-buglens}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    container_name: buglens-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-buglens}:${POSTGRES_PASSWORD:-buglens_dev_password}@postgres:5432/${POSTGRES_DB:-buglens}
+      APP_PORT: ${APP_PORT:-8000}
+      LLM_PROVIDER: ${LLM_PROVIDER:-openrouter}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openai/gpt-4o-mini}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-sentence-transformers/all-MiniLM-L6-v2}
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    volumes:
+      - ./backend:/app/backend:ro
+      - ./shared:/app/shared:ro
+      - ./ai:/app/ai:ro
+      - ./retrieval:/app/retrieval:ro
+      - ./code_intelligence:/app/code_intelligence:ro
+    command: uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: ../docker/frontend.Dockerfile
+    container_name: buglens-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000/api/v1}
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    command: npm run dev -- --host 0.0.0.0
+
+volumes:
+  buglens_pgdata:

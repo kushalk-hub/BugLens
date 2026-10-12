@@ -1,0 +1,81 @@
+%% BugLens - Component interaction diagram
+%% Shows modules and the frozen contracts (shared) between them.
+flowchart LR
+    subgraph Shared["shared/ - frozen contracts"]
+        SCHEMAS["api_contracts<br/>Pydantic models"]
+        ENUMS["enums<br/>statuses"]
+        ERRORS["errors<br/>error codes"]
+    end
+
+    subgraph Frontend["frontend/ (Member 1)"]
+        APICLIENT["apiClient.ts"]
+        TYPES["types (generated from contracts)"]
+    end
+
+    subgraph Backend["backend/ (Member 2)"]
+        MAIN["app.main"]
+        INVAPI["api/v1/investigations"]
+        WHAPI["api/v1/webhooks"]
+        INVWFSVC["services/investigation_service"]
+        STATE["core/state"]
+    end
+
+    subgraph AIM["ai/ (Member 2)"]
+        LGRAPH["workflows/investigation_graph"]
+        PROMPTS["prompts/"]
+        CLIENT["llm/client"]
+    end
+
+    subgraph Retrieval["retrieval/ (Member 3)"]
+        SEARCH["hybrid_search.search_history"]
+        RRF["hybrid_search.rrf"]
+        EMB["embeddings.embed_query"]
+        JIRAI["integrations.jira"]
+        CONFI["integrations.confluence"]
+        GHI["integrations.github"]
+        WHOOKS["webhooks.verify_and_normalize"]
+    end
+
+    subgraph CodeIntel["code_intelligence/ (Member 4)"]
+        LOC["symbols.localize"]
+        IDX["parsing.ast_indexer"]
+        TESTRN["test_runner.run_tests"]
+        EVIDX["evidence.extract"]
+    end
+
+    subgraph DB["database/ (Member 3)"]
+        SCHEMA["schema.sql"]
+        MIG["migrations/"]
+        SEED["seeds/"]
+    end
+
+    APICLIENT -->|"HTTP JSON"| INVAPI
+    TYPES -.reads.-> SCHEMAS
+    INVAPI --> INVWFSVC
+    WHAPI --> WHOOKS
+    INVWFSVC --> LGRAPH
+    LGRAPH --> SEARCH
+    LGRAPH --> LOC
+    LGRAPH --> TESTRN
+    LGRAPH --> CLIENT --> PROMPTS
+    SEARCH --> RRF
+    SEARCH --> EMB
+    WHOOKS --> JIRAI
+    WHOOKS --> CONFI
+    WHOOKS --> GHI
+    LOC --> IDX
+    TESTRN --> EVIDX
+    SEARCH --> DB
+    JIRAI --> DB
+    CONFI --> DB
+    GHI --> DB
+    SCHEMA --> MIG
+    MIG --> SEED
+
+    SCHEMAS --- INVWFSVC
+    SCHEMAS --- SEARCH
+    SCHEMAS --- LOC
+    SCHEMAS --- TESTRN
+    SCHEMAS --- APICLIENT
+    ENUMS --- INVWFSVC
+    ERRORS --- INVAPI
