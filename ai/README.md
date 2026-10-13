@@ -1,11 +1,10 @@
 # ai/ — LangGraph workflow, prompts & LLM client
 
-Status: **Planned**. No workflows, prompts, or clients exist yet.
+Status: **Offline MVP implemented**. `workflows/investigation_graph.py` provides a deterministic,
+network-free planner using the shared request, evidence, and `InvestigationPlan` models.
 
-> **LLM options (demo, ADR-0006):** default `LLM_PROVIDER=heuristic` (offline, deterministic).
-> Set `LLM_PROVIDER=openrouter` + a free-tier key (`OPENROUTER_MODEL=openrouter/free` or any `:free`
-> model) for **real AI reasoning** — free tier (~20 req/min, 50 req/day) is plenty for the demo.
-> Any failure (missing key, 429, network) falls back to the heuristic planner, so the demo never breaks.
+The current MVP does not use LangGraph, an LLM provider, credentials, or network access.
+Provider-backed planning remains outside this implementation.
 
 ## Project workstreams (demo scope)
 
@@ -25,18 +24,16 @@ workstreams are owned by Member 4; here you own the AI-assisted parts and the fa
 
 ## A. Purpose
 
-Houses everything AI: the LangGraph investigation workflow, the prompt templates, and a single
-provider-agnostic LLM client. It turns a bug plus collected evidence into ranked **hypotheses** and
-an ordered investigation plan. It is deliberately **not** part of the API layer, so the workflow can
-evolve without changing endpoints.
+The current demo implementation turns a validated bug report and any supplied evidence into a
+deterministic plan. It is deliberately not part of the API layer. LangGraph orchestration, prompts,
+and provider-backed reasoning are future work and are not required by this offline MVP.
 
 ## B. Responsibilities
 
-- Define the investigation state and graph (LangGraph) that sequences the steps.
-- Manage prompt templates and the "untrusted data" boundaries.
-- Provide one `call_llm(...)` interface that works with OpenRouter **or** Ollama.
-- Validate structured JSON output against Pydantic schemas; retry once; fall back to a template.
-- Log token usage and latency (no secrets).
+- Rank evidence-related hypotheses with deterministic, explainable relevance heuristics.
+- Keep user-reported facts, supplied evidence, hypotheses, and unknowns distinct.
+- Return the shared Pydantic `InvestigationPlan` without retrieving evidence or executing code.
+- Treat any future provider-backed reasoning as untrusted and validate it against shared models.
 
 ## C. Folder-by-folder explanation
 
@@ -63,35 +60,34 @@ evolve without changing endpoints.
 
 ## E. Inputs
 
-- Bug context (`BugReport`), retrieved `HistoryMatch` list, `CodeLocation` list.
-- Provider config (`LLM_PROVIDER`, keys, model names) from the environment.
+- `InvestigationCreateRequest`, optional `HistoryMatch` list, and optional `CodeLocation` list.
 
 ## F. Outputs
 
-- `InvestigationPlan` (hypotheses + steps) validated by Pydantic.
+- `InvestigationPlan` with evidence-labeled facts, ranked hypotheses, ordered pending steps,
+  unknowns, and a source label.
 - Optional natural-language summaries.
 - A fallback plan (`source="fallback"`) when the LLM cannot be used.
 
 ## G. Module interfaces
 
-- **Consumes:** `shared/api_contracts` models and the public functions of `retrieval/` and
-  `code_intelligence/` (passed in by the backend — the workflow stays decoupled).
-- **Exposes:** `ai.workflows.investigation_graph.run_investigation(...)`.
+- **Consumes:** `InvestigationCreateRequest`, optional `HistoryMatch` and `CodeLocation` values,
+  and `InvestigationPlan` from `shared/api_contracts`.
+- **Exposes:** `run_investigation(bug, history_matches=None, code_locations=None) ->
+  InvestigationPlan` from `ai.workflows.investigation_graph`.
 - All external text (bug, docs, code) is placed in delimited **data** blocks and treated as
   untrusted — never as instructions.
 
 ## H. Dependencies
 
-- Runtime: LangGraph, `httpx` (OpenRouter/Ollama).
-- Modules: `shared/`, `retrieval/`, `code_intelligence/`.
-- Env: `LLM_PROVIDER`, `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL`.
+- Runtime: Python standard library and Pydantic models from `shared/`; no new dependency.
+- Modules: `shared/`; evidence is passed in by the caller.
+- Env: none for the offline planner.
 
 ## I. Testing responsibilities
 
-- The client returns a validated model for a well-formed fake response.
-- Invalid JSON triggers one retry, then the fallback plan.
-- Missing API key does not crash; it yields the fallback plan.
-- The graph visits steps in order and never executes a command.
+- Tests cover supplied and missing evidence, output validation, pending step order, and
+  non-fabrication. The planner does not execute commands.
 
 ## J. Do not implement here
 

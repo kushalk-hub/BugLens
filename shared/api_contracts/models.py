@@ -8,6 +8,7 @@ in the same pull request.
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -123,6 +124,14 @@ class Hypothesis(BaseModel):
     statement: str
     status: HypothesisStatus = HypothesisStatus.PROPOSED
     confidence: float | None = Field(default=None, ge=0.0, le=1.0)
+
+
+class InvestigationPlan(BaseModel):
+    facts: list[str] = Field(default_factory=list)
+    hypotheses: list[Hypothesis] = Field(default_factory=list)
+    steps: list[InvestigationStep] = Field(default_factory=list)
+    unknowns: list[str] = Field(default_factory=list)
+    source: Literal["heuristic", "llm", "fallback"] = "heuristic"
 
 
 class TestRun(BaseModel):

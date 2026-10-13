@@ -1,15 +1,19 @@
 # ai/workflows
 
-The LangGraph investigation workflow.
+The deterministic, offline investigation planner.
 
-Suggested files:
-- `state.py` — the workflow state (bug, history matches, code locations, plan, test run, verdict).
-- `nodes.py` — one function per step: `retrieve`, `localize`, `plan`, `run_tests`, `verify`.
-- `investigation_graph.py` — wires nodes into a graph; `run_investigation(...)` entry point.
+`investigation_graph.py` exposes:
 
-Rules:
-- Nodes call only public module functions.
-- The graph proposes; it never decides the verdict or executes arbitrary commands.
-- Keep the graph small; a plain function sequence is an acceptable fallback for the MVP.
+```python
+run_investigation(
+    bug: InvestigationCreateRequest,
+    history_matches: list[HistoryMatch] | None = None,
+    code_locations: list[CodeLocation] | None = None,
+) -> InvestigationPlan
+```
+
+The planner uses simple evidence relevance heuristics, labels facts by provenance, keeps
+hypotheses separate from unknowns, and returns ordered steps marked `PENDING`. It neither
+retrieves evidence nor executes code or tests.
 
 Owner: Member 2.

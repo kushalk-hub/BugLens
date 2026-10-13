@@ -12,6 +12,7 @@ formats, response fields, or status strings.
 ## B. Responsibilities
 
 - Request/response **Pydantic models** for the API.
+- Shared workflow models, including the AI planner's `InvestigationPlan`.
 - **Enums** for every status/type used anywhere.
 - **Error codes** and the common exception.
 - **JSON examples** for documentation, tests, and onboarding.
@@ -50,7 +51,7 @@ Define once, import everywhere:
 ```python
 from shared.api_contracts.models import (
     InvestigationCreateRequest, InvestigationSummary, InvestigationStatusResponse,
-    HistoryMatch, CodeLocation, Hypothesis, TestRun, ReportResponse,
+    HistoryMatch, CodeLocation, Hypothesis, InvestigationPlan, TestRun, ReportResponse,
     WebhookAcceptedResponse, HealthResponse, ErrorEnvelope,
 )
 from shared.enums.status import (
@@ -81,3 +82,8 @@ from shared.errors import ErrorCode, ERROR_HTTP_STATUS, BugLensError
 - **Owned by:** all four members.
 - **Change process:** any change is a contract change — update the model
   and `docs/api/API_CONTRACTS.md`, then notify the whole team before merging.
+
+`InvestigationPlan` is an internal workflow contract. Its facts must be limited to
+user-reported statements or supplied evidence; hypotheses and unknowns remain separate.
+Adding this model is a coordinated contract change and requires review from all module owners
+before it is merged.
