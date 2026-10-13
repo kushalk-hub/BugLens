@@ -1,0 +1,73 @@
+record_id,source_project,source_issue_id,title,bug_category,fix_pr_id,changed_files,reproduction_status
+FLASK-4935,pallets/flask,4856,Fix subdomain inheritance for nested blueprints.,incorrect_behavior,4935,['src/flask/blueprints.py'],patch_and_test_evidence_verified
+FLASK-4560,pallets/flask,4559,Fix old behavior in `register_error_handler()` ,error_handling,4560,['src/flask/scaffold.py'],patch_and_test_evidence_verified
+FLASK-4230,pallets/flask,4229,Handlers are called in wrong order when using nested blueprints,incorrect_behavior,4230,['src/flask/app.py'],patch_and_test_evidence_verified
+FLASK-4169,pallets/flask,4096,"Exceptions are sometimes replaced with ""TypeError: exceptions must derive from BaseException""",error_handling,4169,['src/flask/cli.py'],patch_and_test_evidence_verified
+FLASK-4132,pallets/flask,,Fix registering a blueprint twice with differing names,incorrect_behavior,4132,['src/flask/blueprints.py'],patch_and_test_evidence_verified
+FLASK-4063,pallets/flask,4062,Url prefix duplicating when instanticiating multiple apps with nested blueprints,incorrect_behavior,4063,['src/flask/blueprints.py'],patch_and_test_evidence_verified
+FLASK-4036,pallets/flask,4037,The Blueprint(url_prefix) parameter is not working when using nesting blueprint,incorrect_behavior,4036,['src/flask/blueprints.py'],patch_and_test_evidence_verified
+FLASK-3964,pallets/flask,,Fix wrapped view function comparison,error_handling,3964,"['src/flask/app.py', 'src/flask/helpers.py']",patch_and_test_evidence_verified
+FLASK-3456,pallets/flask,3452,Catch-all route doesn't work when static_folder ends in forwardslash,incorrect_behavior,3456,['src/flask/helpers.py'],patch_and_test_evidence_verified
+FLASK-3278,pallets/flask,3277,[tutorial] flaskr's pytest does not pass due to test_db.py#test_get_close_db fail.,incorrect_behavior,3278,['flask/helpers.py'],patch_and_test_evidence_verified
+FLASK-3247,pallets/flask,,fix string concats left over by black,incorrect_behavior,3247,"['src/flask/app.py', 'src/flask/cli.py', 'src/flask/ctx.py', 'src/flask/helpers.py', 'src/flask/testing.py']",patch_and_test_evidence_verified
+FLASK-3232,pallets/flask,3207,Convert make_test_environ_builder into EnvironBuilder subclass,configuration,3232,"['flask/app.py', 'flask/testing.py']",patch_and_test_evidence_verified
+FLASK-3229,pallets/flask,,Fix style issues on master using Black,incorrect_behavior,3229,['flask/cli.py'],patch_and_test_evidence_verified
+FLASK-3179,pallets/flask,3138,MethodView methods not inherited,error_handling,3179,['flask/views.py'],patch_and_test_evidence_verified
+FLASK-3157,pallets/flask,42,Document URL Redirection Behaviour and how to use it,incorrect_behavior,3157,['flask/testing.py'],patch_and_test_evidence_verified
+FLASK-3124,pallets/flask,,fix 'static_url_path' defaulting for empty paths,edge_case,3124,"['flask/app.py', 'flask/blueprints.py', 'flask/helpers.py']",patch_and_test_evidence_verified
+FLASK-2963,pallets/flask,2961,Flask doens't run when APP is specified with full path,error_handling,2963,['flask/cli.py'],patch_and_test_evidence_verified
+FLASK-2957,pallets/flask,,Fix #2943: Allow bytesio partial content,incorrect_behavior,2957,['flask/helpers.py'],patch_and_test_evidence_verified
+FLASK-2936,pallets/flask,2935,copy_current_request_context copies old session object,incorrect_behavior,2936,['flask/ctx.py'],patch_and_test_evidence_verified
+FLASK-2934,pallets/flask,2933,flask.send_file can't handle some attachment_filename with unicode characters,error_handling,2934,['flask/helpers.py'],patch_and_test_evidence_verified
+FLASK-2928,pallets/flask,2926,Default port overrides requesting a system assigned port,edge_case,2928,['flask/app.py'],patch_and_test_evidence_verified
+FLASK-2825,pallets/flask,,Fixes issue #2824 flask --version,incorrect_behavior,2825,['flask/cli.py'],patch_and_test_evidence_verified
+FLASK-2748,pallets/flask,,"Fix blueprint route for """"",incorrect_behavior,2748,['flask/blueprints.py'],patch_and_test_evidence_verified
+FLASK-2730,pallets/flask,,Fix registering partials as view functions,incorrect_behavior,2730,['flask/blueprints.py'],patch_and_test_evidence_verified
+FLASK-2711,pallets/flask,2352,Make session serializer extensible,incorrect_behavior,2711,['flask/json/tag.py'],patch_and_test_evidence_verified
+FLASK-2665,pallets/flask,,Fix the bug of cache function in `get_json` method.,parsing,2665,['flask/wrappers.py'],patch_and_test_evidence_verified
+FLASK-2223,pallets/flask,1286,send_file fails when filename contains unicode symbols,regression,2223,['flask/helpers.py'],patch_and_test_evidence_verified
+FLASK-2123,pallets/flask,2118,config.from_pyfile crashes on Python 3 when source isn't encoded in default encoding,error_handling,2123,['flask/config.py'],patch_and_test_evidence_verified
+FLASK-2003,pallets/flask,,Fix error in send_file helper,error_handling,2003,['flask/helpers.py'],patch_and_test_evidence_verified
+FLASK-1560,pallets/flask,1559,"url_for('static', _external=True) gives bogus url with app.url_map.host_matching = True",regression,1560,['flask/app.py'],patch_and_test_evidence_verified
+FLASK-0862,pallets/flask,,Minor test fixes,regression,862,"['flask/testsuite/ext.py', 'flask/testsuite/helpers.py']",patch_and_test_evidence_verified
+FLASK-0816,pallets/flask,,Fix #815,incorrect_behavior,816,"['flask/app.py', 'flask/testsuite/basic.py']",patch_and_test_evidence_verified
+FLASK-0751,pallets/flask,,"fixing issues found while debugging, fix error in 1 test",error_handling,751,"['flask/app.py', 'flask/testsuite/appctx.py']",patch_and_test_evidence_verified
+FLASK-0745,pallets/flask,,fix data types in after_request test,error_handling,745,['flask/testsuite/basic.py'],patch_and_test_evidence_verified
+FLASK-0744,pallets/flask,,2 small fixes for metaclass and import usage,incorrect_behavior,744,"['flask/app.py', 'flask/config.py', 'flask/debughelpers.py', 'flask/exthook.py', 'flask/helpers.py', 'flask/testing.py', 'flask/views.py']",patch_and_test_evidence_verified
+FLASK-0743,pallets/flask,,fix iterator in testsuite helpers,incorrect_behavior,743,['flask/testsuite/helpers.py'],patch_and_test_evidence_verified
+FLASK-0739,pallets/flask,,Fix leak in leak detection code,error_handling,739,['flask/testsuite/__init__.py'],patch_and_test_evidence_verified
+FLASK-0737,pallets/flask,,Fix some literals,incorrect_behavior,737,"['flask/testsuite/basic.py', 'flask/testsuite/blueprints.py', 'flask/testsuite/helpers.py', 'flask/testsuite/regression.py', 'flask/testsuite/reqctx.py', 'flask/testsuite/signals.py', 'flask/testsuite/templating.py', 'flask/testsuite/testing.py', 'flask/testsuite/views.py']",patch_and_test_evidence_verified
+FLASK-0735,pallets/flask,,"introduce six lib, used python-modernize + manual fix",incorrect_behavior,735,"['flask/_compat.py', 'flask/helpers.py', 'flask/json.py', 'flask/sessions.py', 'flask/templating.py', 'flask/testsuite/__init__.py', 'flask/testsuite/basic.py', 'flask/testsuite/blueprints.py', 'flask/testsuite/config.py', 'flask/testsuite/ext.py', 'flask/testsuite/helpers.py', 'flask/testsuite/testing.py']",patch_and_test_evidence_verified
+FLASK-0614,pallets/flask,,Minor fix to views.py testsuite.,incorrect_behavior,614,"['flask/helpers.py', 'flask/testsuite/views.py']",patch_and_test_evidence_verified
+FLASK-0497,pallets/flask,,fix for https://github.com/mitsuhiko/flask/issues/494,incorrect_behavior,497,"['flask/app.py', 'flask/testsuite/basic.py']",patch_and_test_evidence_verified
+FLASK-0430,pallets/flask,,Fix issue 140,error_handling,430,"['flask/app.py', 'flask/testsuite/basic.py']",patch_and_test_evidence_verified
+FLASK-0415,pallets/flask,414,"""silent"" keyword argument only partially implemented by Config.from_envvar",configuration,415,"['flask/config.py', 'flask/testsuite/config.py']",patch_and_test_evidence_verified
+FLASK-0309,pallets/flask,,Fix session loading in flask.testing.TestClient.session_transaction(),configuration,309,"['flask/testing.py', 'flask/testsuite/testing.py']",patch_and_test_evidence_verified
+FLASK-2217,pallets/flask,2214,Flask blames FLASK_APP on all ImportErrors,error_handling,2217,['flask/cli.py'],patch_and_test_evidence_verified
+FLASK-1806,pallets/flask,,Forward ported CLI tests from Flask-CLI and fixed a bug with the CLI's name.,incorrect_behavior,1806,['flask/app.py'],patch_and_test_evidence_verified
+FLASK-3574,pallets/flask,,Adding error message to an assert,error_handling,3574,['src/flask/app.py'],patch_and_test_evidence_verified
+FLASK-3235,pallets/flask,3214,Better error message when view return type is not supported,error_handling,3235,['flask/app.py'],patch_and_test_evidence_verified
+FLASK-2994,pallets/flask,,Handle errors during create_url_adapter,error_handling,2994,['flask/ctx.py'],patch_and_test_evidence_verified
+FLASK-2986,pallets/flask,,Do not handle RoutingExceptions with app error handlers,error_handling,2986,['flask/app.py'],patch_and_test_evidence_verified
+FLASK-2739,pallets/flask,2735,flask.abort() behavioral change in debug mode,error_handling,2739,['flask/app.py'],patch_and_test_evidence_verified
+FLASK-2530,pallets/flask,,Improved bad factory error handling,error_handling,2530,['flask/cli.py'],patch_and_test_evidence_verified
+FLASK-2490,pallets/flask,2027,Update app factory docs for Flask's CLI,error_handling,2490,['flask/cli.py'],patch_and_test_evidence_verified
+FLASK-2362,pallets/flask,2267,Flask error handler caching leads to inconsistent behavior,error_handling,2362,['flask/app.py'],patch_and_test_evidence_verified
+FLASK-2350,pallets/flask,1837,Setting error handler for unknown code fails,error_handling,2350,['flask/app.py'],patch_and_test_evidence_verified
+FLASK-2348,pallets/flask,382,Set TRAP_BAD_REQUEST_ERRORS to True as the default when debugging is enabled,error_handling,2348,['flask/app.py'],patch_and_test_evidence_verified
+FLASK-2254,pallets/flask,1538,Moved open_session call from RequestContext.push to wsgi_app,error_handling,2254,['flask/app.py'],patch_and_test_evidence_verified
+FLASK-2209,pallets/flask,,Print a stacktrace on CLI error (closes #2208),error_handling,2209,['flask/cli.py'],patch_and_test_evidence_verified
+FLASK-2019,pallets/flask,,Do not cause errors for unknown files for sendfile,error_handling,2019,['flask/helpers.py'],patch_and_test_evidence_verified
+FLASK-2017,pallets/flask,,Add scheme to url_build error handler parameters,error_handling,2017,['flask/helpers.py'],patch_and_test_evidence_verified
+FLASK-2013,pallets/flask,,Corrected after response for error handlers,error_handling,2013,['flask/app.py'],patch_and_test_evidence_verified
+FLASK-4169,pallets/flask,4096,"Exceptions are sometimes replaced with ""TypeError: exceptions must derive from BaseException""",error_handling,4169,['src/flask/cli.py'],patch_and_test_evidence_verified
+FLASK-4132,pallets/flask,,Fix registering a blueprint twice with differing names,incorrect_behavior,4132,['src/flask/blueprints.py'],patch_and_test_evidence_verified
+FLASK-4063,pallets/flask,4062,Url prefix duplicating when instanticiating multiple apps with nested blueprints,incorrect_behavior,4063,['src/flask/blueprints.py'],patch_and_test_evidence_verified
+FLASK-4036,pallets/flask,4037,The Blueprint(url_prefix) parameter is not working when using nesting blueprint,incorrect_behavior,4036,['src/flask/blueprints.py'],patch_and_test_evidence_verified
+FLASK-3964,pallets/flask,,Fix wrapped view function comparison,error_handling,3964,"['src/flask/app.py', 'src/flask/helpers.py']",patch_and_test_evidence_verified
+FLASK-3456,pallets/flask,3452,Catch-all route doesn't work when static_folder ends in forwardslash,incorrect_behavior,3456,['src/flask/helpers.py'],patch_and_test_evidence_verified
+FLASK-3278,pallets/flask,3277,[tutorial] flaskr's pytest does not pass due to test_db.py#test_get_close_db fail.,incorrect_behavior,3278,['flask/helpers.py'],patch_and_test_evidence_verified
+FLASK-3247,pallets/flask,,fix string concats left over by black,incorrect_behavior,3247,"['src/flask/app.py', 'src/flask/cli.py', 'src/flask/ctx.py', 'src/flask/helpers.py', 'src/flask/testing.py']",patch_and_test_evidence_verified
+FLASK-3232,pallets/flask,3207,Convert make_test_environ_builder into EnvironBuilder subclass,configuration,3232,"['flask/app.py', 'flask/testing.py']",patch_and_test_evidence_verified
+FLASK-3229,pallets/flask,,Fix style issues on master using Black,incorrect_behavior,3229,['flask/cli.py'],patch_and_test_evidence_verified
+FLASK-3179,pallets/flask,3138,MethodView methods not inherited,error_handling,3179,['flask/views.py'],patch_and_test_evidence_verified
