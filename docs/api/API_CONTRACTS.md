@@ -73,6 +73,29 @@ These are defined once in `shared/enums/status.py` and must not be re-declared a
 - **HypothesisStatus**: `PROPOSED`, `SUPPORTED`, `CONTRADICTED`, `UNKNOWN`
 - **WebhookProvider**: `JIRA`, `GITHUB`
 
+### InvestigationPlan (internal workflow contract)
+
+The offline investigation planner returns this shared model; it is not an HTTP response.
+`facts` describe only user-reported statements or evidence supplied to the planner. They do
+not imply independent verification. `hypotheses` contain proposed explanations, `steps` stay
+in execution order with `PENDING` status, and `unknowns` record information that was not
+provided or verified. This is a coordinated contract change and requires review from all module
+owners before merging.
+
+```json
+{
+  "facts": ["User-reported issue: Payment total is incorrect."],
+  "hypotheses": [],
+  "steps": [
+    { "name": "Reproduce the reported behavior", "status": "PENDING" },
+    { "name": "Inspect relevant code", "status": "PENDING" },
+    { "name": "Run relevant tests after identifying a candidate explanation", "status": "PENDING" }
+  ],
+  "unknowns": ["The root cause has not been independently verified."],
+  "source": "heuristic"
+}
+```
+
 ---
 
 ## 2. Error model
@@ -155,8 +178,13 @@ Submit a bug report and start an investigation.
 }
 ```
 
-**Behaviour:** validates → persists `investigations` + `bug_reports` → returns immediately →
+**Target behaviour:** validates → persists `investigations` + `bug_reports` → returns immediately →
 runs the workflow in the background.
+
+**Demo deviation:** this MVP runs the deterministic offline planner synchronously during
+creation, stores its plan in backend-owned in-memory state, and makes the report available as
+soon as creation returns. The response remains `PENDING` because retrieval, code analysis, and
+test execution have not run.
 
 ### Errors
 
@@ -293,6 +321,12 @@ Retrieve the structured report.
 
 > When the report is not ready, return `409 CONFLICT` with message
 > `"report not ready; investigation status is RUNNING"`.
+
+> **MVP timing:** because planning is synchronous, this demo does not expose an intermediate
+> `RUNNING` state; the report is available after `POST /api/v1/investigations` returns. A 404 for
+> an unknown ID uses the standard error envelope. Reports explicitly show `NOT_RUN` tests,
+> `NEEDS_REVIEW`, `PENDING`, empty unprovided evidence, and the unintegrated retrieval/code/test
+> limitations.
 
 ---
 
