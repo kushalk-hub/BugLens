@@ -37,7 +37,7 @@ class _AgentState(TypedDict, total=False):
     bug_title: str
     bug_description: str
     repo_path: str
-    history_files: list[str]
+    history_files: list[str] | None
     graph: RepoGraph
     queried: list[CodeLocation]
     result: list[CodeLocation]
@@ -70,13 +70,13 @@ def _rank_node(state: _AgentState) -> dict:
             state["bug_title"],
             state["bug_description"],
             state["graph"],
-            state.get("history_files") or None,
+            state.get("history_files"),
         )
     }
 
 
 def _langgraph_path(
-    bug: InvestigationCreateRequest, repo_path: str, history_files: list[str]
+    bug: InvestigationCreateRequest, repo_path: str, history_files: list[str] | None
 ) -> list[CodeLocation] | None:
     """Run the 3-node LangGraph agent; ``None`` when ``langgraph`` is unavailable."""
     try:
@@ -114,14 +114,17 @@ def _langgraph_path(
 
 
 def _heuristic_path(
-    bug: InvestigationCreateRequest, repo_path: str, history_files: list[str]
+    bug: InvestigationCreateRequest, repo_path: str, history_files: list[str] | None
 ) -> list[CodeLocation]:
     """Identical ranking without LangGraph: rank the built graph directly."""
     try:
         graph = build_graph_tool(repo_path)
     except (ValueError, OSError):
         return []
-    return rank_candidates_tool(bug.title, bug.description, graph, history_files) or []
+    try:
+        return rank_candidates_tool(bug.title, bug.description, graph, history_files) or []
+    except (ValueError, OSError):
+        return []
 
 
 def run_localization_agent(
@@ -142,7 +145,9 @@ def run_localization_agent(
         ``langgraph`` dependency or a nonexistent path.
     """
     resolved = _resolve_repo_path(repo_path)
-    files = _history_files(history)
+    # Normalize once so both paths receive the identical value (empty -> None);
+    # parity by construction, not by the scorer treating [] and None alike.
+    files = _history_files(history) or None
     ranked = _langgraph_path(bug, resolved, files)
     if ranked is not None:
         return ranked
