@@ -7,12 +7,25 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime
 
-import psycopg
+try:
+    import psycopg
+except ImportError:  # optional `db` extra not installed (demo/test envs)
+    psycopg = None  # type: ignore[no-redef]
 
 from backend.app.core.database import connection
 from shared.api_contracts.models import HistoryMatch, InvestigationPlan
 from shared.enums.status import SourceType
 from shared.errors import BugLensError, ErrorCode
+
+
+def _db_errors() -> tuple[type[BaseException], ...]:
+    """Driver error types for Postgres handlers.
+
+    Empty when the optional driver is absent: ``connection()`` already raises
+    ``BugLensError`` in that case, which must propagate (not be converted).
+    """
+
+    return (psycopg.Error,) if psycopg is not None else ()
 
 
 @dataclass(slots=True)
@@ -101,7 +114,7 @@ class PostgresInvestigationRepository(InvestigationRepository):
                     ),
                 )
                 conn.commit()
-            except psycopg.Error as exc:
+            except _db_errors() as exc:
                 conn.rollback()
                 raise BugLensError(
                     ErrorCode.INTERNAL_ERROR, "Could not persist the investigation."
@@ -122,7 +135,7 @@ class PostgresInvestigationRepository(InvestigationRepository):
                     """,
                     (investigation_id,),
                 ).fetchone()
-            except psycopg.Error as exc:
+            except _db_errors() as exc:
                 raise BugLensError(
                     ErrorCode.INTERNAL_ERROR, "Could not load the investigation."
                 ) from exc
@@ -170,7 +183,7 @@ class PostgresInvestigationRepository(InvestigationRepository):
                     ),
                 )
                 conn.commit()
-            except psycopg.Error as exc:
+            except _db_errors() as exc:
                 conn.rollback()
                 raise BugLensError(
                     ErrorCode.INTERNAL_ERROR, "Could not persist the investigation plan."
@@ -187,7 +200,7 @@ class PostgresInvestigationRepository(InvestigationRepository):
                     """,
                     (investigation_id,),
                 ).fetchone()
-            except psycopg.Error as exc:
+            except _db_errors() as exc:
                 raise BugLensError(
                     ErrorCode.INTERNAL_ERROR, "Could not load the investigation plan."
                 ) from exc
@@ -223,7 +236,7 @@ class PostgresInvestigationRepository(InvestigationRepository):
                         ),
                     )
                 conn.commit()
-            except psycopg.Error as exc:
+            except _db_errors() as exc:
                 conn.rollback()
                 raise BugLensError(
                     ErrorCode.INTERNAL_ERROR, "Could not persist retrieved evidence."
@@ -243,7 +256,7 @@ class PostgresInvestigationRepository(InvestigationRepository):
                     """,
                     (investigation_id,),
                 ).fetchall()
-            except psycopg.Error as exc:
+            except _db_errors() as exc:
                 raise BugLensError(
                     ErrorCode.INTERNAL_ERROR, "Could not load retrieved evidence."
                 ) from exc
