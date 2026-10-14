@@ -1,6 +1,9 @@
 # backend/ — FastAPI application & investigation coordinator
 
-Status: **Planned** (folder scaffold only). No endpoints exist yet.
+Status: **Implemented (MVP).** `GET /health`, `POST /investigations`,
+`GET /investigations/{id}`, `GET /investigations/{id}/report`, and the Jira/GitHub webhook intakes
+exist. Storage is PostgreSQL by default (`InvestigationRepository`; in-memory for tests/demos).
+History retrieval is wired in; code localization and test execution are not yet integrated.
 
 ## Project workstreams (demo scope)
 
@@ -95,7 +98,8 @@ other modules.
 - `POST /investigations` validates input and returns `201` with an id.
 - `GET /investigations/{id}` returns step progress; unknown id → `404`.
 - `GET .../report` returns `409` before completion, `200` after.
-- Webhook endpoints reject bad signatures (`401`) and dedupe duplicates (`409`).
+- Webhook endpoints reject bad signatures (`401`) and dedupe duplicates (`202` with
+  `duplicate: true`).
 
 ## J. Do not implement here
 

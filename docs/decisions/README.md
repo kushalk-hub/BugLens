@@ -26,5 +26,7 @@ Consequences: ...
 - **0005** — Local Docker as convenience isolation only (not a security boundary).
 - **[0006](0006-demo-runtime.md)** — Demo runtime: SQLite + FTS5 + TF-IDF, heuristic planner,
   RCA + simulated Confluence (Accepted for the 4-day demo).
+- **[0007](0007-embeddings-pgvector.md)** — Retrieval on PostgreSQL + pgvector + local
+  sentence-transformers, hybrid search with RRF (Accepted; supersedes ADR-0006 for retrieval).
 
 Create a new file when a decision affects more than one module or is hard to reverse.

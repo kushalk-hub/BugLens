@@ -1,7 +1,8 @@
 # BugLens — API Contracts
 
-> **Status:** Scaffolded. Only `GET /api/v1/health` is implemented. All other endpoints and models
-> are the frozen target contract for Milestone 1 onward.
+> **Status:** Partially implemented. `GET /api/v1/health`, `POST /api/v1/investigations`,
+> `GET /api/v1/investigations/{id}`, `GET /api/v1/investigations/{id}/report`, and the Jira/GitHub
+> webhook endpoints exist. The models are the frozen target contract for Milestone 1 onward.
 
 - **Base path:** `/api/v1`
 - **Content type:** `application/json; charset=utf-8`
@@ -116,6 +117,10 @@ Every non-2xx response uses one envelope:
 
 `details` is optional and may be `[]`.
 
+Request-body and path/query validation failures are translated into this same envelope by the
+backend's `RequestValidationError` handler (`backend/app/main.py`), so clients only ever parse one
+error shape. Body validation returns `400 VALIDATION_ERROR` with one `details` entry per field.
+
 ### Error codes
 
 | HTTP | code | When |
@@ -182,9 +187,10 @@ Submit a bug report and start an investigation.
 runs the workflow in the background.
 
 **Demo deviation:** this MVP runs the deterministic offline planner synchronously during
-creation, stores its plan in backend-owned in-memory state, and makes the report available as
-soon as creation returns. The response remains `PENDING` because retrieval, code analysis, and
-test execution have not run.
+creation, persists the investigation, its plan and retrieved evidence in PostgreSQL, and makes
+the report available as soon as creation returns. The response remains `PENDING` because code
+analysis and test execution have not run. History retrieval *is* integrated: the report's
+`history_matches` are populated from the hybrid search (semantic + keyword + fuzzy).
 
 ### Errors
 
@@ -324,9 +330,10 @@ Retrieve the structured report.
 
 > **MVP timing:** because planning is synchronous, this demo does not expose an intermediate
 > `RUNNING` state; the report is available after `POST /api/v1/investigations` returns. A 404 for
-> an unknown ID uses the standard error envelope. Reports explicitly show `NOT_RUN` tests,
-> `NEEDS_REVIEW`, `PENDING`, empty unprovided evidence, and the unintegrated retrieval/code/test
-> limitations.
+> an unknown ID uses the standard error envelope. Reports show real `history_matches` when the
+> corpus is populated, `NOT_RUN` tests, `NEEDS_REVIEW`, `PENDING`, empty unprovided code/test
+> evidence, and the static limitations for the code-localization/test-execution steps that are
+> not yet integrated.
 
 ---
 

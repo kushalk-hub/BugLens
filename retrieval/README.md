@@ -1,10 +1,13 @@
 # retrieval/ — Database, hybrid search & integrations
 
-Status: **Planned**. No retrieval code exists yet.
+Status: **Implemented** (ADR-0007). See [docs/decisions/0007-embeddings-pgvector.md](../docs/decisions/0007-embeddings-pgvector.md).
 
-> **Demo (ADR-0006):** retrieval runs on **SQLite FTS5 + in-process TF-IDF + RRF** (no embeddings, no
-> pgvector). Historical docs for the demo = seeded **synthetic RCAs** + **simulated Confluence pages**
-> (all tagged SYNTHETIC). Real Confluence REST is optional and only if credentials exist.
+> **Runtime (ADR-0007):** retrieval runs on **PostgreSQL 16 + pgvector + tsvector + pg_trgm** with
+> **local sentence-transformers** (`all-MiniLM-L6-v2`, dim 384) and RRF fusion (k=60). If embeddings
+> are disabled/unavailable, semantic search falls back to a deterministic in-process TF-IDF scorer.
+> This supersedes ADR-0006 **for retrieval only**. Seed corpus = synthetic RCAs + simulated
+> Confluence pages, all tagged `synthetic = true`; real Jira/Confluence/GitHub integrations are
+> optional and used only when credentials are configured.
 
 ## Project workstreams (demo scope)
 

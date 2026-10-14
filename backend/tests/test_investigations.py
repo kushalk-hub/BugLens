@@ -1,13 +1,22 @@
 from uuid import UUID
 
+import pytest
 from fastapi.testclient import TestClient
 
 from ai.workflows import investigation_graph
 from backend.app.main import app
-from shared.api_contracts.models import InvestigationPlan, InvestigationSummary, ReportResponse
+from shared.api_contracts.models import (
+    HistoryMatch,
+    InvestigationPlan,
+    InvestigationStatusResponse,
+    InvestigationSummary,
+    ReportResponse,
+)
 from shared.enums.status import (
     InvestigationStatus,
     ReviewDecision,
+    SourceType,
+    StepStatus,
     VerificationStatus,
 )
 from shared.enums.status import TestOutcome as Outcome
@@ -48,7 +57,10 @@ def test_create_investigation_rejects_invalid_request():
             json={"title": "   ", "description": "A valid description."},
         )
 
-    assert response.status_code == 422
+    assert response.status_code == 400
+    body = response.json()
+    assert body["error"]["code"] == "VALIDATION_ERROR"
+    assert body["error"]["details"]
 
 
 def test_investigation_creation_calls_real_planner_and_report_reuses_plan(monkeypatch):
@@ -75,7 +87,9 @@ def test_investigation_creation_calls_real_planner_and_report_reuses_plan(monkey
     assert created.status_code == 201
     assert len(calls) == 1
     assert calls[0][0][0].title == request_body["title"]
-    assert calls[0][1] == {}
+    assert calls[0][1]["history_matches"] == []
+    assert calls[0][1]["code_locations"] == []
+    assert calls[0][1]["planner"] is None
     assert report_response.status_code == 200
 
     plan = real_planner(calls[0][0][0])
@@ -83,6 +97,49 @@ def test_investigation_creation_calls_real_planner_and_report_reuses_plan(monkey
     assert report.facts == plan.facts
     assert report.hypotheses == plan.hypotheses
     assert report.unknowns == plan.unknowns
+
+
+def test_retrieved_history_is_stored_and_surfaces_in_the_report(monkeypatch):
+    match = HistoryMatch(
+        record_id="00000000-0000-4000-8000-000000000001",
+        title="Coupon rounding bug",
+        source_type=SourceType.JIRA,
+        score=0.5,
+        snippet="Rounding after the coupon discount was off by one cent.",
+    )
+
+    monkeypatch.setattr(
+        "backend.app.services.evidence_service.search_history",
+        lambda *_args, **_kwargs: [match],
+    )
+
+    with TestClient(app) as client:
+        created = client.post(
+            "/api/v1/investigations",
+            json={"title": "Unexpected timeout", "description": "A request times out."},
+        )
+        report_response = client.get(
+            f"/api/v1/investigations/{created.json()['id']}/report"
+        )
+
+    report = ReportResponse.model_validate(report_response.json())
+    assert report_response.status_code == 200
+    assert report.history_matches == [match]
+    assert any("Coupon rounding bug" in fact for fact in report.facts)
+
+
+def test_investigation_status_is_reachable_after_creation():
+    with TestClient(app) as client:
+        created = client.post(
+            "/api/v1/investigations",
+            json={"title": "Unexpected timeout", "description": "A request times out."},
+        )
+        status_response = client.get(f"/api/v1/investigations/{created.json()['id']}")
+
+    assert status_response.status_code == 200
+    status = InvestigationStatusResponse.model_validate(status_response.json())
+    assert status.steps
+    assert all(step.status is StepStatus.PENDING for step in status.steps)
 
 
 def test_report_is_honest_about_missing_evidence_and_unrun_tests():
@@ -106,7 +163,7 @@ def test_report_is_honest_about_missing_evidence_and_unrun_tests():
     assert report.history_matches == []
     assert report.code_locations == []
     assert report.test_runs == []
-    assert any("retrieval and code evidence" in item.lower() for item in report.limitations)
+    assert any("retrieval matches" in item.lower() for item in report.limitations)
     assert any("test execution" in item.lower() for item in report.limitations)
     assert any("root cause has not been independently verified" in item for item in report.unknowns)
 
@@ -119,6 +176,14 @@ def test_report_for_unknown_investigation_returns_documented_404_envelope():
 
     assert response.status_code == 404
     assert response.json()["error"]["code"] == "NOT_FOUND"
+
+
+def test_invalid_investigation_id_returns_validation_error():
+    with TestClient(app) as client:
+        response = client.get("/api/v1/investigations/not-a-uuid/report")
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
 
 
 def test_stored_plan_is_an_investigation_plan(monkeypatch):
@@ -141,3 +206,18 @@ def test_stored_plan_is_an_investigation_plan(monkeypatch):
 
     assert response.json()["facts"] == plan.facts
     assert response.json()["unknowns"] == plan.unknowns
+
+
+@pytest.mark.parametrize("source", [SourceType.MANUAL, SourceType.JIRA])
+def test_source_round_trips_through_storage(source):
+    body = {
+        "title": "Example",
+        "description": "An example report.",
+        "source": source.value,
+    }
+    with TestClient(app) as client:
+        created = client.post("/api/v1/investigations", json=body)
+        report = client.get(f"/api/v1/investigations/{created.json()['id']}/report")
+
+    assert created.status_code == 201
+    assert report.status_code == 200
