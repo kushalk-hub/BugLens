@@ -91,7 +91,7 @@ def _make_steps(
     return [InvestigationStep(name=name, status=StepStatus.PENDING) for name in names]
 
 
-def run_investigation(
+def heuristic_plan(
     bug: InvestigationCreateRequest,
     history_matches: list[HistoryMatch] | None = None,
     code_locations: list[CodeLocation] | None = None,
@@ -180,3 +180,30 @@ def run_investigation(
         steps=_make_steps(bug, histories, locations),
         unknowns=unknowns,
     )
+
+
+def run_investigation(
+    bug: InvestigationCreateRequest,
+    history_matches: list[HistoryMatch] | None = None,
+    code_locations: list[CodeLocation] | None = None,
+    *,
+    planner: object | None = None,
+) -> InvestigationPlan:
+    """Produce a plan, preferring an optional ``planner`` then falling back.
+
+    ``planner`` is any callable ``(bug, history_matches, code_locations)`` that
+    returns an :class:`InvestigationPlan` or ``None`` (e.g. the LLM planner from
+    :func:`ai.llm.client.get_planner`). If it is absent, returns ``None``, or
+    raises, the deterministic :func:`heuristic_plan` is used instead, so a
+    planning request never fails on account of the model.
+    """
+
+    if planner is not None:
+        try:
+            candidate = planner(bug, history_matches or [], code_locations or [])
+        except Exception:  # noqa: BLE001 - any planner failure falls back to heuristic
+            candidate = None
+        if isinstance(candidate, InvestigationPlan):
+            return candidate
+
+    return heuristic_plan(bug, history_matches, code_locations)

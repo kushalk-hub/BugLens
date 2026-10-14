@@ -1,0 +1,109 @@
+# Duplicate / retrieval ground-truth pairs for evaluation.
+# query: text a user might submit; expected_external_id: document it should retrieve.
+# label: 'duplicate' means the expected document is a true match.
+pairs:
+  - query: "Using build 20000104 on win98 mac and linux a horizontal scroll bar is. Using build 20000104 on win98 mac and linux a horizontal scroll bar is displayed in the Card View pane when not needed 1 Launch Messenger 2 Open Address Book using Task menu 3 Select an Address book that has a card with only FN LN DN and E mail fields filled in 4 Now se"
+    expected_external_id: "MOZ-19001"
+    label: duplicate
+  - query: "Can not access the length of plugins array. Can not access the length of plugins array Providing information to simulate the problem Product Seamonkey apprunner as well as viewer Build Date 03 31 99 Platform PC Windows 95 Steps to Reproduce 1 Please copy the code I m providing Save as HTML file 2 Open this"
+    expected_external_id: "MOZ-3746"
+    label: duplicate
+  - query: "This bug is to track feature for POP3 automatically download new messages when. This bug is to track feature for POP3 automatically download new messages when biff is turned on alecf suggested I log this comments in 14087 Reassign to jefft Not a B1 bug so setting M15 Account Setup UE spec updated to reflect this http gooey client 5 0 specs mail a"
+    expected_external_id: "MOZ-13413"
+    label: duplicate
+  - query: "Using build 1999061608 this has just appeared in this build. Using build 1999061608 this has just appeared in this build When I submit a form a popup will appear asking me if I want to save certain values in my walled Problem is that pressing okay or cancel do nothing I must press the popup s close button to get it to close The same"
+    expected_external_id: "MOZ-6856"
+    label: duplicate
+  - query: "Using apr26 m16 commercial builds. Using apr26 m16 commercial builds Logging this as a tracking mechanism for implementation of delete mail message from the message window Currently Delete isn t enabled doesn t work from menu or toolbar When implemented please explain general implementation rules for delete"
+    expected_external_id: "MOZ-30246"
+    label: duplicate
+  - query: "Please please oh please I m begging here. Please please oh please I m begging here W re all under a deluge of email even with the proper filters enabled If I could change a simple thing say component and not have it email the bazillion people in the cc list I would be infinitely happy Just a nomail checkbox"
+    expected_external_id: "MOZ-21615"
+    label: duplicate
+  - query: "Attempting to assign style attribute to an input button text element s. Attempting to assign style attribute to an input button text element s style attribute doesn t do anything Also it appears that many of the attributes specified by a style sheet don t apply as well Try this INPUT TYPE text ID t1 VALUE Red background color var o docu"
+    expected_external_id: "MOZ-7449"
+    label: duplicate
+  - query: "I write a message and then decide not to send it. I write a message and then decide not to send it I kill the message by closing the window the Save Message dialog has two instead of three buttons save cancel it should have save don t save cancel it used to have three update your tree I fixed this ye"
+    expected_external_id: "MOZ-30476"
+    label: duplicate
+  - query: "Option Close in Apprunner w 1 window yields a crash. TITLE SUMMARY Option Close in Apprunner w 1 window yields a crash STEPS TO REPRODUCE 0 Launch Apprunner 1 Open a second browser window 2 Close any of the browser windows by holding the option key down while clicking the window close box RESULT What happened Crash"
+    expected_external_id: "MOZ-3450"
+    label: duplicate
+  - query: "Clicking on the following link. Clicking on the following link a href http mozilla org images mozilla banner gif target new border 0 Click me a should open the Mozilla banner in a new browser window It doesn t Note that this works if you remove the bogus border attribute to the A tag of course but"
+    expected_external_id: "MOZ-26217"
+    label: duplicate
+  - query: "Latest CCK build dated 03 31 00. Latest CCK build dated 03 31 00 O S WinNT4 0 Steps to Reproduce 1 Download cckinstaller zip and unzip it 2 View the unzipped file and directory structure Results Missing Shell directory and it subdirectories and files Fixed in build 4 4 00 Marking this Verified Fixe"
+    expected_external_id: "MOZ-27785"
+    label: duplicate
+  - query: "Overview Description. Overview Description There are certain search action that result in the sidebar poping open to reveal search results in the search panel This poping open happens regardless of whether you have the View menu set to show hide the sidebar or not with bad results Steps to"
+    expected_external_id: "MOZ-24509"
+    label: duplicate
+  - query: "In mozilla extensions cookie nsCookie cpp the function COOKIE_GetCookie. In mozilla extensions cookie nsCookie cpp the function COOKIE_GetCookie calls cookie_ParseURL twice early in the function which returns a pointer to dynamically allocated memory COOKIE_GetCookie can then return without freeing these two blocks of memory The attached patc"
+    expected_external_id: "MOZ-13543"
+    label: duplicate
+  - query: "Overview Description. Overview Description There seems to be a disconnect between Moz and Java servlet websites Not all servlet sites but I believe those that use Apache JServ http java apache org In IE and Nav the test case returns the data In Moz the POST content is sent but unparsable 1"
+    expected_external_id: "MOZ-16577"
+    label: duplicate
+  - query: "If you start the profile manager and delete all of your profile and then press. If you start the profile manager and delete all of your profile and then press exit and the start Mozilla you d expect that the profile manager comes up since there are no profiles but Mozilla just starts Afterwoulds if you go into the profile manager suddenly there exits"
+    expected_external_id: "MOZ-32311"
+    label: duplicate
+  - query: "http cgl microsoft com clipgallerylive cgl27 eula asp ci. if you go to http cgl microsoft com clipgallerylive cgl27 eula asp ci the Accept text seems to be align to the right in the button while in both Netscape 4 7 and IE5 the text is aligned in the center HTML4 button so re assigning to Eric Vaughan targeting This if fixed however"
+    expected_external_id: "MOZ-19055"
+    label: duplicate
+  - query: "We need to be able to get a URL from an nsIFile for use by the file picker code. We need to be able to get a URL from an nsIFile for use by the file picker code etc use http lxr mozilla org seamonkey source netwerk base public nsIURL idl 145 Per last comments age of bug and no reopen Marking Verified invalid Please reopen if still a problem [Se"
+    expected_external_id: "MOZ-27986"
+    label: duplicate
+  - query: "Using the build from 2000051508 I entered text using the Normal mode. Using the build from 2000051508 I entered text using the Normal mode selected some text and made it bold and applied other format to other text Then I swapped to Show All Tags mode I decided I wanted to delete the bolded text so I selected and dragged from the left o"
+    expected_external_id: "MOZ-31803"
+    label: duplicate
+  - query: "From Bugzilla Helper. From Bugzilla Helper User Agent Mozilla 5 0 Windows N WinNT4 0 en US m14 Netscape6 6 0b1 BuildID 2000033112 Actually www crucial com won t show this until monday right now I ve only seen the problem on our dev severs Essentially we have several areas in which we"
+    expected_external_id: "MOZ-28166"
+    label: duplicate
+  - query: "I see this on linux build 2000042709. I see this on linux build 2000042709 Install and launch the browser Click on Seatch tab in Sidebar to open it Click on the Customize button at the bottom to open a window Now Close Sidebar using View Sidebar Observe that the Customize window goes grey and trying to close i"
+    expected_external_id: "MOZ-30344"
+    label: duplicate
+  - query: "using 11 4 build 199910408 of apprunner on all platforms. using 11 4 build 199910408 of apprunner on all platforms 1 launch apprunner and editor 2 start typing on the first line some text and make sure you keep typing till you go off the end of page right margin now notice the scrollbar does appear but doesn t shrink like its su"
+    expected_external_id: "MOZ-14920"
+    label: duplicate
+  - query: "I assume that when you click on the Okay button the Preferences should be. I assume that when you click on the Okay button the Preferences should be applied and the window should go away When I click on it though it doesn t appear to do anything This started happening about two weeks ago A little extra info This appears to only fail when you"
+    expected_external_id: "MOZ-21316"
+    label: duplicate
+  - query: "Overview Description If I have any of the following lines in my cshrc file. Overview Description If I have any of the following lines in my cshrc file stty erase OR stty tabs mozilla will not start up in the background i e mozilla Steps to Reproduce 1 Using csh on Solaris 2 Put either stty erase OR stty"
+    expected_external_id: "MOZ-29711"
+    label: duplicate
+  - query: "From Bugzilla Helper. From Bugzilla Helper User Agent Mozilla 4 72 en X11 U Linux 2 2 14 i686 BuildID 2000042009 run mozilla sh line 29 10995 Segmentation fault prog 1 Reproducible Always Steps to Reproduce 1 downloaded latest to recheck reported bugs 2 www infoworld com"
+    expected_external_id: "MOZ-29761"
+    label: duplicate
+  - query: "I m running the Developer Preview Gecko which I got from the Netscape. I m running the Developer Preview Gecko which I got from the Netscape Developer Site After downloading it I immediately checked out my nearly W3C compliant site http www Internet Lynx com to see how NGLayout rendered it The good news I was surprised and overly ecsta"
+    expected_external_id: "MOZ-1806"
+    label: duplicate
+  - query: "If you go into the Account Settings there are a expand icon small arrow poiting. If you go into the Account Settings there are a expand icon small arrow poiting down infront of the Server Copies and Folders Local Folders Outgoing SMTP server Since none of these items can be expanded the expand icon should NOT be there We have a bug on this alread"
+    expected_external_id: "MOZ-25769"
+    label: duplicate
+  - query: "News Mark messages all read doesn t seem to. News Mark messages all read doesn t seem to do anything This is probably for all platforms I ve implemented this at the RDF and folder level In theory if the db call MarkAllRead is implemented this would work for news as well When you get a chance can you put a milestone"
+    expected_external_id: "MOZ-9123"
+    label: duplicate
+  - query: "In meesage thread view you can t mark a message read unread or flag unflag it. In meesage thread view you can t mark a message read unread or flag unflag it by clicking on the little buttons in the respective columns To reproduce 1 Open mail folder 2 Click on read status button for a message Actual result nothing Expected result button should chang"
+    expected_external_id: "MOZ-20452"
+    label: duplicate
+  - query: "Go to www mozilla org example. Go to www mozilla org example Ensure that all content fits within maximized window no scrollbars needed Resize window to display vertical scrollbar eg 50 visible content Scroll to bottom of the content Maximize window Scrollbar is hidden ok but the content is not s"
+    expected_external_id: "MOZ-26978"
+    label: duplicate
+  - query: "A line that has been cleared i e clear left starts around possibly just. A line that has been cleared i e clear left starts around possibly just above where it should be vertically but the first line of the text wraps next to the float below which it should be cleared The problem on this page occurs just below the four left floating boxes nex"
+    expected_external_id: "MOZ-1375"
+    label: duplicate
+  - query: "The Bugzilla bug list has the summaries of the next bug listed next to each bug. The Bugzilla bug list has the summaries of the next bug listed next to each bug after bug 30451 E g I get 30455 maj P3 All rchen netscape com UNCO Tasks menu accesskey not localiazable but bug 30455 is Yahoo chat does not think i have java and then crashes at First bug wh"
+    expected_external_id: "MOZ-24974"
+    label: duplicate
+  - query: "Mozilla M16 Mac OS 9 0 4. Mozilla M16 Mac OS 9 0 4 1 Open Mozilla 2 Select Preferences from the Edit menu The title header graphics for each panel Appearance etc are able to be collapsed a la browser toolbars The usefulness of this is severely questionable so hopefully this is a bug and no"
+    expected_external_id: "MOZ-29475"
+    label: duplicate
+  - query: "To see this go to the above URL in Apprunner under localized Mac OS J. To see this go to the above URL in Apprunner under localized Mac OS J and switch Charset to Shift_JIS Text lines get extra spaces and wrapped in odd irregular manner Observed in Mac OS J 8 6 8 5 1 Under US Mac OS w JLK and Win NT J Things look much closer to norm"
+    expected_external_id: "MOZ-6476"
+    label: duplicate
+  - query: "fix for build warnings in xmltok c on lines 1278 1377 patch attached Reopening The patch has not yet been applied Marking this FIXED would normally. fix for build warnings in xmltok c on lines 1278 1377 patch attached Reopening The patch has not yet been applied Marking this FIXED would normally result in no one ever looking at this bug again and thus never applying the patch It is not FIXED until the tested code land"
+    expected_external_id: "MOZ-23500"
+    label: duplicate
+  - query: "DESCRIPTION The text file to be attached is displayed with the color. DESCRIPTION The text file to be attached is displayed with the color highlighting of view source even though it s not HTML STEPS TO REPRODUCE Load attached test case ACTUAL RESULTS the f 2 shows up as f 2 note extra space and in purple EXPECTED RESULTS It s"
+    expected_external_id: "MOZ-15082"
+    label: duplicate

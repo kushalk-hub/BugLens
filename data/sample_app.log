@@ -1,0 +1,1000 @@
+2026-10-13T04:47:06Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:67
+2026-10-13T01:01:05Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:118
+2026-10-13T22:41:44Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:60
+2026-10-13T00:48:51Z CRITICAL [payment] PaymentError: gateway returned 500 at shop/payment.py:81
+2026-10-13T06:48:21Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:49
+2026-10-13T11:38:16Z ERROR [checkout] TypeError: cannot read properties of None at shop/cart.py:226
+2026-10-13T17:18:53Z ERROR [checkout] TypeError: cart is empty at shop/cart.py:30
+2026-10-13T01:42:14Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:27
+2026-10-13T14:40:53Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:81
+2026-10-13T08:44:59Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:181
+2026-10-13T07:10:29Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:196
+2026-10-13T01:14:52Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:93
+2026-10-13T18:56:45Z ERROR [checkout] TypeError: coupon code already applied at shop/cart.py:64
+2026-10-13T20:29:09Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:236
+2026-10-13T13:57:37Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:159
+2026-10-13T02:48:03Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:136
+2026-10-13T19:04:24Z ERROR [checkout] TypeError: discount is not a number at shop/cart.py:118
+2026-10-13T00:43:46Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:230
+2026-10-13T03:18:27Z ERROR [checkout] TypeError: cart is empty at shop/cart.py:97
+2026-10-13T05:32:58Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:205
+2026-10-13T05:34:49Z ERROR [checkout] TypeError: cart is empty at shop/cart.py:105
+2026-10-13T03:59:23Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:14
+2026-10-13T02:46:31Z WARNING [inventory] TimeoutError: inventory lookup exceeded 2000ms at shop/inventory.py:30
+2026-10-13T17:10:16Z ERROR [checkout] TypeError: currency mismatch USD vs EUR at shop/cart.py:131
+2026-10-13T23:44:12Z CRITICAL [payment] PaymentError: gateway returned 2000 at shop/payment.py:203
+2026-10-13T16:28:07Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:240
+2026-10-13T17:14:37Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:160
+2026-10-13T01:55:21Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:27
+2026-10-13T06:34:08Z ERROR [checkout] TypeError: currency mismatch USD vs EUR at shop/cart.py:134
+2026-10-13T15:51:26Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:210
+2026-10-13T13:29:55Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:118
+2026-10-13T23:21:51Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:113
+2026-10-13T04:27:11Z ERROR [checkout] TypeError: discount is not a number at shop/cart.py:124
+2026-10-13T17:06:03Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:216
+2026-10-13T13:31:30Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:52
+2026-10-13T12:16:59Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:10
+2026-10-13T09:13:03Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:58
+2026-10-13T01:03:37Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:90
+2026-10-13T02:54:11Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:140
+2026-10-13T18:15:37Z ERROR [checkout] TypeError: currency mismatch USD vs EUR at shop/cart.py:40
+2026-10-13T18:36:33Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:178
+2026-10-13T12:08:42Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:77
+2026-10-13T14:39:36Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:12
+2026-10-13T04:59:22Z ERROR [checkout] TypeError: cannot read properties of None at shop/cart.py:77
+2026-10-13T17:45:19Z ERROR [checkout] TypeError: discount is not a number at shop/cart.py:122
+2026-10-13T17:19:59Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:219
+2026-10-13T03:47:35Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:237
+2026-10-13T06:43:40Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:97
+2026-10-13T20:27:53Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:33
+2026-10-13T08:10:47Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:173
+2026-10-13T03:04:56Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:12
+2026-10-13T17:09:27Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:159
+2026-10-13T11:13:43Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:240
+2026-10-13T13:39:47Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:236
+2026-10-13T05:47:59Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:16
+2026-10-13T22:06:24Z WARNING [inventory] TimeoutError: inventory lookup exceeded 2000ms at shop/inventory.py:50
+2026-10-13T09:52:50Z ERROR [checkout] TypeError: quantity must be positive at shop/cart.py:99
+2026-10-13T08:55:04Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:94
+2026-10-13T17:21:01Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:225
+2026-10-13T19:27:22Z ERROR [checkout] TypeError: coupon code already applied at shop/cart.py:37
+2026-10-13T18:12:16Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:240
+2026-10-13T17:43:46Z ERROR [checkout] TypeError: cart is empty at shop/cart.py:216
+2026-10-13T02:42:58Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:120
+2026-10-13T09:32:19Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:240
+2026-10-13T17:08:12Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:85
+2026-10-13T09:25:35Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:155
+2026-10-13T18:38:41Z ERROR [checkout] TypeError: coupon code already applied at shop/cart.py:211
+2026-10-13T16:30:50Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:64
+2026-10-13T21:40:39Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:141
+2026-10-13T06:09:01Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:216
+2026-10-13T20:36:12Z ERROR [checkout] TypeError: discount is not a number at shop/cart.py:116
+2026-10-13T04:41:44Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:72
+2026-10-13T22:33:29Z ERROR [checkout] TypeError: cannot read properties of None at shop/cart.py:215
+2026-10-13T14:42:33Z ERROR [checkout] TypeError: currency mismatch USD vs EUR at shop/cart.py:44
+2026-10-13T23:57:32Z CRITICAL [payment] PaymentError: gateway returned 500 at shop/payment.py:218
+2026-10-13T15:28:16Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:230
+2026-10-13T08:28:04Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:71
+2026-10-13T17:05:08Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:91
+2026-10-13T02:26:26Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:64
+2026-10-13T13:24:57Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:62
+2026-10-13T11:19:48Z CRITICAL [payment] PaymentError: gateway returned 500 at shop/payment.py:11
+2026-10-13T08:27:31Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:66
+2026-10-13T14:58:08Z ERROR [checkout] TypeError: quantity must be positive at shop/cart.py:52
+2026-10-13T21:01:05Z CRITICAL [payment] PaymentError: gateway returned 500 at shop/payment.py:154
+2026-10-13T08:24:20Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:22
+2026-10-13T13:16:53Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:81
+2026-10-13T20:04:49Z ERROR [checkout] TypeError: quantity must be positive at shop/cart.py:67
+2026-10-13T00:39:09Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:224
+2026-10-13T14:44:16Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:65
+2026-10-13T03:37:01Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:89
+2026-10-13T06:04:37Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:193
+2026-10-13T09:54:43Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:207
+2026-10-13T13:42:23Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:146
+2026-10-13T13:52:31Z ERROR [checkout] TypeError: currency mismatch USD vs EUR at shop/cart.py:227
+2026-10-13T13:11:46Z ERROR [checkout] TypeError: quantity must be positive at shop/cart.py:49
+2026-10-13T23:37:17Z CRITICAL [payment] PaymentError: gateway returned 500 at shop/payment.py:121
+2026-10-13T14:36:39Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:72
+2026-10-13T10:11:31Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:227
+2026-10-13T19:44:56Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:235
+2026-10-13T23:26:31Z WARNING [inventory] TimeoutError: inventory lookup exceeded 2000ms at shop/inventory.py:71
+2026-10-13T15:28:50Z CRITICAL [payment] PaymentError: gateway returned 500 at shop/payment.py:192
+2026-10-13T07:19:42Z ERROR [checkout] TypeError: cannot read properties of None at shop/cart.py:187
+2026-10-13T17:21:22Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:200
+2026-10-13T03:46:12Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:69
+2026-10-13T23:30:17Z WARNING [inventory] TimeoutError: inventory lookup exceeded 2000ms at shop/inventory.py:65
+2026-10-13T06:18:14Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:223
+2026-10-13T04:17:02Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:146
+2026-10-13T15:06:55Z ERROR [checkout] TypeError: currency mismatch USD vs EUR at shop/cart.py:232
+2026-10-13T10:11:03Z ERROR [checkout] TypeError: currency mismatch USD vs EUR at shop/cart.py:122
+2026-10-13T02:36:40Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:135
+2026-10-13T02:15:07Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:87
+2026-10-13T14:58:28Z CRITICAL [payment] PaymentError: gateway returned 2000 at shop/payment.py:107
+2026-10-13T01:39:47Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:168
+2026-10-13T02:10:15Z ERROR [checkout] TypeError: discount is not a number at shop/cart.py:179
+2026-10-13T14:44:38Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:114
+2026-10-13T09:44:55Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:190
+2026-10-13T20:37:42Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:211
+2026-10-13T08:52:09Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:48
+2026-10-13T18:58:18Z ERROR [checkout] TypeError: cannot read properties of None at shop/cart.py:201
+2026-10-13T08:32:34Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:113
+2026-10-13T10:38:16Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:198
+2026-10-13T08:36:02Z ERROR [checkout] TypeError: cannot read properties of None at shop/cart.py:220
+2026-10-13T18:27:40Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:56
+2026-10-13T10:42:06Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:95
+2026-10-13T12:52:48Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:179
+2026-10-13T10:07:49Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:74
+2026-10-13T06:33:23Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:23
+2026-10-13T08:35:08Z CRITICAL [payment] PaymentError: gateway returned 500 at shop/payment.py:62
+2026-10-13T20:38:51Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:17
+2026-10-13T17:26:05Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:13
+2026-10-13T04:31:59Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:223
+2026-10-13T15:30:15Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:223
+2026-10-13T16:47:56Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:163
+2026-10-13T16:17:52Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:211
+2026-10-13T21:31:55Z ERROR [checkout] TypeError: coupon code already applied at shop/cart.py:158
+2026-10-13T17:48:34Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:95
+2026-10-13T18:24:14Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:71
+2026-10-13T12:24:42Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:217
+2026-10-13T18:21:55Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:138
+2026-10-13T04:26:55Z ERROR [checkout] TypeError: quantity must be positive at shop/cart.py:194
+2026-10-13T19:44:25Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:96
+2026-10-13T22:56:48Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:170
+2026-10-13T21:58:18Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:171
+2026-10-13T20:45:55Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:204
+2026-10-13T10:50:03Z ERROR [checkout] TypeError: quantity must be positive at shop/cart.py:21
+2026-10-13T16:26:36Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:72
+2026-10-13T12:39:43Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:166
+2026-10-13T20:16:29Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:128
+2026-10-13T17:10:04Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:183
+2026-10-13T22:16:29Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:118
+2026-10-13T12:36:22Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:70
+2026-10-13T21:25:17Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:222
+2026-10-13T15:53:57Z ERROR [checkout] TypeError: currency mismatch USD vs EUR at shop/cart.py:200
+2026-10-13T06:39:16Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:172
+2026-10-13T20:41:02Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:34
+2026-10-13T02:58:18Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:43
+2026-10-13T17:56:23Z WARNING [inventory] TimeoutError: inventory lookup exceeded 2000ms at shop/inventory.py:43
+2026-10-13T15:51:18Z CRITICAL [payment] PaymentError: gateway returned 2000 at shop/payment.py:221
+2026-10-13T07:55:43Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:46
+2026-10-13T12:00:16Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:212
+2026-10-13T21:16:37Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:201
+2026-10-13T15:01:39Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:69
+2026-10-13T20:52:29Z CRITICAL [payment] PaymentError: gateway returned 2000 at shop/payment.py:26
+2026-10-13T01:02:19Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:45
+2026-10-13T12:29:23Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:44
+2026-10-13T23:09:56Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:200
+2026-10-13T08:02:44Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:114
+2026-10-13T11:06:43Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:228
+2026-10-13T08:12:07Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:111
+2026-10-13T19:01:03Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:173
+2026-10-13T17:13:37Z WARNING [inventory] TimeoutError: inventory lookup exceeded 2000ms at shop/inventory.py:222
+2026-10-13T08:54:09Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:10
+2026-10-13T00:08:00Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:179
+2026-10-13T08:03:08Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:54
+2026-10-13T15:28:49Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:26
+2026-10-13T07:39:02Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:138
+2026-10-13T00:03:30Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:174
+2026-10-13T14:04:57Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:192
+2026-10-13T08:39:40Z ERROR [checkout] TypeError: coupon code already applied at shop/cart.py:42
+2026-10-13T16:18:29Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:162
+2026-10-13T20:41:56Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:39
+2026-10-13T07:26:21Z CRITICAL [payment] PaymentError: gateway returned 500 at shop/payment.py:237
+2026-10-13T10:42:16Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:119
+2026-10-13T02:05:27Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:33
+2026-10-13T01:37:35Z ERROR [checkout] TypeError: cart is empty at shop/cart.py:152
+2026-10-13T21:48:27Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:100
+2026-10-13T18:32:13Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:36
+2026-10-13T17:23:07Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:99
+2026-10-13T19:39:43Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:206
+2026-10-13T08:44:48Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:56
+2026-10-13T04:36:42Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:232
+2026-10-13T16:13:24Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:201
+2026-10-13T23:20:49Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:89
+2026-10-13T19:03:43Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:50
+2026-10-13T14:26:17Z ERROR [checkout] TypeError: coupon code already applied at shop/cart.py:165
+2026-10-13T09:43:43Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:38
+2026-10-13T12:38:03Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:66
+2026-10-13T08:18:20Z ERROR [checkout] TypeError: discount is not a number at shop/cart.py:205
+2026-10-13T12:34:45Z ERROR [checkout] TypeError: cannot read properties of None at shop/cart.py:43
+2026-10-13T23:02:27Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:111
+2026-10-13T18:25:45Z ERROR [checkout] TypeError: quantity must be positive at shop/cart.py:119
+2026-10-13T10:10:51Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:15
+2026-10-13T03:15:27Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:121
+2026-10-13T09:47:21Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:232
+2026-10-13T03:33:32Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:172
+2026-10-13T04:16:12Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:36
+2026-10-13T20:31:29Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:207
+2026-10-13T04:28:04Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:90
+2026-10-13T01:22:32Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:161
+2026-10-13T11:53:18Z ERROR [checkout] TypeError: coupon code already applied at shop/cart.py:24
+2026-10-13T17:50:47Z ERROR [checkout] TypeError: cart is empty at shop/cart.py:158
+2026-10-13T15:32:09Z ERROR [checkout] TypeError: quantity must be positive at shop/cart.py:164
+2026-10-13T16:41:11Z ERROR [checkout] TypeError: quantity must be positive at shop/cart.py:31
+2026-10-13T16:39:10Z ERROR [checkout] TypeError: discount is not a number at shop/cart.py:144
+2026-10-13T10:43:38Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:208
+2026-10-13T03:35:43Z ERROR [checkout] TypeError: cart is empty at shop/cart.py:94
+2026-10-13T18:42:09Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:30
+2026-10-13T22:05:19Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:162
+2026-10-13T22:53:47Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:181
+2026-10-13T00:23:19Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:102
+2026-10-13T04:09:04Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:67
+2026-10-13T19:08:38Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:96
+2026-10-13T19:51:57Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:207
+2026-10-13T21:46:15Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:103
+2026-10-13T07:19:51Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:146
+2026-10-13T09:49:24Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:206
+2026-10-13T19:08:55Z CRITICAL [payment] PaymentError: gateway returned 2000 at shop/payment.py:215
+2026-10-13T03:45:54Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:151
+2026-10-13T14:57:32Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:79
+2026-10-13T11:59:01Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:236
+2026-10-13T02:23:14Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:108
+2026-10-13T01:18:58Z ERROR [checkout] TypeError: coupon code already applied at shop/cart.py:45
+2026-10-13T00:57:05Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:167
+2026-10-13T19:33:27Z ERROR [checkout] TypeError: coupon code already applied at shop/cart.py:196
+2026-10-13T07:26:40Z ERROR [checkout] TypeError: coupon code already applied at shop/cart.py:22
+2026-10-13T17:01:40Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:162
+2026-10-13T00:39:22Z CRITICAL [payment] PaymentError: gateway returned 2000 at shop/payment.py:119
+2026-10-13T02:33:23Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:181
+2026-10-13T15:02:40Z ERROR [checkout] TypeError: currency mismatch USD vs EUR at shop/cart.py:233
+2026-10-13T02:22:15Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:211
+2026-10-13T10:08:02Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:198
+2026-10-13T22:30:40Z WARNING [inventory] TimeoutError: inventory lookup exceeded 2000ms at shop/inventory.py:128
+2026-10-13T06:02:50Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:85
+2026-10-13T17:30:16Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:111
+2026-10-13T01:55:41Z ERROR [checkout] TypeError: cart is empty at shop/cart.py:230
+2026-10-13T12:47:28Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:237
+2026-10-13T11:59:51Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:137
+2026-10-13T19:52:11Z CRITICAL [payment] PaymentError: gateway returned 500 at shop/payment.py:120
+2026-10-13T21:18:19Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:93
+2026-10-13T14:22:28Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:186
+2026-10-13T01:04:42Z ERROR [checkout] TypeError: cart is empty at shop/cart.py:173
+2026-10-13T19:43:50Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:46
+2026-10-13T20:23:23Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:209
+2026-10-13T11:23:28Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:125
+2026-10-13T20:17:15Z ERROR [checkout] TypeError: currency mismatch USD vs EUR at shop/cart.py:90
+2026-10-13T12:58:35Z ERROR [checkout] TypeError: cannot read properties of None at shop/cart.py:142
+2026-10-13T09:44:58Z ERROR [checkout] TypeError: coupon code already applied at shop/cart.py:166
+2026-10-13T05:57:45Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:125
+2026-10-13T22:04:35Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:98
+2026-10-13T22:40:11Z CRITICAL [payment] PaymentError: gateway returned 2000 at shop/payment.py:191
+2026-10-13T04:15:50Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:212
+2026-10-13T17:08:39Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:215
+2026-10-13T15:33:26Z ERROR [checkout] TypeError: cannot read properties of None at shop/cart.py:194
+2026-10-13T02:28:29Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:174
+2026-10-13T18:11:49Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:173
+2026-10-13T04:19:10Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:142
+2026-10-13T09:54:05Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:142
+2026-10-13T09:39:34Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:170
+2026-10-13T04:10:42Z ERROR [checkout] TypeError: currency mismatch USD vs EUR at shop/cart.py:158
+2026-10-13T00:05:02Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:20
+2026-10-13T19:40:01Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:116
+2026-10-13T15:15:51Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:87
+2026-10-13T01:10:28Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:186
+2026-10-13T04:20:55Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:165
+2026-10-13T11:32:35Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:43
+2026-10-13T14:15:09Z ERROR [checkout] TypeError: coupon code already applied at shop/cart.py:78
+2026-10-13T07:55:57Z ERROR [checkout] TypeError: cannot read properties of None at shop/cart.py:117
+2026-10-13T05:31:32Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:205
+2026-10-13T12:32:29Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:33
+2026-10-13T09:31:38Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:22
+2026-10-13T03:27:08Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:12
+2026-10-13T12:03:36Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:21
+2026-10-13T16:28:48Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:108
+2026-10-13T12:23:50Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:34
+2026-10-13T16:25:32Z WARNING [inventory] TimeoutError: inventory lookup exceeded 2000ms at shop/inventory.py:164
+2026-10-13T15:33:29Z ERROR [checkout] TypeError: cannot read properties of None at shop/cart.py:95
+2026-10-13T10:10:25Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:166
+2026-10-13T16:34:31Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:222
+2026-10-13T10:43:07Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:104
+2026-10-13T08:41:50Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:131
+2026-10-13T05:33:40Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:132
+2026-10-13T01:36:44Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:72
+2026-10-13T04:26:44Z ERROR [checkout] TypeError: discount is not a number at shop/cart.py:117
+2026-10-13T01:45:08Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:196
+2026-10-13T16:24:20Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:132
+2026-10-13T21:49:55Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:100
+2026-10-13T06:15:17Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:133
+2026-10-13T06:44:45Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:190
+2026-10-13T23:17:18Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:213
+2026-10-13T11:49:51Z ERROR [checkout] TypeError: currency mismatch USD vs EUR at shop/cart.py:219
+2026-10-13T11:59:28Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:30
+2026-10-13T17:17:59Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:61
+2026-10-13T23:37:15Z CRITICAL [payment] PaymentError: gateway returned 2000 at shop/payment.py:167
+2026-10-13T01:06:26Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:69
+2026-10-13T04:00:35Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:207
+2026-10-13T06:48:18Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:176
+2026-10-13T18:14:34Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:176
+2026-10-13T05:59:58Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:235
+2026-10-13T09:56:02Z ERROR [checkout] TypeError: quantity must be positive at shop/cart.py:233
+2026-10-13T14:41:34Z ERROR [checkout] TypeError: coupon code already applied at shop/cart.py:82
+2026-10-13T03:21:10Z CRITICAL [payment] PaymentError: gateway returned 500 at shop/payment.py:59
+2026-10-13T00:47:21Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:57
+2026-10-13T20:57:25Z WARNING [inventory] TimeoutError: inventory lookup exceeded 2000ms at shop/inventory.py:166
+2026-10-13T03:11:08Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:181
+2026-10-13T07:28:48Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:108
+2026-10-13T11:44:15Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:177
+2026-10-13T12:43:32Z ERROR [checkout] TypeError: cart is empty at shop/cart.py:50
+2026-10-13T11:39:14Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:85
+2026-10-13T19:23:26Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:201
+2026-10-13T19:55:50Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:184
+2026-10-13T03:03:53Z ERROR [checkout] TypeError: currency mismatch USD vs EUR at shop/cart.py:154
+2026-10-13T16:28:07Z CRITICAL [payment] PaymentError: gateway returned 2000 at shop/payment.py:93
+2026-10-13T16:28:51Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:240
+2026-10-13T01:35:29Z ERROR [checkout] TypeError: quantity must be positive at shop/cart.py:154
+2026-10-13T00:47:13Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:75
+2026-10-13T02:34:03Z CRITICAL [payment] PaymentError: gateway returned 500 at shop/payment.py:189
+2026-10-13T04:49:41Z ERROR [checkout] TypeError: quantity must be positive at shop/cart.py:56
+2026-10-13T12:24:05Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:124
+2026-10-13T11:07:11Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:230
+2026-10-13T00:48:01Z CRITICAL [payment] PaymentError: gateway returned 2000 at shop/payment.py:67
+2026-10-13T07:15:29Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:107
+2026-10-13T03:02:51Z WARNING [inventory] TimeoutError: inventory lookup exceeded 2000ms at shop/inventory.py:205
+2026-10-13T02:06:38Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:62
+2026-10-13T01:25:28Z ERROR [checkout] TypeError: quantity must be positive at shop/cart.py:199
+2026-10-13T09:14:52Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:138
+2026-10-13T04:42:33Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:87
+2026-10-13T18:56:47Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:152
+2026-10-13T01:22:41Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:136
+2026-10-13T13:09:19Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:116
+2026-10-13T07:19:54Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:227
+2026-10-13T13:35:33Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:115
+2026-10-13T20:05:59Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:94
+2026-10-13T12:43:38Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:78
+2026-10-13T21:35:13Z CRITICAL [payment] PaymentError: gateway returned 2000 at shop/payment.py:195
+2026-10-13T06:47:07Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:64
+2026-10-13T17:20:49Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:71
+2026-10-13T11:32:56Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:76
+2026-10-13T11:20:26Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:62
+2026-10-13T17:59:37Z ERROR [checkout] TypeError: currency mismatch USD vs EUR at shop/cart.py:76
+2026-10-13T10:14:24Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:60
+2026-10-13T15:46:41Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:205
+2026-10-13T11:10:08Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:213
+2026-10-13T01:33:02Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:174
+2026-10-13T20:14:04Z ERROR [checkout] TypeError: cart is empty at shop/cart.py:45
+2026-10-13T11:03:39Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:126
+2026-10-13T00:00:34Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:134
+2026-10-13T08:34:18Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:194
+2026-10-13T03:33:09Z ERROR [checkout] TypeError: currency mismatch USD vs EUR at shop/cart.py:37
+2026-10-13T12:05:23Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:78
+2026-10-13T09:43:52Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:67
+2026-10-13T12:24:35Z ERROR [checkout] TypeError: cart is empty at shop/cart.py:113
+2026-10-13T02:31:54Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:53
+2026-10-13T07:13:57Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:20
+2026-10-13T21:59:17Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:29
+2026-10-13T10:01:13Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:227
+2026-10-13T05:36:15Z CRITICAL [payment] PaymentError: gateway returned 500 at shop/payment.py:86
+2026-10-13T23:08:50Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:203
+2026-10-13T13:14:53Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:35
+2026-10-13T20:17:50Z ERROR [checkout] TypeError: coupon code already applied at shop/cart.py:17
+2026-10-13T13:11:43Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:106
+2026-10-13T07:45:04Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:85
+2026-10-13T20:09:47Z ERROR [checkout] TypeError: coupon code already applied at shop/cart.py:210
+2026-10-13T09:28:23Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:11
+2026-10-13T14:35:35Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:120
+2026-10-13T17:05:38Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:100
+2026-10-13T12:49:05Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:115
+2026-10-13T05:08:17Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:107
+2026-10-13T13:17:26Z WARNING [inventory] TimeoutError: inventory lookup exceeded 2000ms at shop/inventory.py:52
+2026-10-13T23:40:31Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:73
+2026-10-13T09:00:25Z CRITICAL [payment] PaymentError: gateway returned 500 at shop/payment.py:44
+2026-10-13T13:52:52Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:95
+2026-10-13T22:12:30Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:164
+2026-10-13T22:40:31Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:198
+2026-10-13T12:23:07Z CRITICAL [payment] PaymentError: gateway returned 500 at shop/payment.py:219
+2026-10-13T17:01:46Z CRITICAL [payment] PaymentError: gateway returned 2000 at shop/payment.py:206
+2026-10-13T22:04:52Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:222
+2026-10-13T07:16:42Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:87
+2026-10-13T19:30:37Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:124
+2026-10-13T11:44:57Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:19
+2026-10-13T07:42:42Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:206
+2026-10-13T21:41:25Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:175
+2026-10-13T07:32:47Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:76
+2026-10-13T12:29:49Z CRITICAL [payment] PaymentError: gateway returned 2000 at shop/payment.py:105
+2026-10-13T15:06:18Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:16
+2026-10-13T10:29:50Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:89
+2026-10-13T14:46:44Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:34
+2026-10-13T22:07:01Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:217
+2026-10-13T16:11:35Z WARNING [inventory] TimeoutError: inventory lookup exceeded 2000ms at shop/inventory.py:72
+2026-10-13T12:40:11Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:69
+2026-10-13T23:39:56Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:17
+2026-10-13T22:13:13Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:11
+2026-10-13T11:20:12Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:57
+2026-10-13T10:38:24Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:173
+2026-10-13T14:39:11Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:100
+2026-10-13T10:07:15Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:44
+2026-10-13T16:24:26Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:46
+2026-10-13T15:40:34Z CRITICAL [payment] PaymentError: gateway returned 500 at shop/payment.py:57
+2026-10-13T04:11:20Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:83
+2026-10-13T04:12:52Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:134
+2026-10-13T15:26:45Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:185
+2026-10-13T07:18:02Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:17
+2026-10-13T14:36:47Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:209
+2026-10-13T08:49:34Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:39
+2026-10-13T13:06:47Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:65
+2026-10-13T11:55:52Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:77
+2026-10-13T23:37:44Z ERROR [checkout] TypeError: quantity must be positive at shop/cart.py:217
+2026-10-13T04:50:13Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:167
+2026-10-13T19:34:10Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:81
+2026-10-13T16:57:43Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:78
+2026-10-13T20:08:44Z ERROR [checkout] TypeError: discount is not a number at shop/cart.py:231
+2026-10-13T21:25:31Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:204
+2026-10-13T12:28:04Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:116
+2026-10-13T11:29:31Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:234
+2026-10-13T20:42:44Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:127
+2026-10-13T06:31:17Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:119
+2026-10-13T15:50:21Z WARNING [inventory] TimeoutError: inventory lookup exceeded 2000ms at shop/inventory.py:228
+2026-10-13T14:01:07Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:210
+2026-10-13T22:58:08Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:61
+2026-10-13T11:16:05Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:177
+2026-10-13T20:19:46Z WARNING [inventory] TimeoutError: inventory lookup exceeded 2000ms at shop/inventory.py:111
+2026-10-13T00:13:30Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:34
+2026-10-13T14:00:00Z ERROR [checkout] TypeError: discount is not a number at shop/cart.py:184
+2026-10-13T15:04:14Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:43
+2026-10-13T11:56:19Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:90
+2026-10-13T18:00:39Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:145
+2026-10-13T20:47:09Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:64
+2026-10-13T03:08:48Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:32
+2026-10-13T10:50:08Z ERROR [checkout] TypeError: currency mismatch USD vs EUR at shop/cart.py:119
+2026-10-13T19:38:46Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:151
+2026-10-13T09:13:33Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:234
+2026-10-13T01:50:57Z CRITICAL [payment] PaymentError: gateway returned 500 at shop/payment.py:175
+2026-10-13T20:38:04Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:137
+2026-10-13T18:26:23Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:109
+2026-10-13T18:04:00Z CRITICAL [payment] PaymentError: gateway returned 500 at shop/payment.py:14
+2026-10-13T09:40:45Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:139
+2026-10-13T17:34:39Z CRITICAL [payment] PaymentError: gateway returned 500 at shop/payment.py:173
+2026-10-13T06:51:09Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:140
+2026-10-13T13:46:54Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:188
+2026-10-13T14:39:38Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:39
+2026-10-13T22:08:44Z ERROR [checkout] TypeError: coupon code already applied at shop/cart.py:13
+2026-10-13T23:16:10Z ERROR [checkout] TypeError: discount is not a number at shop/cart.py:142
+2026-10-13T03:49:57Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:236
+2026-10-13T08:45:36Z ERROR [checkout] TypeError: coupon code already applied at shop/cart.py:26
+2026-10-13T01:31:54Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:102
+2026-10-13T03:57:36Z CRITICAL [payment] PaymentError: gateway returned 2000 at shop/payment.py:207
+2026-10-13T00:02:54Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:140
+2026-10-13T04:11:59Z ERROR [checkout] TypeError: discount is not a number at shop/cart.py:108
+2026-10-13T07:26:58Z ERROR [checkout] TypeError: currency mismatch USD vs EUR at shop/cart.py:92
+2026-10-13T03:32:43Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:105
+2026-10-13T14:55:18Z ERROR [checkout] TypeError: discount is not a number at shop/cart.py:27
+2026-10-13T06:18:36Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:104
+2026-10-13T18:31:49Z WARNING [inventory] TimeoutError: inventory lookup exceeded 2000ms at shop/inventory.py:104
+2026-10-13T13:01:14Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:11
+2026-10-13T21:24:54Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:10
+2026-10-13T07:26:31Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:145
+2026-10-13T07:57:54Z ERROR [checkout] TypeError: discount is not a number at shop/cart.py:21
+2026-10-13T02:37:06Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:201
+2026-10-13T18:03:27Z CRITICAL [payment] PaymentError: gateway returned 500 at shop/payment.py:161
+2026-10-13T10:59:51Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:227
+2026-10-13T08:14:04Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:125
+2026-10-13T05:28:29Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:37
+2026-10-13T09:29:16Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:125
+2026-10-13T19:02:13Z ERROR [checkout] TypeError: cannot read properties of None at shop/cart.py:188
+2026-10-13T16:03:43Z WARNING [inventory] TimeoutError: inventory lookup exceeded 2000ms at shop/inventory.py:111
+2026-10-13T14:35:47Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:228
+2026-10-13T04:07:00Z CRITICAL [payment] PaymentError: gateway returned 500 at shop/payment.py:215
+2026-10-13T21:40:41Z ERROR [checkout] TypeError: discount is not a number at shop/cart.py:105
+2026-10-13T02:12:57Z ERROR [checkout] TypeError: currency mismatch USD vs EUR at shop/cart.py:15
+2026-10-13T01:29:03Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:41
+2026-10-13T12:43:27Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:17
+2026-10-13T14:56:09Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:81
+2026-10-13T15:26:56Z ERROR [checkout] TypeError: currency mismatch USD vs EUR at shop/cart.py:85
+2026-10-13T04:26:12Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:108
+2026-10-13T22:22:30Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:210
+2026-10-13T05:01:20Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:79
+2026-10-13T15:33:22Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:217
+2026-10-13T07:17:34Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:178
+2026-10-13T05:11:15Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:224
+2026-10-13T22:44:22Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:17
+2026-10-13T09:11:31Z CRITICAL [payment] PaymentError: gateway returned 2000 at shop/payment.py:148
+2026-10-13T00:33:30Z ERROR [checkout] TypeError: cannot read properties of None at shop/cart.py:66
+2026-10-13T22:11:58Z ERROR [checkout] TypeError: coupon code already applied at shop/cart.py:97
+2026-10-13T04:49:07Z WARNING [inventory] TimeoutError: inventory lookup exceeded 2000ms at shop/inventory.py:190
+2026-10-13T12:37:06Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:179
+2026-10-13T13:50:40Z WARNING [inventory] TimeoutError: inventory lookup exceeded 2000ms at shop/inventory.py:197
+2026-10-13T22:56:59Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:153
+2026-10-13T23:44:18Z CRITICAL [payment] PaymentError: gateway returned 2000 at shop/payment.py:88
+2026-10-13T12:54:49Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:156
+2026-10-13T20:36:06Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:66
+2026-10-13T10:10:40Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:98
+2026-10-13T08:13:15Z ERROR [checkout] TypeError: cart is empty at shop/cart.py:12
+2026-10-13T00:03:24Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:194
+2026-10-13T12:22:34Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:136
+2026-10-13T02:51:54Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:125
+2026-10-13T02:21:10Z ERROR [checkout] TypeError: coupon code already applied at shop/cart.py:36
+2026-10-13T02:21:38Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:239
+2026-10-13T05:38:56Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:177
+2026-10-13T06:26:44Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:62
+2026-10-13T09:15:06Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:82
+2026-10-13T11:00:27Z ERROR [checkout] TypeError: quantity must be positive at shop/cart.py:23
+2026-10-13T00:13:10Z ERROR [checkout] TypeError: coupon code already applied at shop/cart.py:34
+2026-10-13T12:30:31Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:88
+2026-10-13T12:23:11Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:104
+2026-10-13T07:53:17Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:77
+2026-10-13T11:51:34Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:181
+2026-10-13T16:26:34Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:219
+2026-10-13T02:25:57Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:86
+2026-10-13T14:11:10Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:203
+2026-10-13T21:27:12Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:30
+2026-10-13T02:05:24Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:196
+2026-10-13T14:58:55Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:143
+2026-10-13T04:09:36Z ERROR [checkout] TypeError: cart is empty at shop/cart.py:116
+2026-10-13T03:50:18Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:209
+2026-10-13T15:36:38Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:177
+2026-10-13T19:38:43Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:46
+2026-10-13T07:03:47Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:186
+2026-10-13T09:19:17Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:219
+2026-10-13T09:47:28Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:44
+2026-10-13T02:12:28Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:175
+2026-10-13T11:52:03Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:232
+2026-10-13T12:08:49Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:139
+2026-10-13T06:53:03Z CRITICAL [payment] PaymentError: gateway returned 2000 at shop/payment.py:234
+2026-10-13T06:17:23Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:190
+2026-10-13T07:23:31Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:17
+2026-10-13T11:22:10Z CRITICAL [payment] PaymentError: gateway returned 500 at shop/payment.py:151
+2026-10-13T12:03:10Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:17
+2026-10-13T08:41:26Z CRITICAL [payment] PaymentError: gateway returned 2000 at shop/payment.py:62
+2026-10-13T20:11:38Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:43
+2026-10-13T20:17:27Z ERROR [checkout] TypeError: discount is not a number at shop/cart.py:191
+2026-10-13T09:43:33Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:129
+2026-10-13T21:53:53Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:140
+2026-10-13T03:30:04Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:185
+2026-10-13T20:45:57Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:76
+2026-10-13T07:57:03Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:205
+2026-10-13T23:01:41Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:45
+2026-10-13T23:02:37Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:109
+2026-10-13T07:43:34Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:192
+2026-10-13T05:53:42Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:86
+2026-10-13T23:16:46Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:42
+2026-10-13T07:22:14Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:32
+2026-10-13T18:18:29Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:76
+2026-10-13T06:32:07Z ERROR [checkout] TypeError: quantity must be positive at shop/cart.py:237
+2026-10-13T04:08:12Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:23
+2026-10-13T22:11:49Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:90
+2026-10-13T01:00:28Z ERROR [checkout] TypeError: quantity must be positive at shop/cart.py:172
+2026-10-13T02:08:39Z WARNING [inventory] TimeoutError: inventory lookup exceeded 2000ms at shop/inventory.py:211
+2026-10-13T12:00:02Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:132
+2026-10-13T10:48:53Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:238
+2026-10-13T07:14:44Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:197
+2026-10-13T18:19:10Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:138
+2026-10-13T16:38:33Z ERROR [checkout] TypeError: cannot read properties of None at shop/cart.py:196
+2026-10-13T15:22:48Z WARNING [inventory] TimeoutError: inventory lookup exceeded 2000ms at shop/inventory.py:240
+2026-10-13T23:08:13Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:67
+2026-10-13T22:41:50Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:103
+2026-10-13T01:38:03Z ERROR [checkout] TypeError: quantity must be positive at shop/cart.py:169
+2026-10-13T03:26:28Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:186
+2026-10-13T04:13:44Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:189
+2026-10-13T03:42:33Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:179
+2026-10-13T03:32:46Z WARNING [inventory] TimeoutError: inventory lookup exceeded 2000ms at shop/inventory.py:222
+2026-10-13T06:38:12Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:137
+2026-10-13T09:10:02Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:114
+2026-10-13T00:00:42Z CRITICAL [payment] PaymentError: gateway returned 500 at shop/payment.py:70
+2026-10-13T16:04:46Z ERROR [checkout] TypeError: cannot read properties of None at shop/cart.py:33
+2026-10-13T08:29:03Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:85
+2026-10-13T21:20:27Z ERROR [checkout] TypeError: discount is not a number at shop/cart.py:215
+2026-10-13T04:42:41Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:228
+2026-10-13T23:05:23Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:78
+2026-10-13T08:53:24Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:126
+2026-10-13T22:46:03Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:43
+2026-10-13T14:11:39Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:183
+2026-10-13T23:57:08Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:235
+2026-10-13T02:16:41Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:21
+2026-10-13T10:33:33Z WARNING [inventory] TimeoutError: inventory lookup exceeded 2000ms at shop/inventory.py:233
+2026-10-13T23:15:30Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:179
+2026-10-13T17:57:39Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:224
+2026-10-13T15:54:31Z ERROR [checkout] TypeError: cannot read properties of None at shop/cart.py:227
+2026-10-13T08:03:32Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:94
+2026-10-13T07:05:29Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:219
+2026-10-13T10:07:31Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:124
+2026-10-13T01:35:35Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:115
+2026-10-13T06:41:42Z ERROR [checkout] TypeError: cannot read properties of None at shop/cart.py:153
+2026-10-13T14:21:35Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:226
+2026-10-13T03:06:48Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:125
+2026-10-13T20:51:18Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:222
+2026-10-13T05:31:08Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:239
+2026-10-13T19:12:12Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:75
+2026-10-13T10:06:48Z ERROR [checkout] TypeError: quantity must be positive at shop/cart.py:193
+2026-10-13T21:37:32Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:127
+2026-10-13T18:30:59Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:120
+2026-10-13T04:06:24Z CRITICAL [payment] PaymentError: gateway returned 2000 at shop/payment.py:218
+2026-10-13T12:26:38Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:235
+2026-10-13T14:51:08Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:85
+2026-10-13T10:45:47Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:150
+2026-10-13T22:18:43Z CRITICAL [payment] PaymentError: gateway returned 2000 at shop/payment.py:169
+2026-10-13T22:40:20Z WARNING [inventory] TimeoutError: inventory lookup exceeded 2000ms at shop/inventory.py:148
+2026-10-13T21:45:26Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:156
+2026-10-13T00:33:06Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:216
+2026-10-13T06:17:48Z ERROR [checkout] TypeError: quantity must be positive at shop/cart.py:24
+2026-10-13T01:44:50Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:224
+2026-10-13T14:06:39Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:218
+2026-10-13T17:24:15Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:175
+2026-10-13T13:50:43Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:109
+2026-10-13T06:39:55Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:74
+2026-10-13T23:38:12Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:149
+2026-10-13T02:11:11Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:184
+2026-10-13T08:35:16Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:119
+2026-10-13T14:45:59Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:94
+2026-10-13T20:39:53Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:23
+2026-10-13T22:20:33Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:210
+2026-10-13T13:34:34Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:50
+2026-10-13T10:21:23Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:179
+2026-10-13T20:00:07Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:220
+2026-10-13T19:15:02Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:167
+2026-10-13T17:46:18Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:75
+2026-10-13T09:57:41Z ERROR [checkout] TypeError: currency mismatch USD vs EUR at shop/cart.py:21
+2026-10-13T17:34:00Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:52
+2026-10-13T03:13:34Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:118
+2026-10-13T04:01:29Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:185
+2026-10-13T05:50:16Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:23
+2026-10-13T12:28:40Z CRITICAL [payment] PaymentError: gateway returned 2000 at shop/payment.py:114
+2026-10-13T03:34:00Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:182
+2026-10-13T01:44:54Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:159
+2026-10-13T21:19:38Z ERROR [checkout] TypeError: coupon code already applied at shop/cart.py:211
+2026-10-13T21:01:30Z ERROR [checkout] TypeError: coupon code already applied at shop/cart.py:220
+2026-10-13T17:18:40Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:110
+2026-10-13T17:09:07Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:151
+2026-10-13T02:19:13Z ERROR [checkout] TypeError: cannot read properties of None at shop/cart.py:150
+2026-10-13T20:54:32Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:115
+2026-10-13T08:12:07Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:223
+2026-10-13T20:35:04Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:128
+2026-10-13T23:37:31Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:60
+2026-10-13T19:04:57Z WARNING [inventory] TimeoutError: inventory lookup exceeded 2000ms at shop/inventory.py:82
+2026-10-13T21:19:44Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:167
+2026-10-13T05:00:20Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:119
+2026-10-13T11:08:43Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:225
+2026-10-13T09:31:35Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:101
+2026-10-13T04:57:34Z ERROR [checkout] TypeError: discount is not a number at shop/cart.py:229
+2026-10-13T00:54:32Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:29
+2026-10-13T01:35:16Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:64
+2026-10-13T07:57:49Z CRITICAL [payment] PaymentError: gateway returned 2000 at shop/payment.py:110
+2026-10-13T16:05:25Z CRITICAL [payment] PaymentError: gateway returned 2000 at shop/payment.py:138
+2026-10-13T05:48:32Z WARNING [inventory] TimeoutError: inventory lookup exceeded 2000ms at shop/inventory.py:185
+2026-10-13T21:55:09Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:154
+2026-10-13T15:14:04Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:66
+2026-10-13T16:58:50Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:62
+2026-10-13T20:20:06Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:20
+2026-10-13T18:34:36Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:77
+2026-10-13T20:57:53Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:160
+2026-10-13T12:22:52Z ERROR [checkout] TypeError: currency mismatch USD vs EUR at shop/cart.py:142
+2026-10-13T04:28:10Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:235
+2026-10-13T05:10:23Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:48
+2026-10-13T10:46:07Z CRITICAL [payment] PaymentError: gateway returned 2000 at shop/payment.py:217
+2026-10-13T05:41:53Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:161
+2026-10-13T18:10:08Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:156
+2026-10-13T08:59:11Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:52
+2026-10-13T21:52:18Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:196
+2026-10-13T07:53:26Z ERROR [checkout] TypeError: discount is not a number at shop/cart.py:53
+2026-10-13T16:16:10Z CRITICAL [payment] PaymentError: gateway returned 2000 at shop/payment.py:178
+2026-10-13T02:14:24Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:161
+2026-10-13T16:43:26Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:143
+2026-10-13T19:38:02Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:240
+2026-10-13T04:57:38Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:178
+2026-10-13T11:55:02Z CRITICAL [payment] PaymentError: gateway returned 500 at shop/payment.py:117
+2026-10-13T12:22:37Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:212
+2026-10-13T08:30:49Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:44
+2026-10-13T00:45:47Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:58
+2026-10-13T12:41:13Z ERROR [checkout] TypeError: currency mismatch USD vs EUR at shop/cart.py:11
+2026-10-13T13:41:37Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:49
+2026-10-13T19:17:43Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:103
+2026-10-13T17:35:30Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:104
+2026-10-13T23:08:54Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:111
+2026-10-13T22:10:06Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:210
+2026-10-13T22:43:45Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:167
+2026-10-13T04:30:59Z ERROR [checkout] TypeError: discount is not a number at shop/cart.py:220
+2026-10-13T11:05:38Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:66
+2026-10-13T16:18:45Z ERROR [checkout] TypeError: cart is empty at shop/cart.py:177
+2026-10-13T06:54:42Z CRITICAL [payment] PaymentError: gateway returned 500 at shop/payment.py:12
+2026-10-13T16:44:14Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:140
+2026-10-13T20:00:10Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:71
+2026-10-13T12:37:12Z ERROR [checkout] TypeError: coupon code already applied at shop/cart.py:111
+2026-10-13T09:46:53Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:150
+2026-10-13T19:12:29Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:67
+2026-10-13T16:06:35Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:114
+2026-10-13T16:16:56Z ERROR [checkout] TypeError: currency mismatch USD vs EUR at shop/cart.py:215
+2026-10-13T15:49:15Z CRITICAL [payment] PaymentError: gateway returned 500 at shop/payment.py:154
+2026-10-13T00:30:07Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:230
+2026-10-13T07:51:20Z WARNING [inventory] TimeoutError: inventory lookup exceeded 2000ms at shop/inventory.py:189
+2026-10-13T08:15:18Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:223
+2026-10-13T05:30:20Z ERROR [checkout] TypeError: quantity must be positive at shop/cart.py:151
+2026-10-13T21:59:58Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:201
+2026-10-13T07:55:16Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:198
+2026-10-13T04:49:06Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:101
+2026-10-13T17:02:54Z ERROR [checkout] TypeError: cannot read properties of None at shop/cart.py:11
+2026-10-13T18:55:17Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:239
+2026-10-13T18:08:03Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:66
+2026-10-13T12:55:43Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:98
+2026-10-13T00:00:43Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:186
+2026-10-13T19:55:16Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:102
+2026-10-13T19:21:23Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:130
+2026-10-13T11:23:54Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:189
+2026-10-13T18:43:14Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:43
+2026-10-13T12:12:09Z ERROR [checkout] TypeError: cart is empty at shop/cart.py:120
+2026-10-13T15:08:57Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:117
+2026-10-13T08:35:54Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:86
+2026-10-13T01:13:52Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:51
+2026-10-13T10:16:23Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:200
+2026-10-13T13:07:22Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:15
+2026-10-13T10:43:32Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:100
+2026-10-13T09:29:40Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:167
+2026-10-13T19:36:25Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:171
+2026-10-13T10:41:18Z ERROR [checkout] TypeError: cannot read properties of None at shop/cart.py:90
+2026-10-13T14:49:55Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:237
+2026-10-13T05:54:01Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:52
+2026-10-13T23:05:13Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:189
+2026-10-13T15:35:03Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:234
+2026-10-13T19:09:05Z ERROR [checkout] TypeError: quantity must be positive at shop/cart.py:77
+2026-10-13T09:28:40Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:198
+2026-10-13T21:22:55Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:18
+2026-10-13T04:44:34Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:123
+2026-10-13T20:56:36Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:201
+2026-10-13T17:14:51Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:133
+2026-10-13T04:19:00Z ERROR [checkout] TypeError: quantity must be positive at shop/cart.py:76
+2026-10-13T17:00:44Z ERROR [checkout] TypeError: currency mismatch USD vs EUR at shop/cart.py:130
+2026-10-13T09:38:14Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:214
+2026-10-13T17:27:25Z ERROR [checkout] TypeError: currency mismatch USD vs EUR at shop/cart.py:235
+2026-10-13T08:05:27Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:66
+2026-10-13T23:34:51Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:176
+2026-10-13T09:07:40Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:44
+2026-10-13T15:12:20Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:169
+2026-10-13T09:17:08Z ERROR [checkout] TypeError: discount is not a number at shop/cart.py:36
+2026-10-13T04:00:31Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:33
+2026-10-13T14:44:50Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:105
+2026-10-13T12:04:34Z ERROR [checkout] TypeError: coupon code already applied at shop/cart.py:78
+2026-10-13T00:07:49Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:222
+2026-10-13T01:12:29Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:198
+2026-10-13T21:19:59Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:109
+2026-10-13T16:07:16Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:150
+2026-10-13T01:55:42Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:237
+2026-10-13T05:50:17Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:13
+2026-10-13T18:50:44Z CRITICAL [payment] PaymentError: gateway returned 2000 at shop/payment.py:20
+2026-10-13T02:15:10Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:207
+2026-10-13T01:22:41Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:25
+2026-10-13T07:20:35Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:134
+2026-10-13T12:22:46Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:186
+2026-10-13T17:18:34Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:122
+2026-10-13T10:46:29Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:99
+2026-10-13T04:28:18Z WARNING [inventory] TimeoutError: inventory lookup exceeded 2000ms at shop/inventory.py:145
+2026-10-13T20:32:24Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:208
+2026-10-13T10:46:04Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:71
+2026-10-13T15:49:35Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:184
+2026-10-13T10:07:06Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:174
+2026-10-13T01:12:06Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:55
+2026-10-13T12:42:31Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:174
+2026-10-13T07:38:45Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:103
+2026-10-13T20:03:23Z ERROR [checkout] TypeError: cannot read properties of None at shop/cart.py:129
+2026-10-13T19:17:33Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:24
+2026-10-13T16:06:06Z ERROR [checkout] TypeError: cart is empty at shop/cart.py:65
+2026-10-13T16:42:15Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:59
+2026-10-13T20:36:22Z CRITICAL [payment] PaymentError: gateway returned 500 at shop/payment.py:37
+2026-10-13T05:35:25Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:52
+2026-10-13T14:59:22Z CRITICAL [payment] PaymentError: gateway returned 2000 at shop/payment.py:163
+2026-10-13T20:27:52Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:205
+2026-10-13T06:24:49Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:149
+2026-10-13T12:00:46Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:124
+2026-10-13T09:00:19Z ERROR [checkout] TypeError: coupon code already applied at shop/cart.py:44
+2026-10-13T08:58:35Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:220
+2026-10-13T14:22:09Z CRITICAL [payment] PaymentError: gateway returned 2000 at shop/payment.py:19
+2026-10-13T09:05:36Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:75
+2026-10-13T15:11:31Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:93
+2026-10-13T09:02:46Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:174
+2026-10-13T13:26:59Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:99
+2026-10-13T20:24:03Z ERROR [checkout] TypeError: discount is not a number at shop/cart.py:209
+2026-10-13T04:20:32Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:154
+2026-10-13T12:28:48Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:197
+2026-10-13T09:50:25Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:120
+2026-10-13T23:03:35Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:156
+2026-10-13T22:08:48Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:121
+2026-10-13T20:36:12Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:111
+2026-10-13T08:49:27Z CRITICAL [payment] PaymentError: gateway returned 2000 at shop/payment.py:28
+2026-10-13T13:27:23Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:181
+2026-10-13T00:49:19Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:177
+2026-10-13T14:02:59Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:47
+2026-10-13T23:54:05Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:203
+2026-10-13T09:00:21Z ERROR [checkout] TypeError: cart is empty at shop/cart.py:47
+2026-10-13T10:13:47Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:15
+2026-10-13T19:46:09Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:133
+2026-10-13T21:33:02Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:159
+2026-10-13T22:39:17Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:212
+2026-10-13T21:17:42Z ERROR [checkout] TypeError: quantity must be positive at shop/cart.py:109
+2026-10-13T20:24:14Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:232
+2026-10-13T19:34:05Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:134
+2026-10-13T00:02:15Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:192
+2026-10-13T05:01:22Z CRITICAL [payment] PaymentError: gateway returned 500 at shop/payment.py:200
+2026-10-13T08:51:03Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:138
+2026-10-13T07:09:21Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:81
+2026-10-13T16:43:39Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:107
+2026-10-13T04:27:19Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:156
+2026-10-13T04:37:34Z CRITICAL [payment] PaymentError: gateway returned 2000 at shop/payment.py:177
+2026-10-13T16:58:08Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:190
+2026-10-13T17:34:46Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:27
+2026-10-13T10:56:26Z ERROR [checkout] TypeError: discount is not a number at shop/cart.py:17
+2026-10-13T06:06:08Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:209
+2026-10-13T19:14:38Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:155
+2026-10-13T22:49:30Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:30
+2026-10-13T11:11:54Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:176
+2026-10-13T07:02:26Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:59
+2026-10-13T06:48:13Z ERROR [checkout] TypeError: coupon code already applied at shop/cart.py:181
+2026-10-13T14:56:15Z ERROR [checkout] TypeError: discount is not a number at shop/cart.py:93
+2026-10-13T12:39:47Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:90
+2026-10-13T14:29:52Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:37
+2026-10-13T17:24:33Z ERROR [checkout] TypeError: discount is not a number at shop/cart.py:20
+2026-10-13T09:49:52Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:111
+2026-10-13T01:44:33Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:166
+2026-10-13T16:07:11Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:194
+2026-10-13T10:28:01Z CRITICAL [payment] PaymentError: gateway returned 2000 at shop/payment.py:115
+2026-10-13T08:20:44Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:33
+2026-10-13T22:28:40Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:39
+2026-10-13T16:39:10Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:212
+2026-10-13T18:55:42Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:95
+2026-10-13T13:19:19Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:23
+2026-10-13T04:12:00Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:240
+2026-10-13T15:34:51Z CRITICAL [payment] PaymentError: gateway returned 500 at shop/payment.py:228
+2026-10-13T21:30:29Z ERROR [checkout] TypeError: currency mismatch USD vs EUR at shop/cart.py:160
+2026-10-13T17:17:39Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:235
+2026-10-13T01:41:22Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:47
+2026-10-13T01:06:26Z ERROR [checkout] TypeError: discount is not a number at shop/cart.py:32
+2026-10-13T22:44:38Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:179
+2026-10-13T11:59:02Z CRITICAL [payment] PaymentError: gateway returned 500 at shop/payment.py:158
+2026-10-13T02:48:27Z ERROR [checkout] TypeError: coupon code already applied at shop/cart.py:219
+2026-10-13T22:55:17Z CRITICAL [payment] PaymentError: gateway returned 500 at shop/payment.py:41
+2026-10-13T19:03:06Z WARNING [inventory] TimeoutError: inventory lookup exceeded 2000ms at shop/inventory.py:63
+2026-10-13T22:38:59Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:195
+2026-10-13T18:39:22Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:144
+2026-10-13T20:31:31Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:196
+2026-10-13T03:01:29Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:10
+2026-10-13T13:02:21Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:116
+2026-10-13T06:44:18Z WARNING [inventory] TimeoutError: inventory lookup exceeded 2000ms at shop/inventory.py:173
+2026-10-13T10:49:00Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:150
+2026-10-13T18:39:01Z ERROR [checkout] TypeError: cart is empty at shop/cart.py:195
+2026-10-13T15:51:02Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:132
+2026-10-13T17:57:21Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:127
+2026-10-13T18:46:43Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:86
+2026-10-13T21:21:51Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:157
+2026-10-13T12:40:34Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:96
+2026-10-13T03:55:50Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:162
+2026-10-13T02:31:56Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:115
+2026-10-13T09:11:07Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:144
+2026-10-13T00:51:30Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:139
+2026-10-13T16:19:49Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:197
+2026-10-13T01:29:24Z WARNING [inventory] TimeoutError: inventory lookup exceeded 2000ms at shop/inventory.py:195
+2026-10-13T21:54:38Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:21
+2026-10-13T21:47:19Z ERROR [checkout] TypeError: coupon code already applied at shop/cart.py:143
+2026-10-13T06:18:17Z ERROR [checkout] TypeError: currency mismatch USD vs EUR at shop/cart.py:61
+2026-10-13T05:17:07Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:48
+2026-10-13T11:35:20Z ERROR [checkout] TypeError: currency mismatch USD vs EUR at shop/cart.py:148
+2026-10-13T05:04:19Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:72
+2026-10-13T00:30:57Z CRITICAL [payment] PaymentError: gateway returned 500 at shop/payment.py:43
+2026-10-13T13:25:11Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:32
+2026-10-13T09:21:52Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:101
+2026-10-13T04:05:52Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:155
+2026-10-13T20:45:49Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:185
+2026-10-13T19:16:58Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:230
+2026-10-13T15:01:04Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:126
+2026-10-13T05:18:49Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:226
+2026-10-13T12:52:45Z WARNING [inventory] TimeoutError: inventory lookup exceeded 2000ms at shop/inventory.py:36
+2026-10-13T14:25:37Z ERROR [checkout] TypeError: coupon code already applied at shop/cart.py:146
+2026-10-13T15:24:04Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:50
+2026-10-13T10:34:44Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:155
+2026-10-13T18:53:31Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:192
+2026-10-13T03:52:28Z ERROR [checkout] TypeError: currency mismatch USD vs EUR at shop/cart.py:152
+2026-10-13T21:52:38Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:37
+2026-10-13T04:56:37Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:65
+2026-10-13T09:24:39Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:146
+2026-10-13T10:19:36Z CRITICAL [payment] PaymentError: gateway returned 2000 at shop/payment.py:234
+2026-10-13T00:39:32Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:159
+2026-10-13T17:03:00Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:240
+2026-10-13T00:15:27Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:231
+2026-10-13T12:24:27Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:107
+2026-10-13T06:35:24Z CRITICAL [payment] PaymentError: gateway returned 2000 at shop/payment.py:45
+2026-10-13T04:00:04Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:42
+2026-10-13T04:05:08Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:121
+2026-10-13T14:32:27Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:56
+2026-10-13T13:38:00Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:57
+2026-10-13T08:26:59Z CRITICAL [payment] PaymentError: gateway returned 2000 at shop/payment.py:138
+2026-10-13T15:45:23Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:155
+2026-10-13T23:33:54Z ERROR [checkout] TypeError: currency mismatch USD vs EUR at shop/cart.py:196
+2026-10-13T19:05:15Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:237
+2026-10-13T17:51:37Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:172
+2026-10-13T00:30:29Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:209
+2026-10-13T09:18:10Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:100
+2026-10-13T18:16:03Z ERROR [checkout] TypeError: cart is empty at shop/cart.py:210
+2026-10-13T21:18:51Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:23
+2026-10-13T04:32:04Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:31
+2026-10-13T08:00:47Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:229
+2026-10-13T11:51:11Z ERROR [checkout] TypeError: currency mismatch USD vs EUR at shop/cart.py:124
+2026-10-13T16:55:02Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:214
+2026-10-13T13:49:24Z WARNING [inventory] TimeoutError: inventory lookup exceeded 2000ms at shop/inventory.py:202
+2026-10-13T23:53:22Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:157
+2026-10-13T14:25:30Z ERROR [checkout] TypeError: cart is empty at shop/cart.py:52
+2026-10-13T22:24:30Z WARNING [inventory] TimeoutError: inventory lookup exceeded 2000ms at shop/inventory.py:184
+2026-10-13T14:24:43Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:83
+2026-10-13T20:22:54Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:146
+2026-10-13T08:51:06Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:79
+2026-10-13T21:47:15Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:207
+2026-10-13T21:44:11Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:96
+2026-10-13T13:06:33Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:13
+2026-10-13T09:16:12Z ERROR [checkout] TypeError: cart is empty at shop/cart.py:195
+2026-10-13T21:57:53Z ERROR [checkout] TypeError: cannot read properties of None at shop/cart.py:162
+2026-10-13T02:54:38Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:40
+2026-10-13T05:16:18Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:188
+2026-10-13T13:44:57Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:206
+2026-10-13T01:24:24Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:80
+2026-10-13T02:31:59Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:122
+2026-10-13T03:09:34Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:135
+2026-10-13T08:06:02Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:193
+2026-10-13T15:09:41Z ERROR [checkout] TypeError: cannot read properties of None at shop/cart.py:14
+2026-10-13T22:21:57Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:48
+2026-10-13T12:54:46Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:121
+2026-10-13T15:07:36Z ERROR [checkout] TypeError: currency mismatch USD vs EUR at shop/cart.py:186
+2026-10-13T20:41:05Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:24
+2026-10-13T09:41:12Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:204
+2026-10-13T09:44:24Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:58
+2026-10-13T20:28:47Z ERROR [checkout] TypeError: cart is empty at shop/cart.py:31
+2026-10-13T18:15:31Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:194
+2026-10-13T14:01:02Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:146
+2026-10-13T06:51:41Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:40
+2026-10-13T07:59:04Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:158
+2026-10-13T15:58:58Z ERROR [checkout] TypeError: cart is empty at shop/cart.py:14
+2026-10-13T20:03:57Z CRITICAL [payment] PaymentError: gateway returned 2000 at shop/payment.py:54
+2026-10-13T03:07:31Z WARNING [inventory] TimeoutError: inventory lookup exceeded 2000ms at shop/inventory.py:26
+2026-10-13T10:51:53Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:119
+2026-10-13T18:34:08Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:185
+2026-10-13T03:17:09Z WARNING [inventory] TimeoutError: inventory lookup exceeded 2000ms at shop/inventory.py:26
+2026-10-13T14:15:59Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:52
+2026-10-13T12:49:10Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:166
+2026-10-13T02:45:41Z ERROR [checkout] TypeError: quantity must be positive at shop/cart.py:55
+2026-10-13T06:09:40Z CRITICAL [payment] PaymentError: gateway returned 500 at shop/payment.py:42
+2026-10-13T19:44:02Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:54
+2026-10-13T20:52:50Z CRITICAL [payment] PaymentError: gateway returned 500 at shop/payment.py:32
+2026-10-13T06:07:33Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:70
+2026-10-13T20:42:13Z ERROR [checkout] TypeError: currency mismatch USD vs EUR at shop/cart.py:207
+2026-10-13T15:31:11Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:185
+2026-10-13T09:13:27Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:103
+2026-10-13T23:03:59Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:36
+2026-10-13T03:04:57Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:141
+2026-10-13T23:43:57Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:60
+2026-10-13T07:47:26Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:35
+2026-10-13T15:03:56Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:159
+2026-10-13T11:08:29Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:109
+2026-10-13T10:08:02Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:61
+2026-10-13T14:29:26Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:38
+2026-10-13T20:39:57Z ERROR [pricing] KeyError: 'total' at shop/pricing.py:50
+2026-10-13T16:31:55Z ERROR [pricing] KeyError: 'subtotal' at shop/pricing.py:115
+2026-10-13T23:27:47Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:13
+2026-10-13T18:09:58Z ERROR [pricing] KeyError: 'discount' at shop/pricing.py:66
+2026-10-13T23:49:32Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:130
+2026-10-13T22:52:06Z ERROR [checkout] TypeError: quantity must be positive at shop/cart.py:217
+2026-10-13T00:44:46Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:202
+2026-10-13T20:05:01Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:71
+2026-10-13T18:47:37Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:127
+2026-10-13T05:50:55Z ERROR [checkout] TypeError: quantity must be positive at shop/cart.py:113
+2026-10-13T12:57:44Z WARNING [inventory] TimeoutError: inventory lookup exceeded 1000ms at shop/inventory.py:28
+2026-10-13T08:44:39Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:202
+2026-10-13T10:47:59Z CRITICAL [payment] PaymentError: gateway returned 1000 at shop/payment.py:235
+2026-10-13T12:23:29Z ERROR [checkout] TypeError: currency mismatch USD vs EUR at shop/cart.py:38
+2026-10-13T17:45:04Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:175
+2026-10-13T17:07:41Z CRITICAL [payment] PaymentError: gateway returned 2000 at shop/payment.py:71
+2026-10-13T07:20:22Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:204
+2026-10-13T02:23:22Z WARNING [inventory] TimeoutError: inventory lookup exceeded 500ms at shop/inventory.py:23
+2026-10-13T17:43:52Z ERROR [tax] ValueError: invalid tax rate abc at shop/tax.py:191
+2026-10-13T02:12:57Z CRITICAL [payment] PaymentError: gateway returned 3000 at shop/payment.py:187
+2026-10-13T02:06:10Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:83
+2026-10-13T06:33:40Z WARNING [inventory] TimeoutError: inventory lookup exceeded 2000ms at shop/inventory.py:48
+2026-10-13T13:28:47Z ERROR [checkout] TypeError: coupon code already applied at shop/cart.py:98
+2026-10-13T07:53:33Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:15
+2026-10-13T10:31:37Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:175
+2026-10-13T18:08:57Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:87
+2026-10-13T09:49:54Z WARNING [inventory] TimeoutError: inventory lookup exceeded 2000ms at shop/inventory.py:105
+2026-10-13T19:59:10Z ERROR [checkout] TypeError: discount is not a number at shop/cart.py:52
+2026-10-13T22:44:57Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:224
+2026-10-13T10:36:08Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:20
+2026-10-13T22:02:42Z ERROR [tax] ValueError: invalid tax rate 1.2 at shop/tax.py:153
+2026-10-13T05:34:19Z WARNING [inventory] TimeoutError: inventory lookup exceeded 3000ms at shop/inventory.py:148
+2026-10-13T10:09:00Z ERROR [checkout] TypeError: cannot read properties of None at shop/cart.py:127
+2026-10-13T09:30:57Z ERROR [auth] UnauthorizedError: missing session token at shop/auth.py:190
+2026-10-13T14:21:44Z WARNING [inventory] TimeoutError: inventory lookup exceeded 2000ms at shop/inventory.py:196
+2026-10-13T17:07:19Z ERROR [checkout] TypeError: cart is empty at shop/cart.py:183
+2026-10-13T02:20:03Z ERROR [checkout] TypeError: quantity must be positive at shop/cart.py:101
+2026-10-13T00:05:34Z CRITICAL [payment] PaymentError: gateway returned 2000 at shop/payment.py:60
+2026-10-13T06:31:20Z ERROR [tax] ValueError: invalid tax rate NaN at shop/tax.py:110
