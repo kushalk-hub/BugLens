@@ -14,6 +14,7 @@ import re
 from pathlib import Path
 
 from code_intelligence.parsing.ast_indexer import index_symbols
+from code_intelligence.symbols.model import Symbol
 from shared.api_contracts.models import (
     CodeLocation,
     HistoryMatch,
@@ -161,22 +162,28 @@ def localize(
     bug: InvestigationCreateRequest,
     history: list[HistoryMatch] | None = None,
     repo_path: str | Path | None = None,
+    symbols: list[Symbol] | None = None,
 ) -> list[CodeLocation]:
     """Rank indexed symbols against a bug report, or return ``[]``.
 
     A symbol becomes a candidate only when its term-overlap score reaches
     ``OVERLAP_THRESHOLD``; the history boost affects ranking alone and can
-    never manufacture a candidate from zero term evidence.
+    never manufacture a candidate from zero term evidence. Exact score ties
+    prefer the symbol whose file path shares more bug terms, since a named
+    module is stronger evidence than a passing body mention.
     """
     terms = _bug_terms(bug)
     if not terms:
         return []
-    symbols = index_symbols(repo_path if repo_path is not None else Path.cwd())
+    if symbols is None:
+        symbols = index_symbols(repo_path if repo_path is not None else Path.cwd())
     if not symbols:
         return []
+
+    ranked: list[tuple[float, int, str, str, int, CodeLocation]] = []
     texts = _read_file_texts({s.file_path for s in symbols})
 
-    ranked: list[tuple[float, str, str, int, CodeLocation]] = []
+    ranked: list[tuple[float, int, str, str, int, CodeLocation]] = []
     for sym in symbols:
         name = sym.name.lower()
         file_path = sym.file_path.lower()
@@ -189,12 +196,14 @@ def localize(
         if score < OVERLAP_THRESHOLD:
             continue
         hint = _history_hint(sym.file_path, history)
+        file_overlap = sum(1 for t in terms if t in file_path)
         reason = "matched terms: " + ", ".join(sorted(matched))
         if hint:
             reason += "; history hint; not proof"
         ranked.append(
             (
                 score + (HISTORY_BOOST if hint else 0.0),
+                file_overlap,
                 sym.name,
                 sym.file_path,
                 sym.start_line or 0,
@@ -207,5 +216,5 @@ def localize(
                 ),
             )
         )
-    ranked.sort(key=lambda row: (-row[0], row[1], row[2], row[3]))
-    return [loc for _, _, _, _, loc in ranked[:MAX_CANDIDATES]]
+    ranked.sort(key=lambda row: (-row[0], -row[1], row[2], row[3], row[4]))
+    return [loc for _, _, _, _, _, loc in ranked[:MAX_CANDIDATES]]
