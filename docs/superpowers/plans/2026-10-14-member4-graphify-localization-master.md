@@ -266,49 +266,81 @@ git commit -m "feat(ai): add localization agent with langgraph-optional wrapper"
 
 ---
 
-### Task 5: Backend wiring — real code_locations in report
+### Task 5: Public localization seam + code_evidence persistence + report (adapted to PR #3)
+
+> Supersedes the pre-merge Task 5 (in-memory `_InvestigigationRecord` wiring).
+> Teammate PR #3 replaced the service with a repository pattern + `evidence_service`
+> seam: `evidence_service.localize(request, matches)` imports
+> `code_intelligence.localization.localize(request, matches)` (2-arg) and the
+> `code_evidence` table already exists in `database/schema.sql`. This task plugs
+> exactly those seams. Do NOT reintroduce an in-memory store; do NOT call the
+> `ai/` agent from the request path (keep `code_intelligence` LLM-free).
 
 **Files:**
+- Create: `code_intelligence/localization.py`
+- Modify: `backend/app/repositories/investigation_repository.py`
 - Modify: `backend/app/services/investigation_service.py`
 - Test: `backend/tests/test_investigations_graph.py`
+- Test: `code_intelligence/tests/test_localization_seam.py`
 
 **Interfaces:**
-- Consumes: `run_localization_agent` (Task 4), `run_investigation` (existing planner), shared models.
-- Produces: `create_investigation` now attaches `code_locations` from agent (when resolvable) into plan input + stored record; `get_investigation_report` returns stored `code_locations` instead of `[]`, limitations updated to drop "code evidence not integrated" when locations present.
+- Consumes: `symbols.localize` (Task 2, explicit `repo_path`), shared models, `InvestigationRepository` base + both implementations, `code_evidence` table columns in `database/schema.sql` (read them first).
+- Produces: `localize(request: InvestigationCreateRequest, matches: list[HistoryMatch]) -> list[CodeLocation]` in `code_intelligence/localization.py` (resolves repo path ONLY from `SAMPLE_REPO_PATH` env; unset/non-dir → `[]` immediately so backend tests stay hermetic; never raises — any exception → `[]`); `save_code_locations`/`get_code_locations` on the repository base + Postgres (`code_evidence`) + InMemory implementations; `create_investigation` persists locations; `get_investigation_report` returns them; `REPORT_LIMITATIONS` drops the code-localization entry when locations are present.
 
-- [ ] **Step 1: Write the failing test**
+- [ ] **Step 1: Write the failing tests**
 
 ```python
-def test_report_contains_blueprints_location():
+def test_seam_returns_blueprints_for_bl001(monkeypatch):
     import os
-    os.environ["SAMPLE_REPO_PATH"] = "sample_repo/src/tinyroute"
+    monkeypatch.setenv("SAMPLE_REPO_PATH", "sample_repo/src/tinyroute")
     from shared.api_contracts.models import InvestigationCreateRequest
-    from backend.app.services.investigation_service import create_investigation, get_investigation_report
-    req = InvestigationCreateRequest(title="Child blueprint does not inherit parent prefix", description="register_blueprint loses /shop prefix, /items instead of /shop/items")
-    summary = create_investigation(req)
-    report = get_investigation_report(summary.id)
+    from code_intelligence.localization import localize
+    bug = InvestigationCreateRequest(title="Child blueprint does not inherit parent prefix", description="register_blueprint loses /shop prefix, /items instead of /shop/items")
+    locs = localize(bug, [])
+    assert locs and locs[0].file_path.endswith("blueprints.py") and locs[0].symbol == "register_blueprint"
+
+def test_seam_empty_without_repo_path(monkeypatch):
+    monkeypatch.delenv("SAMPLE_REPO_PATH", raising=False)
+    from shared.api_contracts.models import InvestigationCreateRequest
+    from code_intelligence.localization import localize
+    bug = InvestigationCreateRequest(title="Child blueprint prefix lost", description="register_blueprint")
+    assert localize(bug, []) == []
+```
+
+```python
+def test_report_contains_blueprints_location(monkeypatch):
+    monkeypatch.setenv("SAMPLE_REPO_PATH", "sample_repo/src/tinyroute")
+    from fastapi.testclient import TestClient
+    from backend.app.main import app
+    from shared.api_contracts.models import ReportResponse
+    with TestClient(app) as client:
+        created = client.post("/api/v1/investigations", json={"title": "Child blueprint does not inherit parent prefix", "description": "register_blueprint loses /shop prefix, /items instead of /shop/items"})
+        assert created.status_code == 201
+        report_response = client.get(f"/api/v1/investigations/{created.json()['id']}/report")
+    assert report_response.status_code == 200
+    report = ReportResponse.model_validate(report_response.json())
     assert any(c.file_path.endswith("blueprints.py") for c in report.code_locations)
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [ ] **Step 2: Run tests to verify they fail**
 
-Run: `pytest backend/tests/test_investigations_graph.py -v`
-Expected: FAIL — `code_locations` is `[]`
+Run: `pytest code_intelligence/tests/test_localization_seam.py backend/tests/test_investigations_graph.py -v`
+Expected: FAIL with "No module named code_intelligence.localization" / "file not found"
 
-- [ ] **Step 3: Implement wiring in `backend/app/services/investigation_service.py`**
+- [ ] **Step 3: Implement `code_intelligence/localization.py` + repository persistence + service wiring**
 
-Resolve path: `SAMPLE_REPO_PATH` env if `request.repo_url` is None or local; guard `os.path.isdir` else skip (keep `[]` + limitation). Call `run_localization_agent(request, repo_path, history=[])` in try/except (any exception → `[]`, never 500). Pass locations to `run_investigation(request, code_locations=locs)`, store `locs` on `_InvestigationRecord`, return them in `ReportResponse.code_locations`. Keep in-memory store (persistence is out of scope per master-plan boundary).
+Seam: env-only path resolution (`os.environ.get("SAMPLE_REPO_PATH")`, `os.path.isdir` guard), delegate to `symbols.localize(request, history=matches, repo_path=path)`, try/except → `[]`. Repository: add `save_code_locations`/`get_code_locations` to the base class (raise NotImplementedError), Postgres via `code_evidence` (match its columns: investigation_id, file_path, symbol, start_line, end_line, reason, commit_sha), InMemory via dict. Service: `repository.save_code_locations(investigation_id, code_locations)` after the existing `save_history_matches` call; report reads `repository.get_code_locations(...)`; limitations built dynamically (exclude the code-localization entry when locations non-empty). Constraint: NEVER set `SAMPLE_REPO_PATH` outside the new tests (monkeypatch only) — the pre-existing `test_investigation_creation_calls_real_planner` asserts `code_locations == []` with the env unset and must keep passing.
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `pytest backend/tests/test_investigations_graph.py backend/tests/test_investigations.py -v`
-Expected: PASS
+Run: `pytest backend/tests/test_investigations_graph.py backend/tests/test_investigations.py code_intelligence/tests/test_localization_seam.py -v`
+Expected: PASS (including the pre-existing planner-spy test unchanged)
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/app/services/investigation_service.py backend/tests/test_investigations_graph.py
-git commit -m "feat(backend): wire graphify localization into report"
+git add code_intelligence/localization.py code_intelligence/tests/test_localization_seam.py backend/app/repositories/investigation_repository.py backend/app/services/investigation_service.py backend/tests/test_investigations_graph.py
+git commit -m "feat(code-intelligence): plug graphify localization into evidence seam and report"
 ```
 
 ---
@@ -318,43 +350,46 @@ git commit -m "feat(backend): wire graphify localization into report"
 **Files:**
 - Modify: `code_intelligence/IMPL_LOG.md`
 - Modify: `docs/superpowers/plans/2026-10-14-member4-graphify-localization-master.md` (tick all boxes)
-- Test: `tests/test_graphify_e2e.py` (create)
+- Test: `backend/tests/test_graphify_e2e.py` (create — lives with the backend
+  conftest fixtures it needs, not `tests/`)
 
 **Interfaces:**
 - Consumes: all Tasks 1-5 outputs.
-- Produces: green `pytest backend/tests ai/tests code_intelligence/tests -q`; E2E test proving BL-001 file+function; IMPL_LOG Session-2 entry; fully ticked plan.
+- Produces: green `pytest backend/tests ai/tests code_intelligence/tests -q`; E2E test proving BL-001 file+function through HTTP + persisted report; IMPL_LOG Session-2 entry; fully ticked plan.
 
-- [ ] **Step 1: Write the failing E2E test**
+- [x] **Step 1: Write the failing E2E test**
 
 ```python
-def test_e2e_bl001_file_and_function():
-    import os
-    os.environ["SAMPLE_REPO_PATH"] = "sample_repo/src/tinyroute"
-    from shared.api_contracts.models import InvestigationCreateRequest
-    from backend.app.services.investigation_service import create_investigation, get_investigation_report
-    req = InvestigationCreateRequest(title="Child blueprint does not inherit parent prefix", description="BL-001 register_blueprint /shop/items")
-    rep = get_investigation_report(create_investigation(req).id)
+def test_e2e_bl001_file_and_function(monkeypatch):
+    monkeypatch.setenv("SAMPLE_REPO_PATH", "sample_repo/src/tinyroute")
+    from fastapi.testclient import TestClient
+    from backend.app.main import app
+    from shared.api_contracts.models import ReportResponse
+    with TestClient(app) as client:
+        created = client.post("/api/v1/investigations", json={"title": "Child blueprint does not inherit parent prefix", "description": "BL-001 register_blueprint /shop/items"})
+        assert created.status_code == 201
+        rep = ReportResponse.model_validate(client.get(f"/api/v1/investigations/{created.json()['id']}/report").json())
     top = rep.code_locations[0]
     assert top.file_path.endswith("blueprints.py") and top.symbol == "register_blueprint"
 ```
 
-- [ ] **Step 2: Run to verify it fails (before Task 5 it would; now it should pass — if it fails, fix Tasks 1-5, no new code here)**
+- [x] **Step 2: Run to verify it fails (before Task 5 it would; now it should pass — if it fails, fix Tasks 1-5, no new code here)**
 
-Run: `pytest tests/test_graphify_e2e.py -v`
+Run: `pytest backend/tests/test_graphify_e2e.py -v`
 Expected: PASS (or fix wiring, no scope expansion)
 
-- [ ] **Step 3: Run full module suites + ruff**
+- [x] **Step 3: Run full module suites + ruff**
 
 Run: `pytest backend/tests ai/tests code_intelligence/tests -q`
-Expected: all PASS. Run: `ruff check backend ai code_intelligence` — clean.
+Expected: all PASS. Run: `ruff check backend ai code_intelligence` on touched files — clean (pre-existing `oracle_reference` errors out of scope).
 
-- [ ] **Step 4: Update `code_intelligence/IMPL_LOG.md` + tick plan boxes**
+- [x] **Step 4: Update `code_intelligence/IMPL_LOG.md` + tick plan boxes**
 
-Append `## Session 2` entry: tasks done, test cmds + results, known limits (Python-only, in-memory store, no LangGraph hard dep). Tick every checkbox above in this plan file.
+Append `## Session 2` entry: tasks done, test cmds + results, known limits (Python-only indexing, env-gated repo path, no LangGraph hard dep, Postgres code_evidence path untested without driver). Tick every checkbox above in this plan file.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
-git add tests/test_graphify_e2e.py code_intelligence/IMPL_LOG.md docs/superpowers/plans/2026-10-14-member4-graphify-localization-master.md
+git add backend/tests/test_graphify_e2e.py code_intelligence/IMPL_LOG.md docs/superpowers/plans/2026-10-14-member4-graphify-localization-master.md
 git commit -m "docs(code-intelligence): close graphify localization master plan e2e"
 ```
