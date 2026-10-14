@@ -84,6 +84,7 @@ def create_investigation(
     )
 
     repository.save_history_matches(investigation_id, matches)
+    repository.save_code_locations(investigation_id, code_locations)
     repository.save_plan(investigation_id, plan)
 
     return InvestigationSummary(
@@ -120,6 +121,13 @@ def get_investigation_report(
     record = _require_record(investigation_id, repository)
     plan = repository.get_plan(investigation_id)
     matches = repository.get_history_matches(investigation_id)
+    code_locations = repository.get_code_locations(investigation_id)
+
+    limitations = list(REPORT_LIMITATIONS)
+    if code_locations:
+        limitations = [item for item in limitations if "code localization" not in item.lower()]
+        if not any("test execution" in item.lower() for item in limitations):
+            limitations.append("Test execution is not integrated; no tests are produced.")
 
     return ReportResponse(
         investigation_id=record.id,
@@ -129,8 +137,8 @@ def get_investigation_report(
         hypotheses=plan.hypotheses if plan else [],
         unknowns=plan.unknowns if plan else [],
         history_matches=matches,
-        code_locations=[],
+        code_locations=code_locations,
         test_runs=[],
-        limitations=list(REPORT_LIMITATIONS),
+        limitations=limitations,
         generated_at=datetime.now(UTC),
     )

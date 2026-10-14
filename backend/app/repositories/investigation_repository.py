@@ -13,7 +13,7 @@ except ImportError:  # optional `db` extra not installed (demo/test envs)
     psycopg = None  # type: ignore[no-redef]
 
 from backend.app.core.database import connection
-from shared.api_contracts.models import HistoryMatch, InvestigationPlan
+from shared.api_contracts.models import CodeLocation, HistoryMatch, InvestigationPlan
 from shared.enums.status import SourceType
 from shared.errors import BugLensError, ErrorCode
 
@@ -66,6 +66,12 @@ class InvestigationRepository:
         raise NotImplementedError
 
     def get_history_matches(self, investigation_id: str) -> list[HistoryMatch]:
+        raise NotImplementedError
+
+    def save_code_locations(self, investigation_id: str, locations: list[CodeLocation]) -> None:
+        raise NotImplementedError
+
+    def get_code_locations(self, investigation_id: str) -> list[CodeLocation]:
         raise NotImplementedError
 
 
@@ -293,6 +299,68 @@ class PostgresInvestigationRepository(InvestigationRepository):
         except ValueError:
             return SourceType.RCA
 
+    def save_code_locations(self, investigation_id: str, locations: list[CodeLocation]) -> None:
+        if not locations:
+            return
+        with connection() as conn:
+            try:
+                row = conn.execute(
+                    "SELECT commit_sha FROM investigations WHERE id = %s",
+                    (investigation_id,),
+                ).fetchone()
+                commit_sha = (row[0] if row else None) or ""
+                for location in locations:
+                    conn.execute(
+                        """
+                        INSERT INTO code_evidence
+                            (investigation_id, file_path, symbol, start_line,
+                             end_line, reason, commit_sha)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s)
+                        """,
+                        (
+                            investigation_id,
+                            location.file_path,
+                            location.symbol,
+                            location.start_line,
+                            location.end_line,
+                            location.reason,
+                            commit_sha,
+                        ),
+                    )
+                conn.commit()
+            except _db_errors() as exc:
+                conn.rollback()
+                raise BugLensError(
+                    ErrorCode.INTERNAL_ERROR, "Could not persist code evidence."
+                ) from exc
+
+    def get_code_locations(self, investigation_id: str) -> list[CodeLocation]:
+        with connection() as conn:
+            try:
+                rows = conn.execute(
+                    """
+                    SELECT file_path, symbol, start_line, end_line, reason
+                    FROM code_evidence
+                    WHERE investigation_id = %s
+                    ORDER BY created_at
+                    """,
+                    (investigation_id,),
+                ).fetchall()
+            except _db_errors() as exc:
+                raise BugLensError(
+                    ErrorCode.INTERNAL_ERROR, "Could not load code evidence."
+                ) from exc
+        return [
+            CodeLocation(
+                file_path=row[0],
+                symbol=row[1],
+                start_line=row[2],
+                end_line=row[3],
+                reason=row[4] or "",
+            )
+            for row in rows
+        ]
+
 
 class InMemoryInvestigationRepository(InvestigationRepository):
     """Process-local repository used by tests and single-process demos."""
@@ -301,6 +369,7 @@ class InMemoryInvestigationRepository(InvestigationRepository):
         self._records: dict[str, InvestigationRecord] = {}
         self._plans: dict[str, InvestigationPlan] = {}
         self._matches: dict[str, list[HistoryMatch]] = {}
+        self._locations: dict[str, list[CodeLocation]] = {}
 
     def create(self, record: InvestigationRecord) -> None:
         self._records[record.id] = record
@@ -319,3 +388,9 @@ class InMemoryInvestigationRepository(InvestigationRepository):
 
     def get_history_matches(self, investigation_id: str) -> list[HistoryMatch]:
         return list(self._matches.get(investigation_id, []))
+
+    def save_code_locations(self, investigation_id: str, locations: list[CodeLocation]) -> None:
+        self._locations[investigation_id] = list(locations)
+
+    def get_code_locations(self, investigation_id: str) -> list[CodeLocation]:
+        return list(self._locations.get(investigation_id, []))
