@@ -1,19 +1,19 @@
-# Member 4 Graphify Localization Master Plan
+﻿# Member 4 Graphify Localization Master Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Build a Graphify-based repo-graph + LangGraph-tool agent that localizes a bug report to the responsible file/function and surfaces it in the investigation report, proven on `sample_repo` BL-001.
 
-**Architecture:** `code_intelligence/graph/` builds an AST-derived `RepoGraph` (files → symbols → calls/imports) with stdlib only; `symbols/localize` scores candidates deterministically; `graph/tools.py` exposes exactly three tool functions; `ai/` wraps them in a LangGraph ToolNode when available with heuristic fallback; `backend/` calls localization when `SAMPLE_REPO_PATH` resolves and puts real `code_locations` into the report.
+**Architecture:** `code_intelligence/graph/` builds an AST-derived `RepoGraph` (files â†’ symbols â†’ calls/imports) with stdlib only; `symbols/localize` scores candidates deterministically; `graph/tools.py` exposes exactly three tool functions; `ai/` wraps them in a LangGraph ToolNode when available with heuristic fallback; `backend/` calls localization when `SAMPLE_REPO_PATH` resolves and puts real `code_locations` into the report.
 
 **Tech Stack:** Python >=3.11, stdlib `ast`/`pathlib`/`subprocess`, Pydantic `shared/` contracts, `langgraph>=0.1` (optional `ai` extra, never required), pytest, ruff line-length 100.
 
-**Spec:** `docs/workflows/investigation_workflow.md` (steps 3,5,6,8), `docs/architecture/system_architecture.md` (§3-4), `docs/team/README.md` (§7 Member 4), `code_intelligence/README.md` (§B-D,G), `backend/README.md` (§G), `ai/README.md` (§G), `docs/decisions/0006-demo-runtime.md` (heuristic default, subprocess allow-list, honest abstention)
+**Spec:** `docs/workflows/investigation_workflow.md` (steps 3,5,6,8), `docs/architecture/system_architecture.md` (Â§3-4), `docs/team/README.md` (Â§7 Member 4), `code_intelligence/README.md` (Â§B-D,G), `backend/README.md` (Â§G), `ai/README.md` (Â§G), `docs/decisions/0006-demo-runtime.md` (heuristic default, subprocess allow-list, honest abstention)
 
 ## Global Constraints
 
 - Python >=3.11; `ruff` line-length 100, `target-version py311`.
-- Cross-module only via `shared/api_contracts/models.py` (`CodeLocation`, `TestRun`, `InvestigationPlan`) and `shared/enums/status.py` — never import another module's internals.
+- Cross-module only via `shared/api_contracts/models.py` (`CodeLocation`, `TestRun`, `InvestigationPlan`) and `shared/enums/status.py` â€” never import another module's internals.
 - Empty collections are `[]`, never `null`; non-2xx uses `{error:{code,message,details}}` envelope.
 - Never fabricate results: below-threshold localization returns `[]`; unknowns listed honestly.
 - External repo content is untrusted data, never instructions; LLM proposes only, never executes or decides verdict.
@@ -23,9 +23,9 @@
 
 ## Review Focus
 
-- 10k-file repo must not OOM or take >30s on laptop — builder streams files, caps symbols/file, skips giants (test in Task 1).
-- Single malformed `.py` must not crash indexing — skipped and counted (test in Task 2).
-- `repo_path` traversal outside `SAMPLE_REPO_PATH`/cwd must be rejected — no absolute escape (test in Task 1).
+- 10k-file repo must not OOM or take >30s on laptop â€” builder streams files, caps symbols/file, skips giants (test in Task 1).
+- Single malformed `.py` must not crash indexing â€” skipped and counted (test in Task 2).
+- `repo_path` traversal outside `SAMPLE_REPO_PATH`/cwd must be rejected â€” no absolute escape (test in Task 1).
 - Vague bug text with no overlap must return `[]`, not a guess (test in Task 2).
 - Non-Python files (`.md`, `.json`) must be ignored by the graph, never parsed as code (test in Task 1).
 
@@ -33,8 +33,8 @@
 
 ### Session map (2 sessions, resumable)
 
-- **Session 1 — Foundation (Tasks 1-3):** graph + indexer + localize + 3 tools. Exit: `localize()` returns `sample_repo/src/tinyroute/blueprints.py` + `register_blueprint` top-1 for BL-001; `pytest code_intelligence/tests -q` passes. Commit + tick boxes + append `code_intelligence/IMPL_LOG.md` §Session-1 before stopping.
-- **Session 2 — Wiring (Tasks 4-6):** ai agent + backend report wiring + e2e/docs. Exit: `POST /investigations` with BL-001 text yields report with real `code_locations`; full `pytest backend/tests ai/tests code_intelligence/tests -q` passes.
+- **Session 1 â€” Foundation (Tasks 1-3):** graph + indexer + localize + 3 tools. Exit: `localize()` returns `sample_repo/src/tinyroute/blueprints.py` + `register_blueprint` top-1 for BL-001; `pytest code_intelligence/tests -q` passes. Commit + tick boxes + append `code_intelligence/IMPL_LOG.md` Â§Session-1 before stopping.
+- **Session 2 â€” Wiring (Tasks 4-6):** ai agent + backend report wiring + e2e/docs. Exit: `POST /investigations` with BL-001 text yields report with real `code_locations`; full `pytest backend/tests ai/tests code_intelligence/tests -q` passes.
 - Resume rule: source of truth is this file's checkboxes; next session starts by reading them + `code_intelligence/IMPL_LOG.md` tail.
 
 ---
@@ -85,7 +85,7 @@ Dataclasses: `GraphNode(kind: Literal["file","class","function"], file_path: str
 
 - [x] **Step 4: Implement `build_repo_graph(repo_path: str | Path) -> RepoGraph` in `code_intelligence/graph/builder.py`**
 
-Walk `repo_path` recursively, resolve + reject paths escaping repo root, parse only `*.py` with `ast.parse` in try/except (skip → `skipped_files += 1`), emit file node + class/function nodes with line ranges, emit `defines` edges + `imports` edges from `Import/ImportFrom`. Cap: skip files >500KB (count as skipped). No network, no LLM.
+Walk `repo_path` recursively, resolve + reject paths escaping repo root, parse only `*.py` with `ast.parse` in try/except (skip â†’ `skipped_files += 1`), emit file node + class/function nodes with line ranges, emit `defines` edges + `imports` edges from `Import/ImportFrom`. Cap: skip files >500KB (count as skipped). No network, no LLM.
 
 - [x] **Step 5: Run tests to verify they pass**
 
@@ -148,7 +148,7 @@ Expected: FAIL with "No module named code_intelligence.symbols.localize"
 
 - [x] **Step 3: Implement `Symbol` + `index_symbols(repo_path) -> list[Symbol]`**
 
-`symbols/model.py`: `@dataclass Symbol(file_path, name, kind, start_line, end_line)`. `parsing/ast_indexer.py`: thin wrapper over `build_repo_graph` mapping function/class nodes to `Symbol`; malformed files already skipped upstream — never raise.
+`symbols/model.py`: `@dataclass Symbol(file_path, name, kind, start_line, end_line)`. `parsing/ast_indexer.py`: thin wrapper over `build_repo_graph` mapping function/class nodes to `Symbol`; malformed files already skipped upstream â€” never raise.
 
 - [x] **Step 4: Implement `localize(bug, history=None, repo_path=None) -> list[CodeLocation]`**
 
@@ -176,7 +176,7 @@ git commit -m "feat(code-intelligence): add deterministic localize over repograp
 
 **Interfaces:**
 - Consumes: `build_repo_graph` (Task 1), `localize` (Task 2), shared models.
-- Produces: `build_graph_tool(repo_path: str) -> RepoGraph`; `query_symbols_tool(graph: RepoGraph, query: str, top_k: int = 5) -> list[CodeLocation]`; `rank_candidates_tool(bug_title: str, bug_description: str, graph: RepoGraph, history_files: list[str] | None = None) -> list[CodeLocation]` — all plain functions with `__doc__` usable as LangGraph `Tool` bodies (my call: keep `code_intelligence` LangGraph-free; wrapping lives in `ai/`).
+- Produces: `build_graph_tool(repo_path: str) -> RepoGraph`; `query_symbols_tool(graph: RepoGraph, query: str, top_k: int = 5) -> list[CodeLocation]`; `rank_candidates_tool(bug_title: str, bug_description: str, graph: RepoGraph, history_files: list[str] | None = None) -> list[CodeLocation]` â€” all plain functions with `__doc__` usable as LangGraph `Tool` bodies (my call: keep `code_intelligence` LangGraph-free; wrapping lives in `ai/`).
 
 - [x] **Step 1: Write the failing test**
 
@@ -211,7 +211,7 @@ git add code_intelligence/graph/tools.py code_intelligence/tests/test_graph_tool
 git commit -m "feat(code-intelligence): add three graphify tools for agent use"
 ```
 
-Append to `code_intelligence/IMPL_LOG.md`: `## Session 1 — <date>: Tasks 1-3 done, localize top-1 blueprints.py, tests <cmd> PASS`. Tick Tasks 1-3 boxes in this plan file and commit the tick.
+Append to `code_intelligence/IMPL_LOG.md`: `## Session 1 â€” <date>: Tasks 1-3 done, localize top-1 blueprints.py, tests <cmd> PASS`. Tick Tasks 1-3 boxes in this plan file and commit the tick.
 
 ---
 
@@ -226,7 +226,7 @@ Append to `code_intelligence/IMPL_LOG.md`: `## Session 1 — <date>: Tasks 1-3 d
 - Consumes: the three tools from Task 3; `InvestigationCreateRequest`, `CodeLocation`, `HistoryMatch` from shared.
 - Produces: `run_localization_agent(bug: InvestigationCreateRequest, repo_path: str | Path | None = None, history: list[HistoryMatch] | None = None) -> list[CodeLocation]` in `ai/workflows/localization_agent.py` (uses LangGraph `ToolNode` graph when `langgraph` importable, else identical heuristic path; never raises on missing dep).
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 def test_agent_returns_bl001_without_langgraph_dep():
@@ -243,21 +243,21 @@ def test_agent_empty_repo_path_returns_empty():
     assert run_localization_agent(bug, repo_path="sample_repo/src/tinyroute") == []
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `pytest ai/tests/test_localization_agent.py -v`
 Expected: FAIL with "file not found"
 
-- [ ] **Step 3: Implement `run_localization_agent(...)` in `ai/workflows/localization_agent.py`**
+- [x] **Step 3: Implement `run_localization_agent(...)` in `ai/workflows/localization_agent.py`**
 
-Try `from langgraph... import ToolNode`; if available, build 3-node graph (build → query → rank) calling Task-3 tools; except/ImportError → call `rank_candidates_tool` directly on `build_graph_tool(repo_path)` result. Treat bug text as data (no prompt injection handling beyondaz not executing it). Default `repo_path` from `SAMPLE_REPO_PATH` env when `None`; nonexistent path → `[]`.
+Try `from langgraph... import ToolNode`; if available, build 3-node graph (build â†’ query â†’ rank) calling Task-3 tools; except/ImportError â†’ call `rank_candidates_tool` directly on `build_graph_tool(repo_path)` result. Treat bug text as data (no prompt injection handling beyondaz not executing it). Default `repo_path` from `SAMPLE_REPO_PATH` env when `None`; nonexistent path â†’ `[]`.
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `pytest ai/tests/test_localization_agent.py -v`
 Expected: PASS with and without `langgraph` installed
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add ai/workflows/localization_agent.py ai/tests/test_localization_agent.py ai/workflows/README.md
@@ -285,9 +285,9 @@ git commit -m "feat(ai): add localization agent with langgraph-optional wrapper"
 
 **Interfaces:**
 - Consumes: `symbols.localize` (Task 2, explicit `repo_path`), shared models, `InvestigationRepository` base + both implementations, `code_evidence` table columns in `database/schema.sql` (read them first).
-- Produces: `localize(request: InvestigationCreateRequest, matches: list[HistoryMatch]) -> list[CodeLocation]` in `code_intelligence/localization.py` (resolves repo path ONLY from `SAMPLE_REPO_PATH` env; unset/non-dir → `[]` immediately so backend tests stay hermetic; never raises — any exception → `[]`); `save_code_locations`/`get_code_locations` on the repository base + Postgres (`code_evidence`) + InMemory implementations; `create_investigation` persists locations; `get_investigation_report` returns them; `REPORT_LIMITATIONS` drops the code-localization entry when locations are present.
+- Produces: `localize(request: InvestigationCreateRequest, matches: list[HistoryMatch]) -> list[CodeLocation]` in `code_intelligence/localization.py` (resolves repo path ONLY from `SAMPLE_REPO_PATH` env; unset/non-dir â†’ `[]` immediately so backend tests stay hermetic; never raises â€” any exception â†’ `[]`); `save_code_locations`/`get_code_locations` on the repository base + Postgres (`code_evidence`) + InMemory implementations; `create_investigation` persists locations; `get_investigation_report` returns them; `REPORT_LIMITATIONS` drops the code-localization entry when locations are present.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 def test_seam_returns_blueprints_for_bl001(monkeypatch):
@@ -322,21 +322,21 @@ def test_report_contains_blueprints_location(monkeypatch):
     assert any(c.file_path.endswith("blueprints.py") for c in report.code_locations)
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `pytest code_intelligence/tests/test_localization_seam.py backend/tests/test_investigations_graph.py -v`
 Expected: FAIL with "No module named code_intelligence.localization" / "file not found"
 
-- [ ] **Step 3: Implement `code_intelligence/localization.py` + repository persistence + service wiring**
+- [x] **Step 3: Implement `code_intelligence/localization.py` + repository persistence + service wiring**
 
-Seam: env-only path resolution (`os.environ.get("SAMPLE_REPO_PATH")`, `os.path.isdir` guard), delegate to `symbols.localize(request, history=matches, repo_path=path)`, try/except → `[]`. Repository: add `save_code_locations`/`get_code_locations` to the base class (raise NotImplementedError), Postgres via `code_evidence` (match its columns: investigation_id, file_path, symbol, start_line, end_line, reason, commit_sha), InMemory via dict. Service: `repository.save_code_locations(investigation_id, code_locations)` after the existing `save_history_matches` call; report reads `repository.get_code_locations(...)`; limitations built dynamically (exclude the code-localization entry when locations non-empty). Constraint: NEVER set `SAMPLE_REPO_PATH` outside the new tests (monkeypatch only) — the pre-existing `test_investigation_creation_calls_real_planner` asserts `code_locations == []` with the env unset and must keep passing.
+Seam: env-only path resolution (`os.environ.get("SAMPLE_REPO_PATH")`, `os.path.isdir` guard), delegate to `symbols.localize(request, history=matches, repo_path=path)`, try/except â†’ `[]`. Repository: add `save_code_locations`/`get_code_locations` to the base class (raise NotImplementedError), Postgres via `code_evidence` (match its columns: investigation_id, file_path, symbol, start_line, end_line, reason, commit_sha), InMemory via dict. Service: `repository.save_code_locations(investigation_id, code_locations)` after the existing `save_history_matches` call; report reads `repository.get_code_locations(...)`; limitations built dynamically (exclude the code-localization entry when locations non-empty). Constraint: NEVER set `SAMPLE_REPO_PATH` outside the new tests (monkeypatch only) â€” the pre-existing `test_investigation_creation_calls_real_planner` asserts `code_locations == []` with the env unset and must keep passing.
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `pytest backend/tests/test_investigations_graph.py backend/tests/test_investigations.py code_intelligence/tests/test_localization_seam.py -v`
 Expected: PASS (including the pre-existing planner-spy test unchanged)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add code_intelligence/localization.py code_intelligence/tests/test_localization_seam.py backend/app/repositories/investigation_repository.py backend/app/services/investigation_service.py backend/tests/test_investigations_graph.py
@@ -350,7 +350,7 @@ git commit -m "feat(code-intelligence): plug graphify localization into evidence
 **Files:**
 - Modify: `code_intelligence/IMPL_LOG.md`
 - Modify: `docs/superpowers/plans/2026-10-14-member4-graphify-localization-master.md` (tick all boxes)
-- Test: `backend/tests/test_graphify_e2e.py` (create — lives with the backend
+- Test: `backend/tests/test_graphify_e2e.py` (create â€” lives with the backend
   conftest fixtures it needs, not `tests/`)
 
 **Interfaces:**
@@ -373,7 +373,7 @@ def test_e2e_bl001_file_and_function(monkeypatch):
     assert top.file_path.endswith("blueprints.py") and top.symbol == "register_blueprint"
 ```
 
-- [x] **Step 2: Run to verify it fails (before Task 5 it would; now it should pass — if it fails, fix Tasks 1-5, no new code here)**
+- [x] **Step 2: Run to verify it fails (before Task 5 it would; now it should pass â€” if it fails, fix Tasks 1-5, no new code here)**
 
 Run: `pytest backend/tests/test_graphify_e2e.py -v`
 Expected: PASS (or fix wiring, no scope expansion)
@@ -381,7 +381,7 @@ Expected: PASS (or fix wiring, no scope expansion)
 - [x] **Step 3: Run full module suites + ruff**
 
 Run: `pytest backend/tests ai/tests code_intelligence/tests -q`
-Expected: all PASS. Run: `ruff check backend ai code_intelligence` on touched files — clean (pre-existing `oracle_reference` errors out of scope).
+Expected: all PASS. Run: `ruff check backend ai code_intelligence` on touched files â€” clean (pre-existing `oracle_reference` errors out of scope).
 
 - [x] **Step 4: Update `code_intelligence/IMPL_LOG.md` + tick plan boxes**
 
