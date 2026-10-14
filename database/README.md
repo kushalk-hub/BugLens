@@ -1,10 +1,11 @@
 # database/ — PostgreSQL schema, migrations & seeds
 
-Status: **Scaffolded**. `schema.sql` exists as a first design; treat it as reviewable, not frozen.
+Status: **Implemented**. `schema.sql` defines all 10 tables, extensions and indexes, and is applied
+automatically by `docker-compose.yml` on a fresh database.
 
-> **Demo (ADR-0006):** the 4-day demo runs on **SQLite + FTS5** instead of PostgreSQL, keeping the same
-> tables/enums via a thin SQLite adaptor. `schema.sql` (PostgreSQL) remains the authoritative schema
-> and must be kept in sync with the SQLite adaptor by `database/tests`.
+> **Runtime (ADR-0007):** retrieval and storage run on **PostgreSQL 16 + pgvector** (extensions
+> `vector` and `pg_trgm`). `schema.sql` is the single authoritative schema; there is no SQLite adaptor
+> for retrieval. See [docs/decisions/0007-embeddings-pgvector.md](../docs/decisions/0007-embeddings-pgvector.md).
 
 ## Project workstreams (demo scope)
 
@@ -46,11 +47,14 @@ It is the shared storage contract between retrieval, the backend, and code intel
 ## D. Files to create
 
 Already present: `schema.sql`, `migrations/0001_baseline.sql`, `seeds/001_example_synthetic_rca.sql`,
-`tests/test_schema.py`.
+`seeds/seed_documents.json`, `tests/test_schema.py`.
 
-Planned tables (see `docs/database/DATABASE_DESIGN.md`): `investigations`, `bug_reports`,
-`indexed_documents`, `document_chunks`, `source_references`, `code_evidence`,
+Tables (all defined in `schema.sql`; see `docs/database/DATABASE_DESIGN.md`): `investigations`,
+`bug_reports`, `indexed_documents`, `document_chunks`, `source_references`, `code_evidence`,
 `investigation_hypotheses`, `test_runs`, `webhook_events`, `review_decisions`.
+
+`seeds/seed_documents.json` is loaded into `indexed_documents` by `scripts/load_seeds.py` (owned by
+`retrieval/`).
 
 ## E. Inputs
 

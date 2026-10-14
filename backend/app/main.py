@@ -1,26 +1,67 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, status
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.requests import Request
 from fastapi.responses import JSONResponse
 
 from backend.app.api.v1.health import router as health_router
 from backend.app.api.v1.investigations import router as investigations_router
-from shared.errors import BugLensError
+from backend.app.api.v1.webhooks import router as webhook_router
+from backend.app.core.config import get_settings
+from shared.api_contracts.models import ErrorDetail, ErrorEnvelope, ErrorResponse
+from shared.errors import BugLensError, ErrorCode
+
+
+def _validation_error_envelope(exc: RequestValidationError) -> dict:
+    """Translate a pydantic/FastAPI validation error into the shared envelope."""
+
+    details = []
+    for error in exc.errors():
+        location = error.get("loc", ())
+        field = ".".join(str(part) for part in location if part not in ("body", "path", "query"))
+        details.append(
+            ErrorDetail(field=field or None, issue=str(error.get("msg", "invalid value")))
+        )
+    return ErrorEnvelope(
+        error=ErrorResponse(
+            code=ErrorCode.VALIDATION_ERROR.value,
+            message="Request validation failed.",
+            details=details,
+        )
+    ).model_dump()
 
 
 def create_app() -> FastAPI:
+    settings = get_settings()
     app = FastAPI(
         title="BugLens API",
         version="0.1.0",
     )
 
-    app.include_router(health_router, prefix="/api/v1")
-    app.include_router(investigations_router, prefix="/api/v1")
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins(),
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    for router in (health_router, investigations_router, webhook_router):
+        app.include_router(router, prefix=settings.api_v1_prefix)
 
     @app.exception_handler(BugLensError)
     async def handle_buglens_error(_request: Request, error: BugLensError) -> JSONResponse:
         return JSONResponse(
             status_code=error.http_status,
             content=error.to_dict(),
+        )
+
+    @app.exception_handler(RequestValidationError)
+    async def handle_request_validation(
+        _request: Request, error: RequestValidationError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            content=_validation_error_envelope(error),
         )
 
     return app

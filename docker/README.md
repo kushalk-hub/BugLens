@@ -6,14 +6,21 @@ Container definitions for local development and controlled test execution.
 
 Provide reproducible builds and an isolated environment for running permitted tests.
 
-## Suggested files (planned — not created yet)
+## Files
 
 | File | Purpose |
 |---|---|
-| `backend.Dockerfile` | Builds the FastAPI backend image (referenced by `docker-compose.yml`). |
-| `frontend.Dockerfile` | Builds the Vite dev/build image (referenced by `docker-compose.yml`). |
-| `sandbox.Dockerfile` | Minimal, network-restricted image used to run `pytest` on the sample repo. |
-| `sandbox-entrypoint.sh` | Applies resource limits and runs the allow-listed test command. |
+| `backend.Dockerfile` | FastAPI + retrieval + AI image (referenced by `docker-compose.yml`). |
+| `frontend.Dockerfile` | Vite + React + TypeScript image (referenced by `docker-compose.yml`). |
+| `sandbox.Dockerfile` | *(planned)* Minimal, network-restricted image used to run `pytest` on the sample repo. |
+| `sandbox-entrypoint.sh` | *(planned)* Applies resource limits and runs the allow-listed test command. |
+
+The backend image installs only the core + `db` dependencies; the heavy `ml`
+extra (torch / sentence-transformers) is excluded so the image stays small and
+retrieval falls back to keyword/fuzzy search. `docker-compose.yml` bind-mounts
+the source for live reload, but each image also runs standalone. `.dockerignore`
+at the repository root keeps `.venv`, `node_modules`, datasets and secrets out of
+the build context — no secrets are baked into either image.
 
 ## Safety note
 

@@ -1,13 +1,13 @@
-from fastapi import APIRouter, status
+from typing import Annotated
 
-from backend.app.services.investigation_service import (
-    create_investigation as store_investigation,
-)
-from backend.app.services.investigation_service import (
-    get_investigation_report,
-)
+from fastapi import APIRouter, Depends, status
+
+from backend.app.dependencies.providers import get_repository_dependency
+from backend.app.repositories.investigation_repository import InvestigationRepository
+from backend.app.services import investigation_service
 from shared.api_contracts.models import (
     InvestigationCreateRequest,
+    InvestigationStatusResponse,
     InvestigationSummary,
     ReportResponse,
 )
@@ -22,13 +22,30 @@ router = APIRouter(tags=["investigations"])
 )
 def create_investigation(
     request: InvestigationCreateRequest,
+    repository: Annotated[InvestigationRepository, Depends(get_repository_dependency)],
 ) -> InvestigationSummary:
-    return store_investigation(request)
+    return investigation_service.create_investigation(request, repository)
+
+
+@router.get(
+    "/investigations/{investigation_id}",
+    response_model=InvestigationStatusResponse,
+)
+def get_investigation(
+    investigation_id: str,
+    repository: Annotated[InvestigationRepository, Depends(get_repository_dependency)],
+) -> InvestigationStatusResponse:
+    canonical_id = investigation_service.parse_investigation_id(investigation_id)
+    return investigation_service.get_investigation(canonical_id, repository)
 
 
 @router.get(
     "/investigations/{investigation_id}/report",
     response_model=ReportResponse,
 )
-def get_report(investigation_id: str) -> ReportResponse:
-    return get_investigation_report(investigation_id)
+def get_report(
+    investigation_id: str,
+    repository: Annotated[InvestigationRepository, Depends(get_repository_dependency)],
+) -> ReportResponse:
+    canonical_id = investigation_service.parse_investigation_id(investigation_id)
+    return investigation_service.get_investigation_report(canonical_id, repository)
