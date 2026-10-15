@@ -5,6 +5,7 @@ Validates that test commands are safe pytest invocations within the sample repos
 
 from __future__ import annotations
 
+import os
 import re
 
 # Allowed pytest flags (explicit allowlist)
@@ -71,9 +72,15 @@ def _validate_path(path: str) -> tuple[bool, str]:
         return False, f"Absolute paths not allowed: {path}"
     if _contains_path_traversal(path):
         return False, f"Path traversal detected: {path}"
-    # Must be under sample_repo/
-    if not (path.startswith("sample_repo/") or path.startswith("sample_repo\\")):
-        return False, f"Path must be within sample_repo/: {path}"
+    # Home directory expansion
+    if path.startswith("~") or "~" in path.split(os.sep):
+        return False, f"Home directory expansion not allowed: {path}"
+    # Allow paths relative to sample_repo root (no sample_repo/ prefix needed when running from within)
+    # Also allow explicit sample_repo/ prefix
+    if path.startswith("sample_repo/") or path.startswith("sample_repo\\"):
+        return True, ""
+    # Allow relative paths without traversal (e.g., tests/test_file.py)
+    # These are relative to the sample_repo root when cwd is sample_repo
     return True, ""
 
 
