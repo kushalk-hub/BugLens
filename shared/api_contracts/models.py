@@ -150,6 +150,15 @@ class TestRun(BaseModel):
     finished_at: datetime | None = None
 
 
+class CodeEvidence(BaseModel):
+    """Structured code evidence for investigation reports."""
+    
+    code_locations: list[CodeLocation] = Field(default_factory=list)
+    test_runs: list[TestRun] = Field(default_factory=list)
+    history_matches: list[HistoryMatch] = Field(default_factory=list)
+    summary: str = ""
+
+
 # ---------------------------------------------------------------------------
 # Report
 # ---------------------------------------------------------------------------
