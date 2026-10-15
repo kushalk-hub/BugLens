@@ -1,13 +1,13 @@
 """Tests for evidence extraction."""
 
+from code_intelligence.evidence.extract import extract_evidence
 from shared.api_contracts.models import (
     CodeLocation,
-    TestRun,
-    TestOutcome,
-    InvestigationCreateRequest,
     HistoryMatch,
+    InvestigationCreateRequest,
+    TestOutcome,
+    TestRun,
 )
-from code_intelligence.evidence.extract import extract_evidence
 
 
 def test_extract_evidence_combines_locations_and_tests():
@@ -73,8 +73,22 @@ def test_extract_evidence_summary_includes_key_info():
         CodeLocation(file_path="b.py", symbol="func2", start_line=5, end_line=15),
     ]
     tests = [
-        TestRun(command="pytest", commit_sha="a", outcome=TestOutcome.PASSED, exit_code=0, passed=5, failed=0),
-        TestRun(command="pytest", commit_sha="b", outcome=TestOutcome.FAILED, exit_code=1, passed=2, failed=1),
+        TestRun(
+            command="pytest",
+            commit_sha="a",
+            outcome=TestOutcome.PASSED,
+            exit_code=0,
+            passed=5,
+            failed=0,
+        ),
+        TestRun(
+            command="pytest",
+            commit_sha="b",
+            outcome=TestOutcome.FAILED,
+            exit_code=1,
+            passed=2,
+            failed=1,
+        ),
     ]
     bug = InvestigationCreateRequest(title="test", description="desc")
     

@@ -8,9 +8,6 @@ from __future__ import annotations
 from shared.api_contracts.models import (
     CodeEvidence,
     CodeLocation,
-    TestRun,
-    HistoryMatch,
-    InvestigationCreateRequest,
 )
 
 
@@ -19,7 +16,6 @@ def _summarize_locations(locations: list[CodeLocation]) -> str:
     if not locations:
         return "No code locations identified."
     
-    count = len(locations)
     symbols = [loc.symbol for loc in locations if loc.symbol]
     files = list({loc.file_path for loc in locations})
     
@@ -72,7 +68,7 @@ def extract_evidence(
     test_runs: list,
     bug_request,
     history_matches: list,
-) -> "CodeEvidence":
+) -> CodeEvidence:
     """
     Extract structured evidence from investigation components.
     
