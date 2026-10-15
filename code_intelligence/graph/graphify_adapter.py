@@ -39,12 +39,13 @@ def _graphify_available() -> bool:
 def _run_graphify(repo_path: Path, output_dir: Path) -> GraphifyResult:
     """Run Graphify-Labs on the repository."""
     try:
-        # Run graphify with output directory
+        # Run graphify extract with output directory
+        # Graphify creates a graphify-out/ subdirectory in the output directory
         result = subprocess.run(
-            ["graphify", "analyze", str(repo_path), "--output", str(output_dir)],
+            ["graphify", "extract", str(repo_path), "--output", str(output_dir), "--code-only"],
             capture_output=True,
             text=True,
-            timeout=120,  # 2-minute timeout
+            timeout=180,  # 3-minute timeout for extraction
         )
 
         if result.returncode != 0:
@@ -54,10 +55,48 @@ def _run_graphify(repo_path: Path, output_dir: Path) -> GraphifyResult:
                 raw_output=result.stdout + result.stderr,
             )
 
+        # Graphify creates a graphify-out/ subdirectory
+        graphify_out = output_dir / "graphify-out"
+        
+        # Run cluster-only to generate report
+        cluster_result = subprocess.run(
+            ["graphify", "cluster-only", str(output_dir)],
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+        if cluster_result.returncode != 0:
+            return GraphifyResult(
+                success=False,
+                error=f"Graphify cluster-only failed: {cluster_result.stderr}",
+                raw_output=cluster_result.stdout + cluster_result.stderr,
+            )
+
+        # Export HTML - must run from output_dir
+        export_result = subprocess.run(
+            ["graphify", "export", "html", str(output_dir)],
+            capture_output=True,
+            text=True,
+            timeout=60,
+            cwd=str(output_dir),  # Run from output_dir so graph.html is created there
+        )
+        if export_result.returncode != 0:
+            return GraphifyResult(
+                success=False,
+                error=f"Graphify export html failed: {export_result.stderr}",
+                raw_output=export_result.stdout + export_result.stderr,
+            )
+
+        # Graphify creates files in graphify-out/ subdirectory
+        graphify_out = output_dir / "graphify-out"
+        
         # Verify expected output files exist
-        html_path = output_dir / "graph.html"
-        report_path = output_dir / "GRAPH_REPORT.md"
-        json_path = output_dir / "graph.json"
+        html_path = output_dir / "graph.html"  # Export creates in output_dir when run from there
+        if not html_path.exists():
+            # Fallback: check graphify-out/
+            html_path = graphify_out / "graph.html"
+        report_path = graphify_out / "GRAPH_REPORT.md"
+        json_path = graphify_out / "graph.json"
 
         missing = []
         for p, name in [(html_path, "graph.html"), (report_path, "GRAPH_REPORT.md"), (json_path, "graph.json")]:
