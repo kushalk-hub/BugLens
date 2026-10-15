@@ -75,7 +75,8 @@ def _validate_path(path: str) -> tuple[bool, str]:
     # Home directory expansion
     if path.startswith("~") or "~" in path.split(os.sep):
         return False, f"Home directory expansion not allowed: {path}"
-    # Allow paths relative to sample_repo root (no sample_repo/ prefix needed when running from within)
+    # Allow paths relative to sample_repo root (no sample_repo/ prefix
+    # needed when running from within)
     # Also allow explicit sample_repo/ prefix
     if path.startswith("sample_repo/") or path.startswith("sample_repo\\"):
         return True, ""
