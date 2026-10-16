@@ -279,7 +279,15 @@ Retrieve the structured report.
       "score": 0.83,
       "snippet": "Coupon was applied before the discount, inflating the total...",
       "synthetic": true,
-      "affected_files": ["shop/pricing.py"]
+      "affected_files": ["shop/pricing.py"],
+      "external_id": "PAY-108",
+      "space": null,
+      "component": "pricing",
+      "section": "Root cause",
+      "root_cause": "The coupon was computed on the pre-discount subtotal.",
+      "resolution": "Apply the discount before the coupon.",
+      "source_modified_at": "2026-09-02T11:04:00Z",
+      "rerank_score": null
     }
   ],
   "code_locations": [
@@ -424,7 +432,92 @@ Returns `503` with `status: "down"` if the database is unreachable.
 
 ---
 
-## 9. Consistency rules
+## 9. `POST /api/v1/search`
+
+Query the hybrid retrieval pipeline directly, without creating an
+investigation. **Implemented.**
+
+Runs vector + keyword + fuzzy retrieval, fuses them with weighted RRF and
+(optionally) reranks. The response reports *how* the ranking was produced, so a
+failed retriever or an unavailable source is never mistaken for "no matches".
+
+### Request body — `SearchRequest`
+
+```json
+{
+  "query": "payment total incorrect when coupon and discount are combined",
+  "sources": ["jira", "rca"],
+  "top_k": 10,
+  "investigation_id": null
+}
+```
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `query` | string | yes | 1–4000 chars after trimming; whitespace-only is rejected |
+| `sources` | `SourceType[]` | no | Case-insensitive (`"jira"` ≡ `"JIRA"`); max 6; unknown values → 400; `null` = search everything |
+| `top_k` | int | no | default `10`, range 1–50 |
+| `investigation_id` | uuid string | no | when set, matched documents are recorded as `source_references` for that investigation |
+
+Unknown fields are rejected (`extra: "forbid"`).
+
+### Response — `200 OK` — `SearchResponse`
+
+```json
+{
+  "query": "payment total incorrect when coupon and discount are combined",
+  "results": [
+    {
+      "record_id": "9d2b...",
+      "title": "PAY-108 coupon and discount ordering",
+      "source_url": "confluence://RCA/PAY-108",
+      "source_type": "RCA",
+      "score": 0.83,
+      "snippet": "Coupon was applied before the discount, inflating the total...",
+      "synthetic": true,
+      "affected_files": ["shop/pricing.py"],
+      "external_id": "PAY-108",
+      "space": null,
+      "component": "pricing",
+      "section": "Root cause",
+      "root_cause": "The coupon was computed on the pre-discount subtotal.",
+      "resolution": "Apply the discount before the coupon.",
+      "source_modified_at": "2026-09-02T11:04:00Z",
+      "rerank_score": null
+    }
+  ],
+  "retrieval_methods": ["vector", "keyword", "fuzzy"],
+  "reranker": "disabled",
+  "embedding_backend": "pgvector+sentence-transformers/all-MiniLM-L6-v2",
+  "sources_requested": ["JIRA", "RCA"],
+  "sources_searched": ["JIRA", "RCA"],
+  "sources_unavailable": {},
+  "fused_candidates": 24,
+  "failures": [],
+  "elapsed_ms": 18,
+  "generated_at": "2026-10-12T09:30:00Z"
+}
+```
+
+- `results[].score` — normalised weighted-RRF fusion score in `[0, 1]`, comparable across sources. Never overwritten by the reranker.
+- `results[].rerank_score` — only non-null when a reranking stage actually ran; it lives on the reranker's own scale.
+- `results[].section` — heading of the best-matching chunk (section-level attribution).
+- `retrieval_methods` — retrievers that ran, even if they contributed no hits.
+- `reranker` — `disabled` | `cross_encoder` | `lexical_fallback` | `unavailable` | `not_applicable`. `lexical_fallback` is explicitly *not* a cross-encoder.
+- `embedding_backend` — `pgvector+<model>` or `tfidf-fallback`.
+- `sources_searched` / `sources_unavailable` — a requested source with an empty index and no configured integration appears in `sources_unavailable` with a human-readable reason instead of silently returning zero rows.
+- `failures` — human-readable `method: reason` strings; also includes unavailable sources and reranker problems. An empty `results` with non-empty `failures` means something broke, not that nothing matched.
+
+### Errors
+
+| Status | code | Cause |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | empty/whitespace query, unknown source, out-of-range `top_k`, unknown field |
+| 503 | `UPSTREAM_ERROR` | the search index could not be reached |
+
+---
+
+## 10. Consistency rules
 
 1. Every endpoint returns either a documented success model or the error envelope.
 2. The frontend imports types generated from `shared/api_contracts/`; it does not redefine them.

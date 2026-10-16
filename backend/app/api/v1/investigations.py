@@ -1,6 +1,8 @@
 from typing import Annotated
+from pathlib import Path
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, BackgroundTasks, Depends, status
+from fastapi.responses import FileResponse
 
 from backend.app.dependencies.providers import get_repository_dependency
 from backend.app.repositories.investigation_repository import InvestigationRepository
@@ -21,10 +23,13 @@ router = APIRouter(tags=["investigations"])
     status_code=status.HTTP_201_CREATED,
 )
 def create_investigation(
+    background_tasks: BackgroundTasks,
     request: InvestigationCreateRequest,
     repository: Annotated[InvestigationRepository, Depends(get_repository_dependency)],
 ) -> InvestigationSummary:
-    return investigation_service.create_investigation(request, repository)
+    summary = investigation_service.create_investigation(request, repository)
+    background_tasks.add_task(investigation_service.run_investigation_background, summary.id, request, repository)
+    return summary
 
 
 @router.get(
@@ -49,3 +54,16 @@ def get_report(
 ) -> ReportResponse:
     canonical_id = investigation_service.parse_investigation_id(investigation_id)
     return investigation_service.get_investigation_report(canonical_id, repository)
+
+
+@router.get("/investigations/{investigation_id}/graphify", response_class=FileResponse)
+def get_graphify(
+    investigation_id: str,
+    repository: Annotated[InvestigationRepository, Depends(get_repository_dependency)],
+):
+    canonical_id = investigation_service.parse_investigation_id(investigation_id)
+    if repository.get(canonical_id) is None:
+        from shared.errors import BugLensError, ErrorCode
+        raise BugLensError(ErrorCode.NOT_FOUND, "Investigation not found.")
+    artifact = investigation_service.graphify_artifact(canonical_id, repository)
+    return FileResponse(artifact, media_type="text/html")

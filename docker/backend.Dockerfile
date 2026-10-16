@@ -18,9 +18,14 @@ ENV PYTHONUNBUFFERED=1 \
 
 WORKDIR /app
 
-# Runtime dependencies (mirrors pyproject core + the `db` extra). The heavy `ml`
-# extra (torch / sentence-transformers) is intentionally excluded to keep the
-# image small; retrieval degrades to keyword/fuzzy search when it is absent.
+# Optional ML extras: torch + sentence-transformers for real vector search.
+#   docker compose build backend --build-arg INSTALL_ML=true   (or set INSTALL_ML=true in .env)
+# Without them the image stays small and retrieval degrades to the deterministic
+# TF-IDF fallback instead of failing — the search endpoint reports
+# "tfidf-fallback" in `embedding_backend` so this is never invisible.
+ARG INSTALL_ML=false
+
+# Runtime dependencies (mirrors pyproject core + the `db` extra).
 RUN pip install --no-cache-dir \
     "fastapi>=0.110" \
     "uvicorn[standard]>=0.29" \
@@ -29,6 +34,13 @@ RUN pip install --no-cache-dir \
     "httpx>=0.27" \
     "psycopg[binary]>=3.1" \
     "pgvector>=0.2.5"
+
+RUN if [ "$INSTALL_ML" = "true" ]; then \
+        echo "Installing ML extras (sentence-transformers + torch)"; \
+        pip install --no-cache-dir "sentence-transformers>=2.7"; \
+    else \
+        echo "Skipping ML extras (INSTALL_ML=false); semantic search will use TF-IDF fallback"; \
+    fi
 
 # Copy the application. .dockerignore keeps .venv, node_modules, data/ and
 # archive/ out of the build context.
