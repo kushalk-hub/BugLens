@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -172,18 +172,24 @@ export function ReportPage() {
   const [report, setReport] = useState<ReportResponse | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [loading, setLoading] = useState(true);
+  const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const fetchReport = () => {
+    if (retryTimer.current) clearTimeout(retryTimer.current);
     setLoading(true);
     setError(null);
     getReport(investigationId)
       .then(setReport)
-      .catch((err: ApiError) => setError(err))
+      .catch((err: ApiError) => {
+        setError(err);
+        if (err.status === 409) retryTimer.current = setTimeout(fetchReport, 1500);
+      })
       .finally(() => setLoading(false));
   };
 
   useEffect(() => {
     if (investigationId) fetchReport();
+    return () => { if (retryTimer.current) clearTimeout(retryTimer.current); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [investigationId]);
 
@@ -206,6 +212,7 @@ export function ReportPage() {
           error={error}
           onRetry={fetchReport}
         />
+        {error.status === 409 && <p className="mt-3 text-center text-sm text-text-muted">Report not ready — investigation still running. Retrying automatically…</p>}
         {error.status === 404 && (
           <p className="mt-3 text-sm text-text-muted text-center">
             Report not ready yet. The investigation may still be running.

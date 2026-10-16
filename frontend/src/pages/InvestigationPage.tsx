@@ -191,6 +191,12 @@ export function InvestigationPage() {
             <FileBarChart2 className="w-4 h-4" />
             View Report
           </Link>
+          <Link
+            to={`/graph?investigation_id=${encodeURIComponent(data.id)}`}
+            className="rounded-lg border border-border px-4 py-2 text-sm font-semibold text-text-primary hover:border-accent-green/40 transition-all shrink-0"
+          >
+            View Code Graph
+          </Link>
         </div>
       )}
     </div>

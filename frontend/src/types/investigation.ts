@@ -9,6 +9,7 @@ export interface InvestigationCreateRequest {
   jira_key?: string | null;
   repo_url?: string | null;
   commit_sha?: string | null;
+  sources?: SourceType[] | null;
 }
 
 export interface InvestigationStep {

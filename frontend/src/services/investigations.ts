@@ -4,6 +4,8 @@ import type {
   InvestigationStatusResponse,
   InvestigationSummary,
   ReportResponse,
+  SearchRequest,
+  SearchResponse,
 } from '@/types';
 
 const RECENT_IDS_KEY = 'buglens.recent-investigations';
@@ -60,3 +62,9 @@ export const getInvestigation = (id: string): Promise<InvestigationStatusRespons
 
 export const getReport = (id: string): Promise<ReportResponse> =>
   request<ReportResponse>(`/investigations/${id}/report`);
+
+export const searchEvidence = (body: SearchRequest): Promise<SearchResponse> =>
+  request<SearchResponse>('/search', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });

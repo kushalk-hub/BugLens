@@ -21,6 +21,27 @@ export interface HistoryMatch {
   snippet: string;
   synthetic: boolean;
   affected_files: string[];
+  external_id?: string | null;
+  space?: string | null;
+  component?: string | null;
+  section?: string | null;
+  root_cause?: string | null;
+  resolution?: string | null;
+  source_modified_at?: string | null;
+  rerank_score?: number | null;
+}
+
+export interface RetrievalDiagnostics {
+  retrieval_methods: string[];
+  reranker: string;
+  embedding_backend: string;
+  sources_requested: string[] | null;
+  sources_searched: string[];
+  sources_unavailable: Record<string, string>;
+  failures: string[];
+  fused_candidates: number;
+  returned: number;
+  ok: boolean;
 }
 
 export interface CodeLocation {
@@ -66,6 +87,7 @@ export interface ReportResponse {
   code_locations: CodeLocation[];
   test_runs: TestRun[];
   limitations: string[];
+  retrieval?: RetrievalDiagnostics | null;
   policy_version: string;
   generated_at: string;
 }
