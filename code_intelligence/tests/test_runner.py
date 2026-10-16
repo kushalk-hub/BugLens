@@ -12,7 +12,9 @@ def test_runner_executes_pytest_and_returns_testrun():
     os.environ["SAMPLE_REPO_COMMIT_SHA"] = "test-sha"
     
     # Path relative to sample_repo root
-    result = run_tests(os.environ["SAMPLE_REPO_PATH"], "pytest tests/test_blueprints.py -v", "test-sha")
+    result = run_tests(
+        os.environ["SAMPLE_REPO_PATH"], "pytest tests/test_blueprints.py -v", "test-sha"
+    )
     
     assert result is not None
     assert result.command == "pytest tests/test_blueprints.py -v"

@@ -1,6 +1,5 @@
 """Handlers: exception handler resolution and ordering."""
 
-from .blueprints import Blueprint
 
 class HandlerRegistry:
     def __init__(self):

@@ -374,43 +374,81 @@ class PostgresInvestigationRepository(InvestigationRepository):
     def update_progress(self, investigation_id: str, status: str, plan: InvestigationPlan) -> None:
         self.save_plan(investigation_id, plan)
         with connection() as conn:
-            conn.execute("UPDATE investigations SET status=%s WHERE id=%s", (status, investigation_id))
+            conn.execute(
+                "UPDATE investigations SET status=%s WHERE id=%s",
+                (status, investigation_id),
+            )
             conn.commit()
 
     def save_code_locations(self, investigation_id: str, locations: list[CodeLocation]) -> None:
         with connection() as conn:
             conn.execute("DELETE FROM code_evidence WHERE investigation_id=%s", (investigation_id,))
             for item in locations:
-                conn.execute("INSERT INTO code_evidence (investigation_id,file_path,symbol,start_line,end_line,reason,commit_sha) VALUES (%s,%s,%s,%s,%s,%s,%s)",
-                             (investigation_id,item.file_path,item.symbol,item.start_line,item.end_line,item.reason,""))
+                conn.execute(
+                    "INSERT INTO code_evidence "
+                    "(investigation_id,file_path,symbol,start_line,end_line,reason,commit_sha) "
+                    "VALUES (%s,%s,%s,%s,%s,%s,%s)",
+                    (investigation_id, item.file_path, item.symbol, item.start_line,
+                     item.end_line, item.reason, ""),
+                )
             conn.commit()
 
     def get_code_locations(self, investigation_id: str) -> list[CodeLocation]:
         with connection() as conn:
-            rows = conn.execute("SELECT file_path,symbol,start_line,end_line,reason FROM code_evidence WHERE investigation_id=%s ORDER BY id", (investigation_id,)).fetchall()
-        return [CodeLocation(file_path=r[0],symbol=r[1],start_line=r[2],end_line=r[3],reason=r[4]) for r in rows]
+            rows = conn.execute(
+                "SELECT file_path,symbol,start_line,end_line,reason FROM code_evidence "
+                "WHERE investigation_id=%s ORDER BY id",
+                (investigation_id,),
+            ).fetchall()
+        return [
+            CodeLocation(file_path=r[0], symbol=r[1], start_line=r[2], end_line=r[3], reason=r[4])
+            for r in rows
+        ]
 
     def save_test_runs(self, investigation_id: str, runs: list[TestRun]) -> None:
         with connection() as conn:
             conn.execute("DELETE FROM test_runs WHERE investigation_id=%s", (investigation_id,))
             for run in runs:
-                conn.execute("INSERT INTO test_runs (investigation_id,command,commit_sha,outcome,exit_code,passed,failed,skipped,duration_ms,stdout,stderr,error,started_at,finished_at) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
-                    (investigation_id,run.command,run.commit_sha,run.outcome.value,run.exit_code,run.passed,run.failed,run.skipped,run.duration_ms,run.stdout,run.stderr,run.error,run.started_at,run.finished_at))
+                conn.execute(
+                    "INSERT INTO test_runs "
+                    "(investigation_id,command,commit_sha,outcome,exit_code,passed,failed,"
+                    "skipped,duration_ms,stdout,stderr,error,started_at,finished_at) "
+                    "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                    (investigation_id, run.command, run.commit_sha, run.outcome.value,
+                     run.exit_code, run.passed, run.failed, run.skipped, run.duration_ms,
+                     run.stdout, run.stderr, run.error, run.started_at, run.finished_at),
+                )
             conn.commit()
 
     def get_test_runs(self, investigation_id: str) -> list[TestRun]:
         with connection() as conn:
-            rows = conn.execute("SELECT command,commit_sha,outcome,exit_code,passed,failed,skipped,duration_ms,stdout,stderr,error,started_at,finished_at FROM test_runs WHERE investigation_id=%s ORDER BY started_at NULLS LAST,id", (investigation_id,)).fetchall()
-        return [TestRun(command=r[0],commit_sha=r[1],outcome=r[2],exit_code=r[3],passed=r[4],failed=r[5],skipped=r[6],duration_ms=r[7],stdout=r[8],stderr=r[9],error=r[10],started_at=r[11],finished_at=r[12]) for r in rows]
+            rows = conn.execute(
+                "SELECT command,commit_sha,outcome,exit_code,passed,failed,skipped,duration_ms,"
+                "stdout,stderr,error,started_at,finished_at FROM test_runs "
+                "WHERE investigation_id=%s ORDER BY started_at NULLS LAST,id",
+                (investigation_id,),
+            ).fetchall()
+        return [
+            TestRun(command=r[0], commit_sha=r[1], outcome=r[2], exit_code=r[3], passed=r[4],
+                    failed=r[5], skipped=r[6], duration_ms=r[7], stdout=r[8], stderr=r[9],
+                    error=r[10], started_at=r[11], finished_at=r[12])
+            for r in rows
+        ]
 
     def save_limitations(self, investigation_id: str, limitations: list[str]) -> None:
         with connection() as conn:
-            conn.execute("UPDATE investigations SET run_error=%s WHERE id=%s", (json.dumps(limitations), investigation_id))
+            conn.execute(
+                "UPDATE investigations SET run_error=%s WHERE id=%s",
+                (json.dumps(limitations), investigation_id),
+            )
             conn.commit()
 
     def get_limitations(self, investigation_id: str) -> list[str]:
         with connection() as conn:
-            row = conn.execute("SELECT run_error FROM investigations WHERE id=%s", (investigation_id,)).fetchone()
+            row = conn.execute(
+                "SELECT run_error FROM investigations WHERE id=%s",
+                (investigation_id,),
+            ).fetchone()
         try:
             value = json.loads(row[0]) if row and row[0] else []
             return value if isinstance(value, list) else []

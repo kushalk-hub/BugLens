@@ -1,5 +1,4 @@
 from typing import Annotated
-from pathlib import Path
 
 from fastapi import APIRouter, BackgroundTasks, Depends, status
 from fastapi.responses import FileResponse
@@ -28,7 +27,9 @@ def create_investigation(
     repository: Annotated[InvestigationRepository, Depends(get_repository_dependency)],
 ) -> InvestigationSummary:
     summary = investigation_service.create_investigation(request, repository)
-    background_tasks.add_task(investigation_service.run_investigation_background, summary.id, request, repository)
+    background_tasks.add_task(
+        investigation_service.run_investigation_background, summary.id, request, repository
+    )
     return summary
 
 

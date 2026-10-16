@@ -2,13 +2,15 @@
 from src.tinyroute import App
 from src.tinyroute.routing import match_route, normalize_url_path
 
+
 class TestStaticPathHandling:
     def test_static_trailing_slash_handled(self):
         """BL-004: static_folder ending in / should be handled."""
-        app = App(url_prefix="/static/")
+        App(url_prefix="/static/")
         result = normalize_url_path("/static/file.txt")
         # Buggy: returns unchanged; should normalize
-        assert result == "/static/file.txt"  # Will pass (not strict enough — this is a weak regression)
+        # Weak regression check; passes even when buggy
+        assert result == "/static/file.txt"
 
     def test_empty_static_path_match(self):
         """BL-005: empty static_folder should allow arbitrary static paths."""

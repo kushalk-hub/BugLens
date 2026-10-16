@@ -13,7 +13,6 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
-import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -99,7 +98,11 @@ def _run_graphify(repo_path: Path, output_dir: Path) -> GraphifyResult:
         json_path = graphify_out / "graph.json"
 
         missing = []
-        for p, name in [(html_path, "graph.html"), (report_path, "GRAPH_REPORT.md"), (json_path, "graph.json")]:
+        for p, name in [
+            (html_path, "graph.html"),
+            (report_path, "GRAPH_REPORT.md"),
+            (json_path, "graph.json"),
+        ]:
             if not p.exists():
                 missing.append(name)
 
@@ -191,7 +194,7 @@ def export_graphify_artifacts(
 def load_graphify_json(json_path: str | Path) -> dict[str, Any] | None:
     """Load and parse the Graphify JSON output for LLM consumption."""
     try:
-        with open(json_path, "r", encoding="utf-8") as f:
+        with open(json_path, encoding="utf-8") as f:
             return json.load(f)
     except Exception:
         return None

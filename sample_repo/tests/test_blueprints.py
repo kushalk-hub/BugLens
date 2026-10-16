@@ -1,5 +1,4 @@
 """Tests for blueprints (BL-001 regression test — expected to fail on buggy baseline)."""
-import pytest
 from src.tinyroute import App, Blueprint, register_blueprint
 
 

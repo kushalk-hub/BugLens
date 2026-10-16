@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 from fastapi import FastAPI, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -12,7 +14,6 @@ from backend.app.core.config import get_settings
 from backend.app.core.database import is_reachable
 from shared.api_contracts.models import ErrorDetail, ErrorEnvelope, ErrorResponse, HealthResponse
 from shared.errors import BugLensError, ErrorCode
-from datetime import UTC, datetime
 
 
 def _validation_error_envelope(exc: RequestValidationError) -> dict:

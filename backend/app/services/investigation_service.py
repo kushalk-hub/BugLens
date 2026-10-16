@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
 import logging
 import os
-from pathlib import Path
-import subprocess
 import threading
 import time
+from datetime import UTC, datetime
+from pathlib import Path
 from uuid import UUID, uuid4
 
 from ai.llm import client as llm_client
@@ -21,13 +20,13 @@ from backend.app.repositories.investigation_repository import (
 from backend.app.services import evidence_service
 from shared.api_contracts.models import (
     InvestigationCreateRequest,
+    InvestigationPlan,
     InvestigationStatusResponse,
+    InvestigationStep,
     InvestigationSummary,
     ReportBugSummary,
     ReportResponse,
     RetrievalDiagnostics,
-    InvestigationPlan,
-    InvestigationStep,
     TestRun,
 )
 from shared.enums.status import InvestigationStatus, StepStatus, TestOutcome
@@ -193,7 +192,10 @@ def run_investigation_background(investigation_id: str, request: InvestigationCr
             _set_stage(repository, investigation_id, plan, 2, StepStatus.DONE)
         except Exception as exc:  # graph failures must not fail the investigation
             limitations.append(f"graphify: unavailable ({str(exc)[:300]})")
-            _set_stage(repository, investigation_id, plan, 2, StepStatus.SKIPPED, error="Graph unavailable")
+            _set_stage(
+                repository, investigation_id, plan, 2, StepStatus.SKIPPED,
+                error="Graph unavailable",
+            )
 
         _set_stage(repository, investigation_id, plan, 3, StepStatus.RUNNING)
         test_runs: list[TestRun] = []
@@ -201,17 +203,36 @@ def run_investigation_background(investigation_id: str, request: InvestigationCr
         if repo_root and Path(repo_root).is_dir():
             try:
                 from code_intelligence.test_runner.runner import run_tests
-                test_runs = [run_tests(repo_root, "pytest tests/test_blueprints.py -q", request.commit_sha or "")]
+                test_runs = [
+                    run_tests(
+                        repo_root,
+                        "pytest tests/test_blueprints.py -q",
+                        request.commit_sha or "",
+                    )
+                ]
             except Exception as exc:
                 now = datetime.now(UTC)
-                test_runs = [TestRun(command="pytest tests/test_blueprints.py -q", commit_sha=request.commit_sha or "",
-                    outcome=TestOutcome.INCONCLUSIVE, error=str(exc)[:500], started_at=now, finished_at=now)]
+                test_runs = [
+                    TestRun(
+                        command="pytest tests/test_blueprints.py -q",
+                        commit_sha=request.commit_sha or "",
+                        outcome=TestOutcome.INCONCLUSIVE,
+                        error=str(exc)[:500],
+                        started_at=now,
+                        finished_at=now,
+                    )
+                ]
                 limitations.append("Test execution was inconclusive because the runner failed.")
         else:
-            limitations.append("Test execution was skipped because SAMPLE_REPO_PATH is unset or unavailable.")
+            limitations.append(
+                "Test execution was skipped because SAMPLE_REPO_PATH is unset or unavailable."
+            )
         repository.save_test_runs(investigation_id, test_runs)
-        _set_stage(repository, investigation_id, plan, 3, StepStatus.DONE if test_runs else StepStatus.SKIPPED,
-                   error=None if test_runs else "SAMPLE_REPO_PATH is unset or unavailable")
+        _set_stage(
+            repository, investigation_id, plan, 3,
+            StepStatus.DONE if test_runs else StepStatus.SKIPPED,
+            error=None if test_runs else "SAMPLE_REPO_PATH is unset or unavailable",
+        )
 
         _set_stage(repository, investigation_id, plan, 4, StepStatus.RUNNING)
         repository.save_plan(investigation_id, plan)
@@ -227,7 +248,10 @@ def run_investigation_background(investigation_id: str, request: InvestigationCr
                     step.status = StepStatus.FAILED
                     step.finished_at = datetime.now(UTC)
                     step.error = "Stage failed; see server logs."
-            repository.save_limitations(investigation_id, limitations + ["The investigation workflow encountered an internal error."])
+            repository.save_limitations(
+                investigation_id,
+                limitations + ["The investigation workflow encountered an internal error."],
+            )
             repository.update_progress(investigation_id, InvestigationStatus.FAILED.value, current)
         except Exception:
             logger.exception("Could not persist failed workflow state: %s", investigation_id)
@@ -256,8 +280,24 @@ def _generate_graph(investigation_id: str, locations: list, title: str) -> Path:
     try:
         if artifact.is_file():
             return artifact
-        nodes = "".join(f"<g><line x1='180' y1='65' x2='420' y2='{65 + i * 100}' stroke='#567'/><rect x='350' y='{40 + i * 100}' width='360' height='50' rx='8' fill='#172525' stroke='#41645a'/><text x='370' y='{70 + i * 100}' fill='#d9e8e2'>{escape(item.file_path)} · {escape(item.symbol or 'source')}</text></g>" for i, item in enumerate(locations))
-        html = "<!doctype html><meta charset='utf-8'><title>Code graph</title><style>body{font:16px system-ui;background:#101818;color:#d9e8e2;padding:2rem}svg{width:100%;height:80vh}text{font-size:14px}</style><h1>"+escape(title)+"</h1><svg viewBox='0 0 760 "+str(max(160, 100 + len(locations)*100))+"'><rect x='20' y='40' width='320' height='50' rx='8' fill='#241c1c' stroke='#a65'/><text x='40' y='70' fill='#fff'>Reported issue</text>"+nodes+"</svg>"
+        nodes = "".join(
+            f"<g><line x1='180' y1='65' x2='420' y2='{65 + i * 100}' stroke='#567'/>"
+            f"<rect x='350' y='{40 + i * 100}' width='360' height='50' rx='8' "
+            f"fill='#172525' stroke='#41645a'/>"
+            f"<text x='370' y='{70 + i * 100}' fill='#d9e8e2'>"
+            f"{escape(item.file_path)} · {escape(item.symbol or 'source')}</text></g>"
+            for i, item in enumerate(locations)
+        )
+        html = (
+            "<!doctype html><meta charset='utf-8'><title>Code graph</title>"
+            "<style>body{font:16px system-ui;background:#101818;color:#d9e8e2;"
+            "padding:2rem}svg{width:100%;height:80vh}text{font-size:14px}</style>"
+            "<h1>" + escape(title) + "</h1><svg viewBox='0 0 760 "
+            + str(max(160, 100 + len(locations) * 100))
+            + "'><rect x='20' y='40' width='320' height='50' rx='8' fill='#241c1c' "
+            + "stroke='#a65'/><text x='40' y='70' fill='#fff'>Reported issue</text>"
+            + nodes + "</svg>"
+        )
         (target_dir / "graph.html").write_text(html, encoding="utf-8")
         artifact.write_text(html, encoding="utf-8")
         return artifact
@@ -274,7 +314,9 @@ def graphify_artifact(investigation_id: str, repository: InvestigationRepository
     record = _require_record(investigation_id, repository)
     started = time.monotonic()
     try:
-        artifact = _generate_graph(investigation_id, repository.get_code_locations(investigation_id), record.title)
+        artifact = _generate_graph(
+            investigation_id, repository.get_code_locations(investigation_id), record.title
+        )
         if time.monotonic() - started > 120:
             raise TimeoutError("generation timed out")
         return artifact
@@ -287,7 +329,9 @@ def graphify_artifact(investigation_id: str, repository: InvestigationRepository
         raise BugLensError(ErrorCode.SANDBOX_ERROR, "Graph is unavailable.") from exc
 
 
-def _record_graph_failure(repository: InvestigationRepository, investigation_id: str, reason: str) -> None:
+def _record_graph_failure(
+    repository: InvestigationRepository, investigation_id: str, reason: str
+) -> None:
     limitations = repository.get_limitations(investigation_id) or list(REPORT_LIMITATIONS)
     prefix = "graphify: "
     limitations = [item for item in limitations if not item.startswith(prefix)]
@@ -323,6 +367,14 @@ def get_investigation_report(
     code_locations = repository.get_code_locations(investigation_id)
     diagnostics = repository.get_retrieval_diagnostics(investigation_id)
     test_runs = repository.get_test_runs(investigation_id)
+    if any(run.outcome is TestOutcome.FAILED for run in test_runs):
+        test_outcome = TestOutcome.FAILED
+    elif test_runs and all(run.outcome is TestOutcome.PASSED for run in test_runs):
+        test_outcome = TestOutcome.PASSED
+    elif any(run.outcome is TestOutcome.INCONCLUSIVE for run in test_runs):
+        test_outcome = TestOutcome.INCONCLUSIVE
+    else:
+        test_outcome = TestOutcome.NOT_RUN
 
     limitations = repository.get_limitations(investigation_id) or list(REPORT_LIMITATIONS)
     limitations.extend(retrieval_limitations(diagnostics, len(matches)))
@@ -341,10 +393,7 @@ def get_investigation_report(
         history_matches=matches,
         code_locations=repository.get_code_locations(investigation_id),
         test_runs=test_runs,
-        test_outcome=(TestOutcome.FAILED if any(r.outcome is TestOutcome.FAILED for r in test_runs)
-                      else TestOutcome.PASSED if test_runs and all(r.outcome is TestOutcome.PASSED for r in test_runs)
-                      else TestOutcome.INCONCLUSIVE if any(r.outcome is TestOutcome.INCONCLUSIVE for r in test_runs)
-                      else TestOutcome.NOT_RUN),
+        test_outcome=test_outcome,
         limitations=limitations,
         retrieval=diagnostics,
         generated_at=datetime.now(UTC),

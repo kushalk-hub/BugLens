@@ -2,6 +2,7 @@
 from src.tinyroute import ErrorHandler
 from src.tinyroute.handlers import HandlerRegistry
 
+
 class TestErrorHandlerCompatibility:
     def test_exception_instance_accepted(self):
         """BL-008: Handler should accept Exception subclass, not just instance."""
@@ -10,7 +11,7 @@ class TestErrorHandlerCompatibility:
         try:
             handler.register(Exception, lambda: "handled")
         except ValueError as e:
-            assert False, f"Should accept Exception subclass, got: {e}"
+            raise AssertionError(f"Should accept Exception subclass, got: {e}") from e
 
 class TestNestedHandlerOrder:
     def test_nested_handler_order(self):

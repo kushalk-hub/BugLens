@@ -1,6 +1,9 @@
 """Tests for config (BL-012 silent skip)."""
+import os
+import tempfile
+
 from src.tinyroute import Config
-import tempfile, os
+
 
 class TestConfigFromFile:
     def test_config_loads_from_valid_file(self):
