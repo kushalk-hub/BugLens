@@ -221,5 +221,5 @@ and [`docs/workflows/investigation_workflow.md`](docs/workflows/investigation_wo
 | Test execution | Planned | Subprocess + allow-list (demo); Docker sandbox (product) |
 
 > Retrieval, the database schema/migrations, and the backend MVP are implemented and verified
-> against a live PostgreSQL + pgvector instance (32,758 ingested documents; vector index partially
-> populated). See each module README for its own status.
+> against a live PostgreSQL + pgvector instance (5,000 ingested documents, fully embedded).
+> See each module README for its own status.
