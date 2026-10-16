@@ -9,18 +9,23 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
-from code_intelligence.test_runner.allowlist import validate_command
+from code_intelligence.test_runner.allowlist import validate_test_command
 from shared.api_contracts.models import TestRun
 from shared.enums.status import TestOutcome
 
 
 def run_tests(repo_root: str | Path, command: str, commit_sha: str = "") -> TestRun:
-    tokens = validate_command(command)
+    started = datetime.now(UTC)
+    timer = time.monotonic()
+    valid, error = validate_test_command(command)
+    if not valid:
+        return TestRun(command=command, commit_sha=commit_sha, outcome=TestOutcome.INCONCLUSIVE,
+            duration_ms=int((time.monotonic() - timer) * 1000), error=error,
+            started_at=started, finished_at=datetime.now(UTC))
+    tokens = command.split()
     root = Path(repo_root).resolve()
     if not root.is_dir() or not (root / "tests" / "test_blueprints.py").is_file():
         raise ValueError("Configured sample repository is unavailable")
-    started = datetime.now(UTC)
-    timer = time.monotonic()
     try:
         result = subprocess.run([sys.executable, "-m", *tokens], cwd=root, capture_output=True, text=True,
             timeout=min(60, max(1, int(os.getenv("TEST_TIMEOUT_SECONDS", "60")))), check=False)

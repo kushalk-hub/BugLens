@@ -12,7 +12,7 @@ def test_runner_executes_pytest_and_returns_testrun():
     os.environ["SAMPLE_REPO_COMMIT_SHA"] = "test-sha"
     
     # Path relative to sample_repo root
-    result = run_tests("test-sha", "pytest tests/test_blueprints.py -v")
+    result = run_tests(os.environ["SAMPLE_REPO_PATH"], "pytest tests/test_blueprints.py -v", "test-sha")
     
     assert result is not None
     assert result.command == "pytest tests/test_blueprints.py -v"
@@ -30,7 +30,7 @@ def test_runner_rejects_invalid_command():
     os.environ["SAMPLE_REPO_PATH"] = "sample_repo"
     os.environ["SAMPLE_REPO_COMMIT_SHA"] = "test-sha"
     
-    result = run_tests("test-sha", "rm -rf /")
+    result = run_tests(os.environ["SAMPLE_REPO_PATH"], "rm -rf /", "test-sha")
     
     assert result.outcome == TestOutcome.INCONCLUSIVE
     assert result.error is not None
@@ -42,7 +42,7 @@ def test_runner_handles_fast_command():
     os.environ["SAMPLE_REPO_PATH"] = "sample_repo"
     os.environ["SAMPLE_REPO_COMMIT_SHA"] = "test-sha"
     
-    result = run_tests("test-sha", "pytest tests --collect-only")
+    result = run_tests(os.environ["SAMPLE_REPO_PATH"], "pytest tests --collect-only", "test-sha")
     
     assert result.duration_ms is not None
     assert result.duration_ms >= 0
@@ -63,11 +63,11 @@ def test_runner_without_env_uses_defaults():
         if "SAMPLE_REPO_COMMIT_SHA" in os.environ:
             del os.environ["SAMPLE_REPO_COMMIT_SHA"]
         
-        result = run_tests("test-sha", "pytest sample_repo/tests/test_blueprints.py -v")
-        
+        result = run_tests("sample_repo", "pytest tests/test_blueprints.py -v", "test-sha")
+
         # Should work with defaults
         assert result is not None
-        assert result.command == "pytest sample_repo/tests/test_blueprints.py -v"
+        assert result.command == "pytest tests/test_blueprints.py -v"
     finally:
         # Restore
         if old_repo:

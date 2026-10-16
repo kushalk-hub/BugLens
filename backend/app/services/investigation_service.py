@@ -123,20 +123,21 @@ def create_investigation(
         commit_sha=request.commit_sha,
     )
     repository.create(record)
-
-    matches = evidence_service.retrieve_history_matches(request)
-    code_locations = evidence_service.localize(request, matches)
-    planner = llm_client.get_planner(get_settings())
-    plan = investigation_graph.run_investigation(
-        request,
-        history_matches=matches,
-        code_locations=code_locations,
-        planner=planner,
+    repository.save_plan(
+        investigation_id,
+        InvestigationPlan(
+            steps=[
+                InvestigationStep(name=name, status=StepStatus.PENDING)
+                for name in (
+                    "Retrieve historical evidence",
+                    "Localize relevant code",
+                    "Generate code graph",
+                    "Run bounded tests",
+                    "Verify and persist report",
+                )
+            ]
+        ),
     )
-
-    repository.save_history_matches(investigation_id, matches)
-    repository.save_code_locations(investigation_id, code_locations)
-    repository.save_plan(investigation_id, plan)
 
     return InvestigationSummary(
         id=record.id,
@@ -233,14 +234,10 @@ def run_investigation_background(investigation_id: str, request: InvestigationCr
 
 
 def _localize_sample_repo(request: InvestigationCreateRequest, matches: list) -> list:
-    root = os.getenv("SAMPLE_REPO_PATH", "").strip()
-    if not root:
-        return []
-    repo = Path(root).resolve()
-    target = repo / "src" / "tinyroute" if (repo / "src" / "tinyroute").is_dir() else repo
     try:
         from code_intelligence.localization import localize
-        return list(localize(request, matches, root=target))
+
+        return list(localize(request, matches))
     except (ImportError, TypeError):
         return []
 
@@ -324,8 +321,11 @@ def get_investigation_report(
     plan = repository.get_plan(investigation_id)
     matches = repository.get_history_matches(investigation_id)
     code_locations = repository.get_code_locations(investigation_id)
+    diagnostics = repository.get_retrieval_diagnostics(investigation_id)
+    test_runs = repository.get_test_runs(investigation_id)
 
-    limitations = list(REPORT_LIMITATIONS)
+    limitations = repository.get_limitations(investigation_id) or list(REPORT_LIMITATIONS)
+    limitations.extend(retrieval_limitations(diagnostics, len(matches)))
     if code_locations:
         limitations = [item for item in limitations if "code localization" not in item.lower()]
         if not any("test execution" in item.lower() for item in limitations):
