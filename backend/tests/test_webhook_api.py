@@ -1,9 +1,15 @@
 from contextlib import contextmanager
 
-from fastapi.testclient import TestClient
+import pytest
 
-from backend.app.main import app
-from retrieval.webhooks.handler import WebhookResult
+psycopg = pytest.importorskip(
+    "psycopg", reason="webhook persistence tests need the optional Postgres driver"
+)
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from backend.app.main import app  # noqa: E402
+from retrieval.webhooks.handler import WebhookResult  # noqa: E402
 
 
 class _FakeConnection:

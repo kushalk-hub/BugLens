@@ -1,37 +1,32 @@
-"""Small deterministic Python source localizer for the configured demo repository."""
+"""Public localization seam for the request path (stdlib only, no LLM, no network).
+
+Resolves the repository path ONLY from the ``SAMPLE_REPO_PATH`` environment
+variable. When it is unset or not a directory, returns ``[]`` immediately so
+backend tests stay hermetic. Never raises: any failure degrades to ``[]``.
+"""
+
 from __future__ import annotations
 
-import ast
-import re
-from pathlib import Path
+import logging
+import os
 
 from shared.api_contracts.models import CodeLocation, HistoryMatch, InvestigationCreateRequest
 
+logger = logging.getLogger(__name__)
 
-def localize(request: InvestigationCreateRequest, history: list[HistoryMatch], *, root: Path | None = None) -> list[CodeLocation]:
-    if root is None:
+
+def localize(
+    request: InvestigationCreateRequest, matches: list[HistoryMatch]
+) -> list[CodeLocation]:
+    """Rank indexed symbols against a bug report, or return ``[]``."""
+
+    repo_path = os.environ.get("SAMPLE_REPO_PATH")
+    if not repo_path or not os.path.isdir(repo_path):
         return []
-    words = set(re.findall(r"[a-z_]{3,}", " ".join((request.title, request.description, request.repro_steps or "", request.stack_trace or "")).lower()))
-    hints = {Path(f).as_posix().lower() for match in history for f in match.affected_files}
-    ranked: list[tuple[int, CodeLocation]] = []
-    for path in root.rglob("*.py"):
-        if any(part in {".git", "__pycache__", ".venv", "venv"} for part in path.parts):
-            continue
-        try:
-            source = path.read_text(encoding="utf-8")
-            tree = ast.parse(source)
-        except (OSError, UnicodeError, SyntaxError):
-            continue
-        relative = path.relative_to(root.parent.parent if root.name == "tinyroute" else root).as_posix()
-        file_terms = set(re.findall(r"[a-z_]{3,}", (path.stem + " " + source).lower()))
-        hint_score = 4 if any(path.as_posix().lower().endswith(h) or relative.lower().endswith(h) for h in hints) else 0
-        for node in ast.walk(tree):
-            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-                continue
-            symbol_terms = set(re.findall(r"[a-z_]{3,}", node.name.lower()))
-            score = hint_score + len(words & symbol_terms) * 3 + min(2, len(words & file_terms))
-            if score >= 2:
-                ranked.append((score, CodeLocation(file_path=relative, symbol=node.name, start_line=node.lineno,
-                    end_line=getattr(node, "end_lineno", node.lineno), reason="Name and source text overlap the reported behavior.")))
-    ranked.sort(key=lambda item: (-item[0], item[1].file_path, item[1].start_line or 0))
-    return [location for _, location in ranked[:8]]
+    try:
+        from code_intelligence.symbols.localize import localize as _localize
+
+        return list(_localize(request, history=matches, repo_path=repo_path))
+    except Exception:
+        logger.exception("Code localization failed; continuing without locations.")
+        return []

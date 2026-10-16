@@ -1,0 +1,26 @@
+# Evidence Report Schema
+
+This is a machine-readable evidence-report schema for BugLens.
+It validates reports produced from the benchmark.
+
+## Requirements
+
+- `issue_id`: Synthetic issue key (e.g., "BL-001")
+- `symptom`: Interpreted symptom (from issue description)
+- `historical_matches`: Array of matched historical records with reasoning
+- `source_repo`: Source repository identifier (e.g., "pallets/flask")
+- `source_commit`: Exact git commit SHA from synthetic source
+- `file_path`: Path within synthetic app (e.g., "src/tinyroute/blueprints.py")
+- `symbol`: Function/class/method name (verified via AST, not hardcoded)
+- `start_line`: Verified start line from AST
+- `end_line`: Verified end line from AST
+- `root_cause`: Explanation with confidence level
+- `command`: Exact test command executed
+- `stdout`: Actual stdout (empty if stream empty)
+- `stderr`: Actual stderr (empty if stream empty)
+- `exit_code`: Actual exit code
+- `duration_ms`: Measured duration
+- `test_counts`: {"passed": N, "failed": N}
+- `failing_tests`: Array of failing test identifiers
+- `reference_fix_status`: "verified" | "not_available" | "not_verified"
+- `limitations`: Array of known limitations
