@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import uuid
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 
 try:
     import psycopg
@@ -13,7 +13,13 @@ except ImportError:  # optional `db` extra not installed (demo/test envs)
     psycopg = None  # type: ignore[no-redef]
 
 from backend.app.core.database import connection
-from shared.api_contracts.models import CodeLocation, HistoryMatch, InvestigationPlan
+from shared.api_contracts.models import (
+    CodeLocation,
+    HistoryMatch,
+    InvestigationPlan,
+    RetrievalDiagnostics,
+    TestRun,
+)
 from shared.enums.status import SourceType
 from shared.errors import BugLensError, ErrorCode
 
@@ -68,10 +74,33 @@ class InvestigationRepository:
     def get_history_matches(self, investigation_id: str) -> list[HistoryMatch]:
         raise NotImplementedError
 
+    def save_retrieval_diagnostics(
+        self, investigation_id: str, diagnostics: RetrievalDiagnostics
+    ) -> None:
+        raise NotImplementedError
+
+    def get_retrieval_diagnostics(self, investigation_id: str) -> RetrievalDiagnostics | None:
+        raise NotImplementedError
+
+    def update_progress(self, investigation_id: str, status: str, plan: InvestigationPlan) -> None:
+        raise NotImplementedError
+
     def save_code_locations(self, investigation_id: str, locations: list[CodeLocation]) -> None:
         raise NotImplementedError
 
     def get_code_locations(self, investigation_id: str) -> list[CodeLocation]:
+        raise NotImplementedError
+
+    def save_test_runs(self, investigation_id: str, runs: list[TestRun]) -> None:
+        raise NotImplementedError
+
+    def get_test_runs(self, investigation_id: str) -> list[TestRun]:
+        raise NotImplementedError
+
+    def save_limitations(self, investigation_id: str, limitations: list[str]) -> None:
+        raise NotImplementedError
+
+    def get_limitations(self, investigation_id: str) -> list[str]:
         raise NotImplementedError
 
 
@@ -299,67 +328,94 @@ class PostgresInvestigationRepository(InvestigationRepository):
         except ValueError:
             return SourceType.RCA
 
-    def save_code_locations(self, investigation_id: str, locations: list[CodeLocation]) -> None:
-        if not locations:
-            return
+    def save_retrieval_diagnostics(
+        self, investigation_id: str, diagnostics: RetrievalDiagnostics
+    ) -> None:
+        with connection() as conn:
+            try:
+                conn.execute(
+                    """
+                    UPDATE investigation_plans
+                    SET retrieval = %s::jsonb, updated_at = now()
+                    WHERE investigation_id = %s
+                    """,
+                    (json.dumps(diagnostics.model_dump(mode="json")), investigation_id),
+                )
+                conn.commit()
+            except psycopg.Error as exc:
+                conn.rollback()
+                raise BugLensError(
+                    ErrorCode.INTERNAL_ERROR,
+                    "Could not persist retrieval diagnostics.",
+                ) from exc
+
+    def get_retrieval_diagnostics(self, investigation_id: str) -> RetrievalDiagnostics | None:
         with connection() as conn:
             try:
                 row = conn.execute(
-                    "SELECT commit_sha FROM investigations WHERE id = %s",
+                    """
+                    SELECT retrieval FROM investigation_plans
+                    WHERE investigation_id = %s
+                    """,
                     (investigation_id,),
                 ).fetchone()
-                commit_sha = (row[0] if row else None) or ""
-                for location in locations:
-                    conn.execute(
-                        """
-                        INSERT INTO code_evidence
-                            (investigation_id, file_path, symbol, start_line,
-                             end_line, reason, commit_sha)
-                        VALUES (%s, %s, %s, %s, %s, %s, %s)
-                        """,
-                        (
-                            investigation_id,
-                            location.file_path,
-                            location.symbol,
-                            location.start_line,
-                            location.end_line,
-                            location.reason,
-                            commit_sha,
-                        ),
-                    )
-                conn.commit()
-            except _db_errors() as exc:
-                conn.rollback()
+            except psycopg.Error as exc:
                 raise BugLensError(
-                    ErrorCode.INTERNAL_ERROR, "Could not persist code evidence."
+                    ErrorCode.INTERNAL_ERROR,
+                    "Could not load retrieval diagnostics.",
                 ) from exc
+        if row is None or row[0] is None:
+            return None
+        try:
+            return RetrievalDiagnostics.model_validate(row[0])
+        except ValueError:
+            return None
+
+    def update_progress(self, investigation_id: str, status: str, plan: InvestigationPlan) -> None:
+        self.save_plan(investigation_id, plan)
+        with connection() as conn:
+            conn.execute("UPDATE investigations SET status=%s WHERE id=%s", (status, investigation_id))
+            conn.commit()
+
+    def save_code_locations(self, investigation_id: str, locations: list[CodeLocation]) -> None:
+        with connection() as conn:
+            conn.execute("DELETE FROM code_evidence WHERE investigation_id=%s", (investigation_id,))
+            for item in locations:
+                conn.execute("INSERT INTO code_evidence (investigation_id,file_path,symbol,start_line,end_line,reason,commit_sha) VALUES (%s,%s,%s,%s,%s,%s,%s)",
+                             (investigation_id,item.file_path,item.symbol,item.start_line,item.end_line,item.reason,""))
+            conn.commit()
 
     def get_code_locations(self, investigation_id: str) -> list[CodeLocation]:
         with connection() as conn:
-            try:
-                rows = conn.execute(
-                    """
-                    SELECT file_path, symbol, start_line, end_line, reason
-                    FROM code_evidence
-                    WHERE investigation_id = %s
-                    ORDER BY created_at
-                    """,
-                    (investigation_id,),
-                ).fetchall()
-            except _db_errors() as exc:
-                raise BugLensError(
-                    ErrorCode.INTERNAL_ERROR, "Could not load code evidence."
-                ) from exc
-        return [
-            CodeLocation(
-                file_path=row[0],
-                symbol=row[1],
-                start_line=row[2],
-                end_line=row[3],
-                reason=row[4] or "",
-            )
-            for row in rows
-        ]
+            rows = conn.execute("SELECT file_path,symbol,start_line,end_line,reason FROM code_evidence WHERE investigation_id=%s ORDER BY id", (investigation_id,)).fetchall()
+        return [CodeLocation(file_path=r[0],symbol=r[1],start_line=r[2],end_line=r[3],reason=r[4]) for r in rows]
+
+    def save_test_runs(self, investigation_id: str, runs: list[TestRun]) -> None:
+        with connection() as conn:
+            conn.execute("DELETE FROM test_runs WHERE investigation_id=%s", (investigation_id,))
+            for run in runs:
+                conn.execute("INSERT INTO test_runs (investigation_id,command,commit_sha,outcome,exit_code,passed,failed,skipped,duration_ms,stdout,stderr,error,started_at,finished_at) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                    (investigation_id,run.command,run.commit_sha,run.outcome.value,run.exit_code,run.passed,run.failed,run.skipped,run.duration_ms,run.stdout,run.stderr,run.error,run.started_at,run.finished_at))
+            conn.commit()
+
+    def get_test_runs(self, investigation_id: str) -> list[TestRun]:
+        with connection() as conn:
+            rows = conn.execute("SELECT command,commit_sha,outcome,exit_code,passed,failed,skipped,duration_ms,stdout,stderr,error,started_at,finished_at FROM test_runs WHERE investigation_id=%s ORDER BY started_at NULLS LAST,id", (investigation_id,)).fetchall()
+        return [TestRun(command=r[0],commit_sha=r[1],outcome=r[2],exit_code=r[3],passed=r[4],failed=r[5],skipped=r[6],duration_ms=r[7],stdout=r[8],stderr=r[9],error=r[10],started_at=r[11],finished_at=r[12]) for r in rows]
+
+    def save_limitations(self, investigation_id: str, limitations: list[str]) -> None:
+        with connection() as conn:
+            conn.execute("UPDATE investigations SET run_error=%s WHERE id=%s", (json.dumps(limitations), investigation_id))
+            conn.commit()
+
+    def get_limitations(self, investigation_id: str) -> list[str]:
+        with connection() as conn:
+            row = conn.execute("SELECT run_error FROM investigations WHERE id=%s", (investigation_id,)).fetchone()
+        try:
+            value = json.loads(row[0]) if row and row[0] else []
+            return value if isinstance(value, list) else []
+        except (ValueError, TypeError):
+            return []
 
 
 class InMemoryInvestigationRepository(InvestigationRepository):
@@ -369,7 +425,10 @@ class InMemoryInvestigationRepository(InvestigationRepository):
         self._records: dict[str, InvestigationRecord] = {}
         self._plans: dict[str, InvestigationPlan] = {}
         self._matches: dict[str, list[HistoryMatch]] = {}
+        self._diagnostics: dict[str, RetrievalDiagnostics] = {}
         self._locations: dict[str, list[CodeLocation]] = {}
+        self._test_runs: dict[str, list[TestRun]] = {}
+        self._limitations: dict[str, list[str]] = {}
 
     def create(self, record: InvestigationRecord) -> None:
         self._records[record.id] = record
@@ -389,8 +448,34 @@ class InMemoryInvestigationRepository(InvestigationRepository):
     def get_history_matches(self, investigation_id: str) -> list[HistoryMatch]:
         return list(self._matches.get(investigation_id, []))
 
+    def save_retrieval_diagnostics(
+        self, investigation_id: str, diagnostics: RetrievalDiagnostics
+    ) -> None:
+        self._diagnostics[investigation_id] = diagnostics
+
+    def get_retrieval_diagnostics(self, investigation_id: str) -> RetrievalDiagnostics | None:
+        return self._diagnostics.get(investigation_id)
+
+    def update_progress(self, investigation_id: str, status: str, plan: InvestigationPlan) -> None:
+        record = self._records[investigation_id]
+        record.status = status
+        record.updated_at = datetime.now(UTC)
+        self._plans[investigation_id] = plan
+
     def save_code_locations(self, investigation_id: str, locations: list[CodeLocation]) -> None:
         self._locations[investigation_id] = list(locations)
 
     def get_code_locations(self, investigation_id: str) -> list[CodeLocation]:
         return list(self._locations.get(investigation_id, []))
+
+    def save_test_runs(self, investigation_id: str, runs: list[TestRun]) -> None:
+        self._test_runs[investigation_id] = list(runs)
+
+    def get_test_runs(self, investigation_id: str) -> list[TestRun]:
+        return list(self._test_runs.get(investigation_id, []))
+
+    def save_limitations(self, investigation_id: str, limitations: list[str]) -> None:
+        self._limitations[investigation_id] = list(limitations)
+
+    def get_limitations(self, investigation_id: str) -> list[str]:
+        return list(self._limitations.get(investigation_id, []))

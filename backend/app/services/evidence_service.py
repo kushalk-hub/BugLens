@@ -2,13 +2,23 @@
 
 Both integrations degrade gracefully: when a subsystem is unavailable the
 investigation continues with no evidence rather than failing the request.
+
+``search_evidence`` is the seam tests stub; it returns matches *and* the
+retrieval diagnostics that explain how they were produced. ``search_history``
+remains as the simpler matches-only view.
 """
 
 from __future__ import annotations
 
 import logging
+from typing import Any
 
-from shared.api_contracts.models import CodeLocation, HistoryMatch, InvestigationCreateRequest
+from shared.api_contracts.models import (
+    CodeLocation,
+    HistoryMatch,
+    InvestigationCreateRequest,
+    RetrievalDiagnostics,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -25,23 +35,62 @@ def build_query(request: InvestigationCreateRequest) -> str:
     return "\n".join(part for part in parts if part).strip()
 
 
-def search_history(query: str) -> list[HistoryMatch]:
-    """Run the retrieval pipeline for ``query`` (thin seam for testing)."""
+def _diagnostics(outcome: Any) -> RetrievalDiagnostics:
+    """Project a ``RetrievalOutcome`` onto the persisted contract."""
 
-    from retrieval.hybrid_search.search import search_history as _search
+    return RetrievalDiagnostics(
+        retrieval_methods=list(outcome.retrieval_methods),
+        reranker=outcome.reranker,
+        embedding_backend=outcome.embedding_backend,
+        sources_requested=outcome.sources_requested,
+        sources_searched=list(outcome.sources_searched),
+        sources_unavailable=dict(outcome.sources_unavailable),
+        failures=list(outcome.failures),
+        fused_candidates=outcome.fused_candidates,
+        returned=len(outcome.matches),
+        ok=outcome.ok,
+    )
 
-    return list(_search(query))
+
+def search_evidence(
+    query: str, sources: list[str] | None = None
+) -> tuple[list[HistoryMatch], RetrievalDiagnostics]:
+    """Run the hybrid pipeline for ``query`` and report how it went."""
+
+    from retrieval.hybrid_search.search import search_history_detailed as _search
+
+    outcome = _search(query, sources=sources)
+    return list(outcome.matches), _diagnostics(outcome)
+
+
+def search_history(query: str, sources: list[str] | None = None) -> list[HistoryMatch]:
+    """Matches-only view of :func:`search_evidence` (thin seam for testing)."""
+
+    return search_evidence(query, sources)[0]
+
+
+def retrieve_evidence(
+    request: InvestigationCreateRequest,
+) -> tuple[list[HistoryMatch], RetrievalDiagnostics]:
+    """Retrieve evidence for a bug report, honouring any requested source filter."""
+
+    query = build_query(request)
+    if not query:
+        return [], RetrievalDiagnostics()
+    try:
+        return search_evidence(query, list(request.sources) if request.sources else None)
+    except Exception:
+        logger.exception("History retrieval failed; continuing without matches.")
+        return [], RetrievalDiagnostics(
+            ok=False,
+            failures=["retrieval: the search index could not be reached"],
+        )
 
 
 def retrieve_history_matches(request: InvestigationCreateRequest) -> list[HistoryMatch]:
-    query = build_query(request)
-    if not query:
-        return []
-    try:
-        return search_history(query)
-    except Exception:
-        logger.exception("History retrieval failed; continuing without matches.")
-        return []
+    """Matches-only view of :func:`retrieve_evidence`."""
+
+    return retrieve_evidence(request)[0]
 
 
 def localize(

@@ -11,6 +11,7 @@ from shared.api_contracts.models import (
     InvestigationStatusResponse,
     InvestigationSummary,
     ReportResponse,
+    RetrievalDiagnostics,
 )
 from shared.enums.status import (
     InvestigationStatus,
@@ -109,8 +110,15 @@ def test_retrieved_history_is_stored_and_surfaces_in_the_report(monkeypatch):
     )
 
     monkeypatch.setattr(
-        "backend.app.services.evidence_service.search_history",
-        lambda *_args, **_kwargs: [match],
+        "backend.app.services.evidence_service.search_evidence",
+        lambda *_args, **_kwargs: (
+            [match],
+            RetrievalDiagnostics(
+                retrieval_methods=["vector", "keyword", "fuzzy"],
+                sources_searched=["JIRA"],
+                returned=1,
+            ),
+        ),
     )
 
     with TestClient(app) as client:
@@ -139,7 +147,9 @@ def test_investigation_status_is_reachable_after_creation():
     assert status_response.status_code == 200
     status = InvestigationStatusResponse.model_validate(status_response.json())
     assert status.steps
-    assert all(step.status is StepStatus.PENDING for step in status.steps)
+    assert status.status is InvestigationStatus.COMPLETED
+    assert any(step.status is StepStatus.DONE for step in status.steps)
+    assert all(step.status in {StepStatus.DONE, StepStatus.SKIPPED} for step in status.steps)
 
 
 def test_report_is_honest_about_missing_evidence_and_unrun_tests():

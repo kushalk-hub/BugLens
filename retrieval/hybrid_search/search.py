@@ -1,29 +1,154 @@
-"""Hybrid history search.
+"""Evidence retrieval pipeline.
 
-The public entry point is :func:`search_history`, which runs semantic, keyword
-and fuzzy searches, fuses their rankings with RRF, applies a minimum-score
-threshold and returns ranked :class:`HistoryMatch` records with provenance.
+Runs the three retrievers (vector, keyword, fuzzy), records *how each stage
+went* rather than only what it returned, fuses them with weighted RRF, applies
+the minimum-score threshold, optionally reranks, and hydrates ranked evidence
+with provenance.
 
-An empty result is a valid, honest outcome — similarity is never presented as
-proof of a shared root cause.
+Two properties the callers depend on:
+
+* **Backwards compatible** — :func:`search_history` keeps its exact signature
+  and return type; :func:`search_history_detailed` adds the diagnostics.
+* **Honest** — an unavailable source or a failed retriever is reported, never
+  silently folded into "no results".
 """
 
 from __future__ import annotations
 
+import logging
 import re
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass, field
+from enum import StrEnum
 
 import psycopg
 
 from retrieval.config import get_settings
 from retrieval.db import connect, fetch_documents_by_ids, insert_source_reference
+from retrieval.hybrid_search.filters import normalize_sources
 from retrieval.hybrid_search.fuzzy import search_fuzzy
 from retrieval.hybrid_search.keyword import search_keyword
 from retrieval.hybrid_search.rrf import normalize_scores, rrf
-from retrieval.hybrid_search.semantic import search_semantic
+from retrieval.hybrid_search.semantic import (
+    embeddings_backend,
+    search_semantic_with_sections,
+)
+from retrieval.reranking.cross_encoder import rerank_with_status
 from shared.api_contracts.models import HistoryMatch
+
+logger = logging.getLogger(__name__)
 
 _SNIPPET_CHARS = 240
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
+
+
+class RetrievalMethod(StrEnum):
+    VECTOR = "vector"
+    KEYWORD = "keyword"
+    FUZZY = "fuzzy"
+
+
+class StageStatus(StrEnum):
+    OK = "ok"
+    FAILED = "failed"
+    SKIPPED = "skipped"
+
+
+_SOURCE_LABELS = {
+    "MANUAL": "manual",
+    "JIRA": "Jira",
+    "GITHUB_ISSUE": "GitHub issue",
+    "GITHUB_PR": "GitHub pull request",
+    "CONFLUENCE": "Confluence",
+    "RCA": "RCA",
+}
+
+
+@dataclass
+class StageReport:
+    """Outcome of a single retriever, independent of what it returned."""
+
+    method: str
+    status: str = StageStatus.OK
+    candidates: int = 0
+    error: str | None = None
+
+
+@dataclass
+class RetrievalOutcome:
+    """Full result of a search, including why the ranking looks the way it does."""
+
+    query: str
+    matches: list[HistoryMatch] = field(default_factory=list)
+    stages: list[StageReport] = field(default_factory=list)
+    reranker: str = "disabled"
+    reranker_error: str | None = None
+    embedding_backend: str = "tfidf-fallback"
+    sources_requested: list[str] | None = None
+    sources_searched: list[str] = field(default_factory=list)
+    sources_unavailable: dict[str, str] = field(default_factory=dict)
+    fused_candidates: int = 0
+    top_k: int = 0
+    min_score: float = 0.0
+
+    @property
+    def retrieval_methods(self) -> list[str]:
+        """Retrievers that actually ran (even if they contributed no hits)."""
+
+        return [stage.method for stage in self.stages if stage.status == StageStatus.OK]
+
+    @property
+    def method_errors(self) -> dict[str, str]:
+        return {
+            stage.method: stage.error or "unknown error"
+            for stage in self.stages
+            if stage.status == StageStatus.FAILED
+        }
+
+    @property
+    def failures(self) -> list[str]:
+        """Human-readable failure descriptions for API diagnostics."""
+
+        failures = [
+            f"{name}: {message}" for name, message in sorted(self.method_errors.items())
+        ]
+        failures.extend(f"{name}: {reason}" for name, reason in self.sources_unavailable.items())
+        if self.reranker_error:
+            failures.append(f"reranker ({self.reranker}): {self.reranker_error}")
+        return failures
+
+    @property
+    def ok(self) -> bool:
+        """True when every requested retrieval stage succeeded."""
+
+        return not self.method_errors and not self.reranker_error
+
+    def as_dict(self) -> dict[str, object]:
+        """Flat diagnostics suitable for an API response."""
+
+        return {
+            "retrieval_methods": self.retrieval_methods,
+            "retrieval_stages": [
+                {
+                    "method": stage.method,
+                    "status": stage.status,
+                    "candidates": stage.candidates,
+                    "error": stage.error,
+                }
+                for stage in self.stages
+            ],
+            "reranker": self.reranker,
+            "reranker_error": self.reranker_error,
+            "embedding_backend": self.embedding_backend,
+            "sources_searched": self.sources_searched,
+            "sources_unavailable": self.sources_unavailable,
+            "fused_candidates": self.fused_candidates,
+            "returned": len(self.matches),
+            "top_k": self.top_k,
+            "min_score": self.min_score,
+            "ok": self.ok,
+            "failures": self.failures,
+        }
 
 
 def _snippet(body: str, query: str, width: int = _SNIPPET_CHARS) -> str:
@@ -44,64 +169,207 @@ def _snippet(body: str, query: str, width: int = _SNIPPET_CHARS) -> str:
     start = max(0, position - width // 3)
     end = min(len(collapsed), start + width)
     prefix = "…" if start > 0 else ""
-    suffix = "…" if end < len(collapsed) else ""
+    suffix = "…" if end < len(collapsed) else "…"
     return f"{prefix}{collapsed[start:end].strip()}{suffix}"
 
 
-def _rank_ids(results: list[list[tuple[str, float]]]) -> list[list[str]]:
-    return [[doc_id for doc_id, _ in ranking] for ranking in results if ranking]
+def _integration_configured(source: str) -> bool:
+    """Whether a live integration could supply documents for ``source``."""
+
+    if source in ("MANUAL", "RCA"):
+        return True  # index-backed: provided by ingestion, not a live API
+    if source == "CONFLUENCE":
+        from retrieval.integrations.confluence.loader import confluence_configured
+
+        return confluence_configured()
+    if source == "JIRA":
+        from retrieval.integrations.jira.client import jira_configured
+
+        return jira_configured()
+    if source in ("GITHUB_ISSUE", "GITHUB_PR"):
+        return bool(get_settings().github_token)
+    return False
 
 
-def search_history(
+def source_availability(
+    conn: psycopg.Connection, sources: Sequence[str] | None
+) -> tuple[list[str], dict[str, str]]:
+    """Split requested sources into ``(searched, unavailable_with_reason)``.
+
+    With no filter we only report what the index actually contains; with an
+    explicit request a source that is empty *and* has no configured integration
+    is marked unavailable instead of silently contributing zero results.
+    """
+
+    if not sources:
+        rows = conn.execute(
+            """
+            SELECT DISTINCT source_type FROM indexed_documents
+            WHERE indexing_status <> 'DELETED'
+            """
+        ).fetchall()
+        return sorted(row[0] for row in rows), {}
+
+    counts = _source_counts(conn, sources)
+
+    searched: list[str] = []
+    unavailable: dict[str, str] = {}
+    for source in sources:
+        if counts.get(source, 0) > 0:
+            searched.append(source)
+            continue
+        label = _SOURCE_LABELS.get(source, source)
+        if _integration_configured(source):
+            unavailable[source] = (
+                f"the {label} integration is configured but no documents are indexed "
+                "yet — run ingestion or a sync"
+            )
+        else:
+            unavailable[source] = (
+                f"no indexed documents for {label} and the integration is not configured"
+            )
+    return searched, unavailable
+
+
+def _source_counts(conn: psycopg.Connection, sources: Sequence[str]) -> dict[str, int]:
+    rows = conn.execute(
+        """
+        SELECT source_type, count(*)
+        FROM indexed_documents
+        WHERE source_type = ANY(%s::text[])
+          AND indexing_status <> 'DELETED'
+        GROUP BY source_type
+        """,
+        (list(sources),),
+    ).fetchall()
+    return {row[0]: int(row[1]) for row in rows}
+
+
+def _run_stages(
+    conn: psycopg.Connection,
+    query: str,
+    limit: int,
+    sources: list[str] | None,
+) -> tuple[list[list[str]], list[StageReport], dict[str, str]]:
+    """Run each retriever, isolating failures so one broken stage never sinks all."""
+
+    stages: list[StageReport] = []
+    rankings: list[list[str]] = []
+    sections: dict[str, str] = {}
+
+    def _record(method: str, results: list[tuple[str, float]]) -> None:
+        rankings.append([doc_id for doc_id, _ in results])
+        stages.append(StageReport(method=method, candidates=len(results)))
+
+    try:
+        scored, section_map = search_semantic_with_sections(conn, query, limit, sources)
+        sections = section_map
+        _record(RetrievalMethod.VECTOR, scored)
+    except Exception as exc:  # noqa: BLE001 - a broken embedder must not kill search
+        logger.exception("semantic retrieval failed")
+        stages.append(
+            StageReport(method=RetrievalMethod.VECTOR, status=StageStatus.FAILED,
+                        error=f"{type(exc).__name__}: {exc}")
+        )
+
+    for method, runner in (
+        (RetrievalMethod.KEYWORD, search_keyword),
+        (RetrievalMethod.FUZZY, search_fuzzy),
+    ):
+        try:
+            _record(method, runner(conn, query, limit, sources))
+        except Exception as exc:  # noqa: BLE001
+            logger.exception("%s retrieval failed", method)
+            stages.append(
+                StageReport(method=method, status=StageStatus.FAILED,
+                            error=f"{type(exc).__name__}: {exc}")
+            )
+
+    return rankings, stages, sections
+
+
+def search_history_detailed(
     query: str,
     top_k: int | None = None,
     conn: psycopg.Connection | None = None,
     *,
     investigation_id: str | None = None,
-) -> list[HistoryMatch]:
-    """Return ranked historical matches for a bug query.
-
-    Args:
-        query: bug title + description (free text).
-        top_k: maximum results; defaults to ``RETRIEVAL_TOP_K``.
-        conn: an existing connection; one is opened and closed if omitted.
-        investigation_id: when given, persist ``source_references`` rows.
-    """
+    sources: Iterable[str] | None = None,
+) -> RetrievalOutcome:
+    """Run the full hybrid pipeline and return every diagnostic it produced."""
 
     settings = get_settings()
-    top_k = top_k or settings.retrieval_top_k
+    resolved_top_k = top_k or settings.retrieval_top_k
+    outcome = RetrievalOutcome(
+        query=query,
+        top_k=resolved_top_k,
+        min_score=settings.retrieval_min_score,
+    )
     if not query or not query.strip():
-        return []
+        return outcome
+
+    normalized_sources = normalize_sources(sources)
+    outcome.sources_requested = normalized_sources
 
     owns_connection = conn is None
     active = conn if conn is not None else connect()
     try:
-        rankings = _rank_ids(
-            [
-                search_semantic(active, query, top_k),
-                search_keyword(active, query, top_k),
-                search_fuzzy(active, query, top_k),
-            ]
+        outcome.sources_searched, outcome.sources_unavailable = source_availability(
+            active, normalized_sources
         )
-        if not rankings:
-            return []
+        if normalized_sources and not outcome.sources_searched:
+            return outcome
 
-        fused = rrf(rankings, k=settings.rrf_k)
-        scored = normalize_scores(fused, num_lists=len(rankings), k=settings.rrf_k)
+        limit = settings.retrieval_candidate_limit or resolved_top_k
+        rankings, stages, sections = _run_stages(active, query, limit, normalized_sources)
+        outcome.stages = stages
+        outcome.embedding_backend = embeddings_backend()
+        if not rankings:
+            return outcome
+
+        weights = [
+            settings.retrieval_weight_vector,
+            settings.retrieval_weight_keyword,
+            settings.retrieval_weight_fuzzy,
+        ]
+        # Only participating (non-empty) lists are fused, so weights are aligned
+        # by taking the weight of the list that produced each ranking.
+        participated = [
+            weights[index]
+            for index, ranking in enumerate(rankings)
+            if ranking
+        ]
+        if not any(weight > 0 for weight in participated):
+            return outcome
+
+        fused = rrf(
+            [ranking for ranking in rankings if ranking],
+            k=settings.rrf_k,
+            weights=participated,
+        )
+        outcome.fused_candidates = len(fused)
+        scored = normalize_scores(
+            fused, num_lists=len(participated), k=settings.rrf_k, weights=participated
+        )
         ranked = sorted(scored.items(), key=lambda item: item[1], reverse=True)
 
-        candidates = [
+        eligible = [
             (doc_id, score)
             for doc_id, score in ranked
             if score >= settings.retrieval_min_score
-        ][:top_k]
-        if not candidates:
-            return []
+        ]
+        if not eligible:
+            return outcome
 
-        documents = fetch_documents_by_ids(active, [doc_id for doc_id, _ in candidates])
+        rerank_enabled = settings.reranker_enabled
+        pool_limit = resolved_top_k
+        if rerank_enabled:
+            pool_limit = max(resolved_top_k, settings.reranker_max_candidates)
+        pool = eligible[:pool_limit]
 
+        documents = fetch_documents_by_ids(active, [doc_id for doc_id, _ in pool])
         matches: list[HistoryMatch] = []
-        for doc_id, score in candidates:
+        for doc_id, score in pool:
             document = documents.get(doc_id)
             if document is None:
                 continue
@@ -116,23 +384,66 @@ def search_history(
                     snippet=snippet,
                     synthetic=document.synthetic,
                     affected_files=document.affected_files,
+                    external_id=document.external_id,
+                    space=document.space_key,
+                    component=document.component,
+                    section=sections.get(doc_id),
+                    root_cause=document.root_cause,
+                    resolution=document.resolution,
+                    source_modified_at=document.source_modified_at,
                 )
             )
-            if investigation_id is not None:
-                insert_source_reference(
-                    active,
-                    investigation_id=investigation_id,
-                    document_id=doc_id,
-                    source_type=document.source_type,
-                    external_id=document.external_id,
-                    source_url=document.source_url,
-                    snippet=snippet,
-                    score=round(score, 4),
-                )
 
-        if investigation_id is not None and owns_connection:
-            active.commit()
-        return matches
+        matches, rerank_mode, rerank_error = rerank_with_status(
+            query, matches, max_candidates=settings.reranker_max_candidates
+        )
+        outcome.reranker = rerank_mode
+        outcome.reranker_error = rerank_error
+        outcome.matches = matches[:resolved_top_k]
+
+        if investigation_id is not None:
+            try:
+                for match in outcome.matches:
+                    insert_source_reference(
+                        active,
+                        investigation_id=investigation_id,
+                        document_id=match.record_id,
+                        source_type=match.source_type,
+                        external_id=match.external_id,
+                        source_url=match.source_url,
+                        snippet=match.snippet,
+                        score=match.score,
+                    )
+                if owns_connection:
+                    active.commit()
+            except Exception:  # noqa: BLE001 - provenance is optional, search is not
+                logger.exception("Could not persist source references")
+                if owns_connection:
+                    active.rollback()
+        return outcome
     finally:
         if owns_connection:
             active.close()
+
+
+def search_history(
+    query: str,
+    top_k: int | None = None,
+    conn: psycopg.Connection | None = None,
+    *,
+    investigation_id: str | None = None,
+    sources: Iterable[str] | None = None,
+) -> list[HistoryMatch]:
+    """Return ranked historical matches for a bug query.
+
+    Args:
+        query: bug title + description (free text).
+        top_k: maximum results; defaults to ``RETRIEVAL_TOP_K``.
+        conn: an existing connection; one is opened and closed if omitted.
+        investigation_id: when given, persist ``source_references`` rows.
+        sources: optional ``source_type`` filter (e.g. ``["RCA", "CONFLUENCE"]``).
+    """
+
+    return search_history_detailed(
+        query, top_k, conn, investigation_id=investigation_id, sources=sources
+    ).matches

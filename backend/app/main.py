@@ -6,6 +6,7 @@ from fastapi.responses import JSONResponse
 
 from backend.app.api.v1.health import router as health_router
 from backend.app.api.v1.investigations import router as investigations_router
+from backend.app.api.v1.search import router as search_router
 from backend.app.api.v1.webhooks import router as webhook_router
 from backend.app.core.config import get_settings
 from backend.app.core.database import is_reachable
@@ -47,7 +48,7 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
-    for router in (health_router, investigations_router, webhook_router):
+    for router in (health_router, investigations_router, search_router, webhook_router):
         app.include_router(router, prefix=settings.api_v1_prefix)
 
     @app.exception_handler(BugLensError)

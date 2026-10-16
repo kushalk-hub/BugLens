@@ -7,8 +7,9 @@ Incremental schema changes for **existing** databases. Fresh installs use
 
 ```
 0001_baseline.sql
-0002_add_candidate_patches.sql
-0003_add_retrieval_run_log.sql
+0002_investigation_plans.sql
+0003_searchable_document_model.sql
+0004_investigation_retrieval.sql
 ```
 
 - Zero-padded, increasing number.
@@ -23,15 +24,28 @@ Incremental schema changes for **existing** databases. Fresh installs use
 
 ## Apply
 
+Preferred — the runner applies every pending migration in order and records each
+one in `schema_migrations` (so a partially applied run resumes instead of
+rewriting history). A fresh database (no `investigations` table) gets
+`../schema.sql` instead, which already contains every committed migration:
+
 ```bash
-psql "$DATABASE_URL" -f database/migrations/0002_add_candidate_patches.sql
+python scripts/migrate.py           # apply what is pending
+python scripts/migrate.py --check   # report only; exit 1 when pending
+```
+
+Single file, by hand:
+
+```bash
+psql "$DATABASE_URL" -f database/migrations/0002_investigation_plans.sql
 ```
 
 ## Apply in Docker
 
+The backend container runs the runner on start. To do it on demand:
+
 ```bash
-docker compose exec -T postgres psql -U buglens -d buglens \
-  -f /dev/stdin < database/migrations/0002_add_candidate_patches.sql
+docker compose run --rm backend python scripts/migrate.py
 ```
 
 ## Rules

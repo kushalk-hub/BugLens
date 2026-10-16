@@ -44,7 +44,8 @@ Run the database, then the backend, then the frontend (three terminals).
 docker compose up -d postgres
 ```
 
-Starts `pgvector/pgvector:pg16`. On a **fresh** volume it also applies `database/schema.sql`.
+Starts `pgvector/pgvector:pg16`. On a **fresh** volume it also applies `database/schema.sql`. On an
+existing volume, apply pending migrations instead (see [§4](#4-schema-migrations-and-seed-data)).
 
 ### 3.2 Install backend dependencies and run the API
 
@@ -75,10 +76,17 @@ Open <http://localhost:5173>.
 
 ---
 
-## 4. Load seed data
+## 4. Schema migrations and seed data
 
-The schema is applied automatically on a fresh Postgres volume, but the historical documents
-(RCAs, issues, pages) are loaded by a script:
+A fresh Postgres volume has `database/schema.sql` applied automatically by the container's initdb.
+An **existing** volume does not, so bring it up to date with the migration runner:
+
+```powershell
+.venv\Scripts\python.exe scripts\migrate.py          # apply what is pending (idempotent)
+.venv\Scripts\python.exe scripts\migrate.py --check  # report only; exits 1 when pending
+```
+
+The historical documents (RCAs, issues, pages) are loaded by a script:
 
 ```powershell
 .venv\Scripts\python.exe scripts\load_seeds.py
@@ -90,6 +98,22 @@ Useful options:
 # a specific JSON/CSV corpus, limited rows, without embeddings
 .venv\Scripts\python.exe scripts\load_seeds.py --seed data/processed/issues.csv --limit 200 --no-embed
 ```
+
+Both scripts print a per-source report (indexed / updated / skipped / failed) and exit non-zero if
+anything failed — an empty index is never reported as success.
+
+### Sync real Confluence pages (optional)
+
+Requires `CONFLUENCE_BASE_URL` / `CONFLUENCE_EMAIL` / `CONFLUENCE_API_TOKEN` in `.env`; without them
+the command fails fast instead of pretending it synced:
+
+```powershell
+.venv\Scripts\python.exe scripts\sync_confluence.py --spaces ENG,RCA
+.venv\Scripts\python.exe scripts\sync_confluence.py --since 2026-01-01 --no-embed
+.venv\Scripts\python.exe scripts\sync_confluence.py --spaces ENG --full --prune
+```
+
+Incremental by default; `--full --prune` removes pages that no longer exist upstream.
 
 ---
 
@@ -128,8 +152,29 @@ docker compose build     # build backend + frontend images
 docker compose up        # postgres + backend + frontend
 ```
 
-The frontend image runs the Vite dev server and the backend image installs only the core + `db`
-dependencies (no `ml` extra), so containerized retrieval uses keyword + fuzzy search.
+The backend container runs `python scripts/migrate.py` before starting, so an existing database
+volume is upgraded on every boot (migrations are idempotent).
+
+By default the backend image installs only the core + `db` dependencies, so containerized retrieval
+uses keyword + fuzzy search and reports the TF-IDF fallback honestly. To enable real vector search
+(torch + sentence-transformers, a much larger image):
+
+```powershell
+docker compose build backend --build-arg INSTALL_ML=true
+```
+
+Or set `INSTALL_ML=true` in `.env` — the compose file forwards it as a build arg.
+
+One-shot operations reuse the backend image:
+
+```powershell
+docker compose run --rm backend python scripts/migrate.py            # migrations only
+docker compose run --rm backend python scripts/load_seeds.py          # index a seed corpus
+docker compose run --rm backend python scripts/sync_confluence.py --spaces ENG
+```
+
+`database/` and `scripts/` are bind-mounted read-only, so corpora and migrations are always the ones
+on disk — no image rebuild needed after editing them.
 
 ---
 
@@ -179,6 +224,9 @@ npm run lint    # eslint
 | Frontend cannot reach the API | Check `VITE_API_BASE_URL` and that `CORS_ALLOW_ORIGINS` includes `http://localhost:5173`. |
 | `npm install` fails behind a proxy | Configure the npm proxy; a `package-lock.json` is committed so `npm ci` works. |
 | Reports show empty history / code locations | Expected when the DB is down, seeds are not loaded, or `code_intelligence/` is not integrated — the report lists these under `limitations`. |
+| Search returns `[]` right after `docker compose up` | The stack ships the **schema only** — no documents. Load a corpus: `docker compose run --rm backend python scripts/load_seeds.py`. |
+| `embedding_backend` reports `tfidf-fallback` | `sentence-transformers` is not installed (the default image). Rebuild with `INSTALL_ML=true` for real vector search — keyword/fuzzy search still works. |
+| A retriever shows `FAILED` in `retrieval_methods` | That stage errored (see `failures`); the other stages still returned results. Check `pgvector`/`pg_trgm` extensions and the DB connection. |
 | LLM planning seems ignored | `LLM_PROVIDER=heuristic` is the default; set `openrouter` + a key to enable the model. |
 
 ---

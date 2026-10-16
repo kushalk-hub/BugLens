@@ -37,6 +37,26 @@ class _StrictModel(BaseModel):
 # ---------------------------------------------------------------------------
 
 
+def _normalize_source_list(value: object) -> object:
+    """Accept a case-insensitive ``sources`` list, or ``None`` for "search all"."""
+
+    if value is None:
+        return None
+    if not isinstance(value, list):
+        raise ValueError("sources must be a list of source names")
+    known = {member.value for member in SourceType}
+    normalized: list[str] = []
+    for item in value:
+        name = str(item).strip().upper()
+        if not name:
+            continue
+        if name not in known:
+            raise ValueError(f"unknown source '{item}'; expected one of {sorted(known)}")
+        if name not in normalized:
+            normalized.append(name)
+    return normalized or None
+
+
 class InvestigationCreateRequest(_StrictModel):
     title: str = Field(min_length=1, max_length=200)
     description: str = Field(min_length=1, max_length=10_000)
@@ -46,6 +66,13 @@ class InvestigationCreateRequest(_StrictModel):
     jira_key: str | None = Field(default=None, max_length=50, pattern=JIRA_KEY_PATTERN)
     repo_url: str | None = None
     commit_sha: str | None = Field(default=None, pattern=COMMIT_SHA_PATTERN)
+    # Restrict evidence retrieval to these sources; ``None`` searches everything.
+    sources: list[SourceType] | None = Field(default=None, max_length=6)
+
+    @field_validator("sources", mode="before")
+    @classmethod
+    def _normalize_sources(cls, value: object) -> object:
+        return _normalize_source_list(value)
 
     @field_validator("repo_url")
     @classmethod
@@ -102,6 +129,14 @@ class InvestigationStatusResponse(BaseModel):
 
 
 class HistoryMatch(BaseModel):
+    """A retrieved piece of historical evidence.
+
+    ``score`` is always the normalised fusion score (comparable across queries
+    and across sources). ``rerank_score`` is only set when a reranking stage
+    actually ran, and is deliberately kept separate so the two scales are never
+    confused.
+    """
+
     record_id: str
     title: str
     source_url: str | None = None
@@ -110,6 +145,16 @@ class HistoryMatch(BaseModel):
     snippet: str = ""
     synthetic: bool = True
     affected_files: list[str] = Field(default_factory=list)
+
+    # Provenance / structure (all additive and optional).
+    external_id: str | None = None
+    space: str | None = None
+    component: str | None = None
+    section: str | None = None
+    root_cause: str | None = None
+    resolution: str | None = None
+    source_modified_at: datetime | None = None
+    rerank_score: float | None = None
 
 
 class CodeLocation(BaseModel):
@@ -160,6 +205,70 @@ class CodeEvidence(BaseModel):
 
 
 # ---------------------------------------------------------------------------
+# Search
+# ---------------------------------------------------------------------------
+
+
+class SearchRequest(_StrictModel):
+    """``POST /api/v1/search`` body.
+
+    ``sources`` accepts the enum values case-insensitively (``"jira"`` and
+    ``"JIRA"`` both mean :attr:`SourceType.JIRA`) so callers can stay lowercase.
+    """
+
+    query: str = Field(min_length=1, max_length=4_000)
+    sources: list[SourceType] | None = Field(default=None, max_length=6)
+    top_k: int = Field(default=10, ge=1, le=50)
+    investigation_id: str | None = Field(default=None, max_length=64)
+
+    @field_validator("sources", mode="before")
+    @classmethod
+    def _normalize_sources(cls, value: object) -> object:
+        return _normalize_source_list(value)
+
+
+class RetrievalDiagnostics(BaseModel):
+    """How evidence was (or was not) retrieved for an investigation.
+
+    Stored with the plan so a report can explain an empty ``history_matches``
+    list instead of leaving the reader to guess.
+    """
+
+    retrieval_methods: list[str] = Field(default_factory=list)
+    reranker: str = "disabled"
+    embedding_backend: str = "tfidf-fallback"
+    sources_requested: list[str] | None = None
+    sources_searched: list[str] = Field(default_factory=list)
+    sources_unavailable: dict[str, str] = Field(default_factory=dict)
+    failures: list[str] = Field(default_factory=list)
+    fused_candidates: int = 0
+    returned: int = 0
+    ok: bool = True
+
+
+class SearchResponse(BaseModel):
+    """Ranked results plus enough diagnostics to audit how they were ranked.
+
+    ``retrieval_methods`` lists the retrievers that actually ran; a retriever
+    that failed appears in ``failures`` and is *not* implied by an empty
+    ``results`` list alone.
+    """
+
+    query: str
+    results: list[HistoryMatch] = Field(default_factory=list)
+    retrieval_methods: list[str] = Field(default_factory=list)
+    reranker: str = "disabled"
+    embedding_backend: str = "tfidf-fallback"
+    sources_requested: list[str] | None = None
+    sources_searched: list[str] = Field(default_factory=list)
+    sources_unavailable: dict[str, str] = Field(default_factory=dict)
+    fused_candidates: int = 0
+    failures: list[str] = Field(default_factory=list)
+    elapsed_ms: int = 0
+    generated_at: datetime
+
+
+# ---------------------------------------------------------------------------
 # Report
 # ---------------------------------------------------------------------------
 
@@ -183,6 +292,7 @@ class ReportResponse(BaseModel):
     code_locations: list[CodeLocation] = Field(default_factory=list)
     test_runs: list[TestRun] = Field(default_factory=list)
     limitations: list[str] = Field(default_factory=list)
+    retrieval: RetrievalDiagnostics | None = None
     policy_version: str = "v1"
     generated_at: datetime
 
