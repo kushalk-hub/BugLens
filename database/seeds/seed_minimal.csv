@@ -1,0 +1,2067 @@
+source_type,external_id,title,body,source_url,affected_files,synthetic
+JIRA,MOZ-3358,My companies ugly homepage http www systembureau com is displayed wrong by,"My companies ugly homepage  http www systembureau com  is displayed wrong by
+the M3 Layout engine  the background is wrong  and the href targets do not
+work  Perhaps even worse  after visiting this page  the apprunner refuses to
+show the vertical scrollbar or scroll at all  using cursor keys  even on
+other sites 
+ I don t really mind that the page is not displayed correctly   in fact  most
+of the engineers cheered when they heard about it   we would be happy to ask
+the management whether mozilla org is allowed to use it as an example of
+an ugly page with far to many frames and javascripts  Seems okay with the latest build Fixed in March 24th Build
+
+[Severity: normal]
+[Fixing time seconds: 1]
+[Fix speed label: 0]",,,false
+JIRA,MOZ-22175,Files read through nsBufferedInputStream are truncated to mBufferSize,"Files read through nsBufferedInputStream are truncated to mBufferSize 
+If I try to read a large  text  html or other  file into the browser  I only get
+the first 64K 
+This happens with the latest  feb 8  source  but not with M13 
+
+The problem seems to be a bug in nsBufferedInputStram Fill  in the file
+mozilla netwerk base src nsBufferedStreams cpp
+If the buffer is empty when Fill  is called  mFillPoint is not moved back to
+zero  And under some circumstances this means that nothing is read into the
+buffer  
+To fix it I changed 
+
+    if  rem   0   
+          slide the remainder down to the start of the buffer
+           rem 
+          b               c         f     s
+        nsCRT memcpy mBuffer  mBuffer   mCursor  rem 
+        mBufferStartOffset   mCursor     
+        mFillPoint   rem 
+        mCursor   0 
+     
+
+to the following 
+
+    if  rem   0   
+          slide the remainder down to the start of the buffer
+           rem 
+          b               c         f     s
+        nsCRT memcpy mBuffer  mBuffer   mCursor  rem 
+        mBufferStartOffset   mCursor 
+     
+    mFillPoint   rem 
+    mCursor   0 
+
+This seems to work well here  at least  I ll take this  
+
+Doug  Can you review this change too 
+
+Jud  Could this be related to the data transfer problem you were seeing in the 
+socket transport  quite possibly  rick has that bug now  let me know when you ve got something 
+and I ll test it  nice find mbp worldonline dk   warren  r dougt  Jud  Give this patch a try and see if it fixes the other problem you were 
+seeing  it may have helped  but we still bogg out  I m noticing some event processing 
+issues  If I give other windows attention while uploading  we seem to fall out 
+of select and write some data   scratch the event processing association comment  I m tired  and I take back the 
+ maybe  comment too  If I try to upload a 150k file  we get up to about 145k 
+then stall  If I try to upload a 50k file  we get up to about 40k then stall  Sounds like it s not flushing the last chunk in the buffer  If this is for 
+input streams  then maybe we should just turn buffering off for now  We 
+primarily determined the need for buffering for output streams  Input streams 
+where a  bonus  I think we need to pull mBufferStartOffset   mCursor  out of the if statement 
+too  right  Otherwise the seek stuff gets thrown off  I think you re right   mBufferStartOffset   mCursor  should also be moved  
+ mbp   muchos gracias for spotting this  and for your suggested fix  verified 
+Linux 2000021510
+
+[Severity: major]
+[Fixing time seconds: 1]
+[Fix speed label: 0]",,,false
+GITHUB_ISSUE,django__django-13315,limit_choices_to on a ForeignKey can render duplicate options in formfield,"limit_choices_to on a ForeignKey can render duplicate options in formfield
+Description
+	
+If you pass a Q object as limit_choices_to on a ForeignKey field involving a join, you may end up with duplicate options in your form.
+See regressiontest in patch for a clear view on the problem.",https://github.com/django/django/commit/36bc47069ce071e80c8129500de3b8664d2058a7,django/forms/models.py,false
+JIRA,MOZ-3648,Here s some sample html right out of the Client Side JavaScript Reference If,"Here s some sample html  right out of the Client Side JavaScript Reference   If
+you press the button it s supposed to populate the select element   It works in
+navigator  but not in the viewer  under Win32  VC  6 0  optimized build 
+
+ html 
+ body 
+ SCRIPT 
+function populate inForm   
+   colorArray   new Array Red   Blue   Yellow   Green 
+
+   var option0   new Option Red   color_red 
+   var option1   new Option Blue   color_blue 
+   var option2   new Option Yellow   color_yellow 
+   var option3   new Option Green   color_green 
+
+   for  var i 0  i   4  i   
+      eval inForm selectTest options i option    i 
+      if  i 0   
+         inForm selectTest options i selected true
+       
+    
+
+   history go 0 
+ 
+ SCRIPT 
+
+ H3 Select Option  constructor H3 
+ FORM 
+ SELECT NAME selectTest SELECT P 
+ INPUT TYPE button  VALUE Populate Select List  onClick populate this form 
+ P 
+ FORM 
+
+ body 
+ html  Add and remove methods need to be flushed out as well  See bug 4050 This works now   The view for the combo box isn t being resized though  so the
+drop down list isn t visible  This works now   The view for the combo box isn t being resized though  so the
+drop down list is cropped   Keeping this bug open to note that  Opps  I posted that twice 
+Opps  I posted that twice     Redistributing bugs  This is a Native Form element issue  reducing priority and marking M17 QA Contact update  The Native widget code is being obsoleted   Marking this WONTFIX  Updating QA contact  Verifying as for developer s coments
+
+[Severity: minor]
+[Fixing time seconds: 313]
+[Fix speed label: 1]",,,false
+JIRA,MOZ-20953,Win 32 2000 01 28 12 M14,"Win 32  2000 01 28 12 M14 
+Steps 
+1  Launch Messenger using  mail option
+2  Compose a message using the Plain text editor
+3  In the Body content  I include a 8 big character  alt 0192 
+4  Send it to myself 
+5  Click Get Msg and view this message
+6  When I click on this message the first time
+Actual result  An Alert dialog displaying  StringID 1    comes up  no content is
+displayed
+Expected  Should have no Alert dialog and should display message content 
+
+7  Click on the same message again
+Actual result  No more Alert dialog  But message content still does not display 
+Expected result  Should display message content
+
+This problem does not occur in POP account   
+If I use the HTML editor to compose the message  no problem  Only 8 bit message
+composed by Plain Text in POP account has this problem 
+
+Mac does not have this problem 
+Unix has no newer build yet 
+
+I notify the Internal QA group  Memoi  about this problem   Mac  2000 01 28 12 M14 
+This problem also occurs on Mac 
+Oh  sorry 
+ Only 8 bit message composed by Plain Text in POP account has this problem    is
+an incorrect statement  
+I meant  Only 8 bit message composed by Plain Text in IMAP account has this
+problem  Linux 2000 01 28 12 M14 
+The problem also occurs on Linux  I have a feeling that this might have actually been a send side problem that I 
+fixed last night  We were sending email messages with 8bit data as 7bit 
+ascii which is obviously wrong  
+
+When the IMAP problems get fixed today  I will retest this problem and see if 
+it works 
+
+  rhp Hi Scott 
+This is the bug for the 8bit display problem we were talking about 
+
+  rhp
+    Bug 25451 has been marked as a duplicate of this bug    I checked in the fix 
+ Linux 2000 02 07 08 M14  commercial
+Win_nt 4 0  2000 02 07 09 M14  mozilla
+Mac  2000 02 07 08 M14  mozilla
+This problem has been fixed
+
+[Severity: normal]
+[Fixing time seconds: 4]
+[Fix speed label: 0]",,,false
+JIRA,MOZ-17871,Seamonkey client build no is 1999111520 on Windows 98,"Seamonkey client build no  is 1999111520 on Windows 98 
+The links inside the preview window do not work 
+
+1  Enable sidebar in your browser
+2  Go to the customize popup by clicking on the link
+3  Highlight any panel and click on preview
+4  Click on the links in the preview
+
+RESULT 
+
+Links don t work on current builds  preview button not working at all Reassigned to slamm   Mark dependecy on 21478  preview button not working  M13  Need to fix 21478 first  of course 
+Marking assigned  WORKSFORME on Linux with 2000 03 02 14 Thanks borto  marking worksforme now  though the links still don t go to the
+right place  different bug
+ verified
+
+[Severity: major]
+[Fixing time seconds: 78]
+[Fix speed label: 0]",,,false
+JIRA,MOZ-19350,NSPR 4 0 is not backward compatible with NSPR 3 x releases The modifications in,"NSPR 4 0 is not backward compatible with NSPR 3 x releases  The modifications in
+NSPR 4 0 that affect backward compatibility are 
+
+1  PR_Bind doesn t set the reuseaddr option   requires source code modification
+in clients
+2  PRIOMethods is modified   recompilation required
+3  Deletion of obsolete APIs   requires source code modification  These APIs are
+not widely used and so  many applications will not be affected 
+4  Library name change from libnspr3 so to libpsr4 so   requires change to
+configuration makefiles for the clients
+5  PR_NewTCPSocket doesn t set the SO_KEEPALIVE socket option   may require
+source code change to the client  A set of obsolete APIs  listed in Bugzilla 23642  will be deleted 
+
+PR_GetSockOpt
+PR_SetSockOpt
+PR_CreateNetAddr
+PR_DestroyNetAddr
+PR_GetHostName
+PR_GetErrorString The WINNT and WIN95 implementations of PR_OpenSemaphore
+and PR_OpenSharedMemory were changed to implement the
+ mode  argument on Windows NT using NT security descriptors
+and discretionary access control lists   See Bugzilla
+bug  24461  The size of PRNetAddr increased from 16 to 28 bytes
+on non Unix platforms 
+
+In particular  the buffer passed to PR_AcceptRead
+may need to be enlarged because of the larger
+PRNetAddr size  I m still looking into this  Because we try to align the _pr_in6_addr structure on
+8 byte boundary  the size of PRNetAddr is 32  rather
+than 28  bytes on Windows  To help users of the PR_AcceptRead  function correctly specify the buffer size 
+for the read  a macro  PR_ACCEPT_READ_BUF_OVERHEAD is defined  An example also 
+suggests use of the macro in calculating buffer size and use with 
+PR_AcceptRead 
+
+ cvsroot mozilla nsprpub pr include prio h v     prio h
+new revision  3 19 4 8  previous revision  3 19 4 7
+ 
+The macro  PR_NetAddrInetPort  is modified to check for the PR_AF_INET6 family 
+on all platforms  Bugzilla 23815  
+Marking fixed
+
+[Severity: normal]
+[Fixing time seconds: 57]
+[Fix speed label: 0]",,,false
+JIRA,MOZ-6515,Build 1999060909M7 on Win32 NT4 Linux Mac 8 5,"Build 1999060909M7 on Win32 NT4  Linux  Mac 8 5
+
+Open the Address Book and notice  Communicator  menu  According to the Address
+Book Spec it should state  Tasks  I think Paul Hangas is in charge of Abook now   updated qa contact name  Not holding m8 for this  Fixed   Added real menus to the Address Book main window   This should match the
+
+current spec  Build 1999071911M9  Win32 NT4  Linux Redhat 5 2  Mac 8 5 1
+Verified Fixed   Communicator  menu now states  Tasks
+
+[Severity: normal]
+[Fixing time seconds: 34]
+[Fix speed label: 0]",,,false
+GITHUB_ISSUE,django__django-16400,migrate management command does not respect database parameter when adding Permissions.,"migrate management command does not respect database parameter when adding Permissions.
+Description
+	 
+		(last modified by Vasanth)
+	 
+When invoking migrate with a database parameter, the migration runs successfully. However, there seems to be a DB read request that runs after the migration. This call does not respect the db param and invokes the db router .
+When naming the db as a parameter, all DB calls in the context of the migrate command are expected to use the database specified.
+I came across this as I am currently using a thread-local variable to get the active DB with a custom DB router for a multi-tenant service .
+Minimal example 
+Setup the custom middleware and custom DB Router as show below. Then run any DB migration. We see that ""read {}"" is being printed before the exception message.
+Ideally none of this code must be called as the DB was specified during management command.
+from threading import local
+from django.conf import settings
+local_state = local()
+class InvalidTenantException(Exception):
+	pass
+class TenantSubdomainMiddleware:
+	def __init__(self, get_response):
+		self.get_response = get_response
+	def __call__(self, request):
+		## Get Subdomain
+		host = request.get_host().split("":"")[0]
+		local_state.subdomain = (
+			# We assume single level of subdomain : app.service.com 
+			# HOST_IP : used to for local dev. 
+			host if host in settings.HOST_IP else host.split(""."")[0]
+		)
+		response = self.get_response(request)
+		return response
+class TenantDatabaseRouter:
+	def _default_db(self):
+		subdomain = getattr(local_state, ""subdomain"", None)
+		if subdomain is not None and subdomain in settings.TENANT_MAP:
+			db_name = settings.TENANT_MAP[local_state.subdomain]
+			return db_name
+		else:
+			raise InvalidTenantException()
+	def db_for_read(self, model, **hints):
+		print(""read"", hints)
+		return self._default_db()
+	def db_for_write(self, model, **hints):
+		print(""write"", hints)
+		return self._default_db()
+	def allow_relation(self, obj1, obj2, **hints):
+		return None
+	def allow_migrate(self, db, app_label, model_name=None, **hints):
+		return None
+## settings.py
+MIDDLEWARE = [
+	""utils.tenant_db_router.TenantSubdomainMiddleware"",
+	""django.middleware.security.SecurityMiddleware"",
+	...
+]
+TENANT_MAP = {""localhost"":""default"", ""tenant_1"":""default""}
+DATABASE_ROUTERS = [""utils.tenant_db_router.TenantDatabaseRouter""]",https://github.com/django/django/commit/0bd2c0c9015b53c41394a1c0989afbfd94dc2830,django/contrib/auth/management/__init__.py,false
+JIRA,MOZ-7223,M7 for win32 on win98 build ID 1999062113,"M7 for win32 on win98  build ID  1999062113
+erratic   when loading a page from the local disk  C  or from the local network
+ 10mbits s  by manually entering the URL  file  sometimes the
+displayed page load time is wrong  
+middle of the status bar   Document  Done  930175482 59 secs 
+systematic 
+  load a local page   status bar display   Document  Done  5 03 secs 
+  click on stop   status bar display   Document  Done  930175482 59 secs  cpratt can you reproduce this  I haven t been able to reproduce this using the M8 1999062408 build under NT 4
+SP 4  I could try on Win 98 this weekend  however    Bug 8918 has been marked as a duplicate of this bug    Bug is on Win98 yes  please try and give results with Win98  I used an early M8 build all last weekend under Windows 98  and I haven t seen
+this problem  I ll keep trying to reproduce it  portel  if you would please
+try again with an M8 build  I d very much appreciate it  Thanks  I tried it on the 1999062808 build with win 95 and I can t reproduce it anymore  portel  are you still able to reproduce this   if so  please add a comment to
+this bug  if i don t hear from you by 30 6 99  I m going to close this bug 
+thanks  on a W95a machine with W32 build ID 1999062808  
+reproduced  erratic wrong display when loading a page from the local network
+not reproduced  click on stop after load of a local page
+will check tonigh  Paris  France  on a W98 machine on a W98 machine with W32 build ID 1999062808  
+not reproduced  click on stop after load of a local page
+no local network to test page loaded from it  sorry  btw this local network
+tested with W95a was an intranet with urls like  http intranet mycompany com 
+not a mounted remote disk  Move to late milestone until one of us here can reproduce the problem   It s
+likely a netlib issue anyway   I m on Win  98  and have noticed this happen on several occasions  Seems to
+happen when hitting stop on internet loads as well  Can t reproduce it on
+demand  though   I can t seem to reproduce this anymore   If it s still a bug  please re open and
+re assign to gagan  Never could reproduce this one  marking verified
+
+[Severity: normal]
+[Fixing time seconds: 132]
+[Fix speed label: 1]",,,false
+GITHUB_ISSUE,pytest-dev__pytest-9359,Error message prints extra code line when using assert in python3.9,"Error message prints extra code line when using assert in python3.9
+<!--
+Thanks for submitting an issue!
+
+Quick check-list while reporting bugs:
+-->
+
+- [x] a detailed description of the bug or problem you are having
+- [x] output of `pip list` from the virtual environment you are using
+- [x] pytest and operating system versions
+- [ ] minimal example if possible
+### Description
+I have a test like this:
+```
+from pytest import fixture
+
+
+def t(foo):
+    return foo
+
+
+@fixture
+def foo():
+    return 1
+
+
+def test_right_statement(foo):
+    assert foo == (3 + 2) * (6 + 9)
+
+    @t
+    def inner():
+        return 2
+
+    assert 2 == inner
+
+
+@t
+def outer():
+    return 2
+```
+The test ""test_right_statement"" fails at the first assertion,but print extra code (the ""t"" decorator) in error details, like this:
+
+```
+ ============================= test session starts =============================
+platform win32 -- Python 3.9.6, pytest-6.2.5, py-1.10.0, pluggy-0.13.1 -- 
+cachedir: .pytest_cache
+rootdir: 
+plugins: allure-pytest-2.9.45
+collecting ... collected 1 item
+
+test_statement.py::test_right_statement FAILED                           [100%]
+
+================================== FAILURES ===================================
+____________________________ test_right_statement _____________________________
+
+foo = 1
+
+    def test_right_statement(foo):
+>       assert foo == (3 + 2) * (6 + 9)
+    
+        @t
+E       assert 1 == 75
+E         +1
+E         -75
+
+test_statement.py:14: AssertionError
+=========================== short test summary info ===========================
+FAILED test_statement.py::test_right_statement - assert 1 == 75
+============================== 1 failed in 0.12s ==============================
+```
+And the same thing **did not** happen when using python3.7.10：
+```
+============================= test session starts =============================
+platform win32 -- Python 3.7.10, pytest-6.2.5, py-1.11.0, pluggy-1.0.0 -- 
+cachedir: .pytest_cache
+rootdir: 
+collecting ... collected 1 item
+
+test_statement.py::test_right_statement FAILED                           [100%]
+
+================================== FAILURES ===================================
+____________________________ test_right_statement _____________________________
+
+foo = 1
+
+    def test_right_statement(foo):
+>       assert foo == (3 + 2) * (6 + 9)
+E       assert 1 == 75
+E         +1
+E         -75
+
+test_statement.py:14: AssertionError
+=========================== short test summary info ===========================
+FAILED test_statement.py::test_right_statement - assert 1 == 75
+============================== 1 failed in 0.03s ==============================
+```
+Is there some problems when calculate the statement lineno?
+
+### pip list 
+```
+$ pip list
+Package            Version
+------------------ -------
+atomicwrites       1.4.0
+attrs              21.2.0
+colorama           0.4.4
+importlib-metadata 4.8.2
+iniconfig          1.1.1
+packaging          21.3
+pip                21.3.1
+pluggy             1.0.0
+py                 1.11.0
+pyparsing          3.0.6
+pytest             6.2.5
+setuptools         59.4.0
+toml               0.10.2
+typing_extensions  4.0.0
+zipp               3.6.0
+
+```
+### pytest and operating system versions
+pytest 6.2.5
+Windows 10 
+Seems to happen in python 3.9,not 3.7",https://github.com/pytest-dev/pytest/commit/e2ee3144ed6e241dea8d96215fcdca18b3892551,src/_pytest/_code/source.py,false
+GITHUB_ISSUE,pydicom__pydicom-1413,"Error : a bytes-like object is required, not 'MultiValue'","Error : a bytes-like object is required, not 'MultiValue'
+Hello,
+
+I am getting following error while updating the tag LongTrianglePointIndexList (0066,0040),
+**TypeError: a bytes-like object is required, not 'MultiValue'**
+
+I noticed that the error  gets produced only when the VR is given as ""OL"" , works fine with ""OB"", ""OF"" etc.
+
+sample code (assume 'lineSeq' is the dicom dataset sequence):
+```python
+import pydicom
+import array
+data=list(range(1,10))
+data=array.array('H', indexData).tostring()  # to convert to unsigned short
+lineSeq.add_new(0x00660040, 'OL', data)   
+ds.save_as(""mydicom"")
+```
+outcome: **TypeError: a bytes-like object is required, not 'MultiValue'**
+
+using version - 2.0.0.0
+
+Any help is appreciated.
+
+Thank you",https://github.com/pydicom/pydicom/commit/f909c76e31f759246cec3708dadd173c5d6e84b1,pydicom/dataelem.py,false
+JIRA,MOZ-21296,We should add a function that returns the,"We should add a function that returns the
+number of CPUs in the system 
+
+Right now  one can obtain this information by
+calling the private function PR_GetThreadAffinityMask 
+and then counting the number of 1 s in the returned
+mask   However  this is a private function and
+moreover this function is not implemented in the
+pthreads version 
+
+We can either add a new function or add a new
+command option to PR_GetSystemInfo  
+Adding an option to PR_GetSystemInfo should be fine 
+
+The precise meaning of  number of cpus  should be made clear  For example  the 
+number of processors available to run user applications may be different from 
+the number of physical processors online  Reassigned to larryh as a NSPR 4 1 feature  Forgot to click on  reassign  Checking in parts 
+
+Checking in pr include prsystem h 
+ cvsroot mozilla nsprpub pr include prsystem h v     prsystem h
+new revision  3 5  previous revision  3 4
+done
+Checking in pr src misc prsystem c 
+ cvsroot mozilla nsprpub pr src misc prsystem c v     prsystem c
+new revision  3 7  previous revision  3 6
+done
+Checking in pr tests system c 
+ cvsroot mozilla nsprpub pr tests system c v     system c
+new revision  3 3  previous revision  3 2
+done
+
+ Fix my OS 2 implementation using fix inspired by Skip Nizinski 
+ snizinski us ibm com  Thanks for the help  Skip
+
+Checking in prsystem c 
+ cvsroot mozilla nsprpub pr src misc prsystem c v     prsystem c
+new revision  3 8  previous revision  3 7
+ I changed _SC_NPROC_CONF to _SC_NPROC_ONLN  we want the number
+of online processors   Made the code compile on HP UX 10 and
+SINIX 
+ cvsroot mozilla nsprpub pr src misc prsystem c  revision 3 9
+
+I found that sysconf _SC_NPROC_ONLN   and _SC_NPROC_CONF too 
+fails with EINVAL on SINIX Z 5 42 and SINIX N 5 43   I don t
+know why   So I backed out the SINIX  aka RELIANTUNIX  stuff 
+ cvsroot mozilla nsprpub pr src misc prsystem c  revision 3 10 Ops  my linux compile died because a missing  endif in  ifndef    version
+3 8 
+
+ if defined OS2 
+ define INCL_DOS
+ include  os2 h 
+  define the required constant if it is not already defined in the headers  
+ ifndef QSV_NUMPROCESSORS
+ define QSV_NUMPROCESSORS 26
+ endif
+ADD AN  endif HERE OR WE RE IN TROUBLE    added missing  endif
+ marking as fixed  Hans Lambermont  hans blender nl  pointed out that
+BSD derived systems  BSD OS  FreeBSD  NetBSD  OpenBSD 
+and MacOS X  use sysctl  to get the number of processors 
+ cvsroot mozilla nsprpub pr src misc prsystem c  revision 3 14 Hard code the returned value to 1 for MacOS
+
+[Severity: normal]
+[Fixing time seconds: 126]
+[Fix speed label: 1]",,,false
+JIRA,MOZ-3070,March 15 optimized Mac build viewer and apprunner,"March 15 optimized Mac build  viewer and apprunner
+Works ok on Windows  Linux has other problems getting in the way 
+
+1   Launch Seamonkey app 
+2   Go to http www cnn com and select  custom news  from the left navigation
+frame 
+3   In custom news screen for login name use browsertester  password   netscape
+and hit the login button 
+
+   Crash into Macsbug  PPC access exception at
+NS_NewNameSpaceManager nsINameSpaceManager 
+
+sdagley thinks it is invoking plugin code from seeing debug code  there is a java
+applet on the custom news page   Makes sense since same crash can be seen going
+to Apple s site  selecting the Star Wars trailer link  then selecting the link to
+the 25MB version of the trailer  I can t duplicate this problem under the debug build  I will get an optimized
+build and see what happens  This is with the tree of 3 18 99  morning pull  With the 3 18 optimized bits  I can t repeat this crash  Reopening Mac march 18 M3  2 bits timestamp 7 12pm crash still occurs 
+apprunner and viewer   Will try march 19 builds once posted shortly   I am
+reopening for now  Still crashes  optimized apprunner March 19 build on Mac   I adjusted the
+ browsertester  password  netscape  account to the java applet ticker is invoked
+at bottom of the personal news home page  so repro should be no problem  my
+oversight as I use my own personal page to test with and forgot to configure test
+account in same fashion when I wrote the bug  Setting to M4  Eli  I m re assigning you these Mac bugs to take ownership  These are
+Greg s old bugs  Moved to M5    M6 Either with or without the MRJ plugin installed  custom news doesn t crash for
+me  I can run the applet just fine  There does seem to be a problem clicking in
+the applet and getting the browser to go to the applet generated URL  Here s one
+of the URLs generated by the applet 
+
+http customnews cnn com cnews pna show_story p_art_id 3726986 p_section_name 
+p_art_type 1375569
+
+I can manually type in this URL and it works  There must be something wrong with
+the nsIPluginManager GetURL  implementation that keeps this from working under
+appRunner  Filed a new bug for this   6515  Verified WORKSFORME in 5 17 99 AM builds  specifically  was not able to reproduce
+this issue on Mac  Win32  NT 4  or Linux  upon following the steps to reproduce 
+or by playing around a bit within custom news
+
+[Severity: critical]
+[Fixing time seconds: 60]
+[Fix speed label: 0]",,,false
+JIRA,MOZ-1041,Click on one of the messages that are displayed below,"Click on one of the messages that are displayed below 
+It doesn t work  The cursor changes to indicate it s over a link  but nothing
+happens when you click on it 
+The messages are inside a table with entries like
+
+ td valign top a
+href bbs action m board yahoo 3b 0c 4688185 topicid 0m2 msgid 732ifl 85s 1 m2 y
+ahoo com Funny u should mention DNCC br a font size 1 Nov 19 1998   9 00PM
+EST  Wait4Profit font td tr  This doens t seem to be an event issue  The events are getting fired just fine 
+But the GetAttribute on the link is coming back with a null href   Passing on   A NAME xxx  containing the lower table was causing all the events to be eaten 
+I ve revised the nsHTMLAnchorElement code to notice that there is no HREF
+attribute and when this occurs to make it be transparent to the event handling 
+This allows the interior children to get the event  Clicking on messages at Yahoo  Finance works fine  Verified fixed
+
+[Severity: normal]
+[Fixing time seconds: 3]
+[Fix speed label: 0]",,,false
+JIRA,MOZ-7623,Mozilla will not open http www yle fi at all My build is M7 with build ID 1999062113 That site works completely fine for me I m using the July 5 build on Win32,"Mozilla will not open http www yle fi at all  My build is M7 with build ID 1999062113 That site works completely fine for me  I m using the July 5 build on Win32
+ Win95  Resolved as WORKSFORME   Looks fine with today s build  verified worksforme
+
+[Severity: normal]
+[Fixing time seconds: 14]
+[Fix speed label: 0]",,,false
+GITHUB_ISSUE,scikit-learn__scikit-learn-13497,Comparing string to array in _estimate_mi,"Comparing string to array in _estimate_mi
+In ``_estimate_mi`` there is ``discrete_features == 'auto'`` but discrete features can be an array of indices or a boolean mask.
+This will error in future versions of numpy.
+Also this means we never test this function with discrete features != 'auto', it seems?",https://github.com/scikit-learn/scikit-learn/commit/26f690961a52946dd2f53bf0fdd4264b2ae5be90,sklearn/feature_selection/mutual_info_.py,false
+JIRA,MOZ-18391,Many of the keyboard keystrokes don t work e g ALT O return in some,"Many of the keyboard keystrokes don t work  e g  ALT O   return  in some
+dialogs  etc   ALT L works infrequently  Updating QA contact  I ll take this bug  and assume that the submitter means M12 and not M15   I think this is expected behaviour  From the M12 release notes at
+http www mozilla org projects seamonkey release notes m12 detail html general_
+browser
+
+Keyboard shortcuts command keys are not available for most menu items with the
+exception of the following for the mail compose and editor window  Ctrl C
+ copy  Ctrl V  paste  Ctrl Z  undo  and Ctrl Y redo  and their Mac OS
+equivalents    This bug has been marked as a duplicate of 22529   All keyboard shortcut bugs being tracked at 22529   Marking verified duplicate 
+of 22529
+
+[Severity: normal]
+[Fixing time seconds: 11]
+[Fix speed label: 0]",,,false
+JIRA,MOZ-7314,I am using build 1999062508 M8,"I am using build 1999062508 M8
+
+How to produce the bug 
+1  open the browser
+2  press  Down Arrow  key
+3  you will find that the key can only scroll down for about 1 2 second  you will need to use your mouse to scroll down Seems to work OK for me   Do you have a particular page that s a problem  Working fine with jul20 build  marking Verified
+
+[Severity: normal]
+[Fixing time seconds: 4]
+[Fix speed label: 0]",,,false
+GITHUB_ISSUE,sphinx-doc__sphinx-8474,"v3.3 upgrade started generating ""WARNING: no number is assigned for table"" warnings","v3.3 upgrade started generating ""WARNING: no number is assigned for table"" warnings
+We've updated to Sphinx 3.3 in our documentation, and suddenly the following warning started popping up in our builds when we build either `singlehtml` or `latex`.:
+
+`WARNING: no number is assigned for table:`
+
+I looked through the changelog but it didn't seem like there was anything related to `numref` that was changed, but perhaps I missed something? Could anyone point me to a change in the numref logic so I can figure out where these warnings are coming from?",https://github.com/sphinx-doc/sphinx/commit/3ea1ec84cc610f7a9f4f6b354e264565254923ff,sphinx/domains/std.py,false
+JIRA,MOZ-16560,Win_nt 4 0 1999 11 29 09 M12,"Win_nt 4 0  1999 11 29 09 M12 
+STeps 
+1  Launch Messenger using the   mail option  or the Task Mail option 
+2  From the Messenger  select Edit Message Filters
+3  The Message Filter dialog comes up
+
+Actual result  The dialog width is about 2 3 8 inches wide 
+The topic  Filter will be applied in the following order  is missing
+The width of the combo box is cut in half  which causes the scroll bar to be
+displayed right in the center of the item list 
+Button labels are missing in all of the buttons 
+
+Expected result  Like Linux and Mac  the following should be there in the
+dialog 
+ Filter will be applied in the following order  should be display on top of the
+combo box
+Combo box should be big enough to show the item list
+Buttons should contain button labels 
+
+This only occurs on Win_nt 4 0  It does not happen on Mac and Linux Reassign to alecf  Low priority for now    This bug has been marked as a duplicate of 9884   I marked this a duplicate of one of the first filter dialog bug reports   There
+has since been no work done for filter UI and won t be until M later
+
+[Severity: normal]
+[Fixing time seconds: 8]
+[Fix speed label: 0]",,,false
+JIRA,MOZ-13747,Launch the browser click and drag the mouse to the bottom of the screen The,"Launch the browser  click and drag the mouse to the bottom of the screen   The
+browser will crash   Build 1999101608 Could not reproduce on Windows NT with 1999 10 17 09 M11 
+
+Procedure followed 
+1  Left Click within browser window and keep left mouse button down 
+2  Drag to bottom of window and beyond  to the bottom edge of the host OS
+   desktop 
+3  Try repeatedly  slowly and quickly  trying to click drag off each of the
+   four edges of the desktop 
+4  Check console for messages 
+
+Observed  No Crash  no unexpected console messages 
+
+marshall pssnet com  you marked the OS as  other  on the PC platform 
+What was it  Whoops   Sorry I m operating Win98 I don t see this problem on Macintosh 
+
+Eli can you confirm this is a win98 only problem 
+
+Reassign to kin netscape com since he s been working in this area  Accepting bug  marshall  do you have a stack trace for the crash that I can look
+at  No I don t  just using the binaries   One thing I did figure out  is that it
+only happens when I turn on the xul scrollbars   When I use the default windows
+scrollbars  it just scrolls the page  This is a known bug  and one of the reasons why XUL scrollbars aren t on by
+default  It s crashing in selection code because it uses anonymous content  Confirmed with 1999 10 18 08 M11 on WinNT 4 0sp3 
+If scrollbars are native  no crash 
+If scrollbars are xul 
+
+Actual Results 
+1  Over three restarts of mozilla exe  each time the contents of the window
+   jumped to the top  much like what happens when dragging a scrollbar down
+
+   if the pointer wanders left or right out of the scrollbar  except here
+   the jump was not back to the origin  but to the top  when the origin of
+   the drag was not the top 
+2  Result 1 occurred once or twice  on the scecond or third try  CRASH Scrollbars are a must for dogfood and for beta   proposing this be given
+dogfood status  Putting on the PDT  radar  mjudge netscape com checked in some code to check for null in
+
+    mozilla layout base src nsContentIterator cpp     revision 1 33
+
+that actually prevents us from crashing  But there are still some serious
+selection problems like Selection AutoScrolling being broken when Gfx scrollbars
+are turned on  I ll file these as a separate bugs  Can t reproduce using 1999110911 build on NT 4 0 SP5 
+
+sidr albedo net or marshall pssnet com  would you like to also give this a quick
+look and confirm that it s fixed   I ve never seen this bug firsthand  Thanks  Sorry  still seeing both the crash and the snap back scrolling with the
+1999 11 10 09 M12  1999 11 09 11 M11  and 1999 11 08 09 M11 nightly binaries
+on Win NT when GFX scrollbars are enabled   oddly  though  on different pages 
+
+The crash happens reliably within 4 iterations of click dragging beyond the
+bottom of the canvas edge  Seen viewing http www infoworld com 
+Expected result  some sort of auto scrolling  or nothing at all 
+Actual result  no scrolling  immediate crash   Same for all 3 builds 
+
+The scrolling snap back happens with 100  reliability when viewing
+http www angustel ca update up html iff the window is scrolled down
+below the headlines before trying to click drag beyond the canvas  bottom edge 
+
+Tested with 
+Windows NT 4 0sp3  PCI Matrox Millenium video adapter  latest release driver 
+Dr Watson disabled  usually there s not enough room on the boot drive for
+a memory image file  and I prefer NT to stay up when an app crashes 
+Tested with GFX scrollbars as that s how I saw the crash before 
+
+Query 
+Will gfx scrollbars be enabled by default by the time of the M12 release 
+
+Will test with native scrollbars as well to see if that query matters  Testing with native scrollbars  click drag scrolling with 1999 11 09 11 M11 on
+WinNT works properly for http www angustel ca update up html and many other
+pages with no snap back or crashing  On a page with a complex but clean table
+layout  http news bbc co uk  the click drag selection and scrolling works
+correctly horizontaly from column to column as well as vertically 
+Same with the parts of Windows Update Mozilla can get into 
+
+http www infoworld com  just plain crashes this build on use  Any click
+will do it  click drag makes no difference  scrollbar type makes no diff 
+So this wasn t a good page to test with 
+
+Summary 
+1  With native scrollbars  click drag selection and scrolling seems to be
+   working properly  No crashes  Tested repeatedly and with many pages 
+2  With GFX scrollbars  click drag selection and scrolling is snapping back
+   to the top of the page when the bottom of the canvas is reached   This
+   is a distinct bug  bug 17989  No crashes  Tested repeatedly and with many
+   pages 
+
+Observations 
+1  This crash only ever seemed to happen when gfx scrollbars were turned on 
+2  This crash was first seen shortly after gfx scrollbars first landed 
+3  The crash seems to have been replaced by merely incorrect results 
+   most of the time by 1999 10 19  and 100  of the time today 
+
+This does look fixed   e mailed Kin to find out what he d like to do with this bug  sidr albedo  thanks
+for your extremely thorough investigation  Per sidr s detailed research   Kin s confirmation  rubber stamping as Verified 
+Fixed  Thanks
+
+[Severity: normal]
+[Fixing time seconds: 18]
+[Fix speed label: 0]",,,false
+JIRA,MOZ-24271,mozilla xpfe appshell public nsIUserInfo idl,"see 
+
+mozilla xpfe appshell public nsIUserInfo idl
+mozilla xpfe appshell src nsUserInfo h
+
+the unix implementation is here 
+
+mozilla xpfe appshell src nsUserInfoUnix cpp
+
+I ll be adding to the idl file over time  but right now  only GetFullname is
+part of the interface to fix bug  26290  which is unix only 
+
+for now  the other consumer of nsIUserInfo will be the new mail account wizard 
+see http bugzilla mozilla org show_bug cgi id 29593 I added a couple more attributes to nsIUserInfo  domain  username  emailAddress targeting m16   If you reported this bug  and you would like to have it fixed 
+sooner  please send me email   I will see what I can do     since this is not beta1 and I am quickly becoming most doomed for beta2  I need 
+to punt on this   trudelle  do you have anyone that can take this  trudelle   dougt   worse comes to worse  I can take this 
+
+I m sure I can find the library calls on the micrsoft developer website 
+
+feel free to give this bug to me  No  we are cutting things  reassigning to sspitzer
+ moving to m17   not a beta1 feature   accepting  Seth  if no one steps up to the plate  assign it my way  re assigning to dougt 
+
+thanks for helping out dougt 
+
+I took a look a while back at the api s  and while win 2000 has great api s for
+this  win 95   nt 4 0 didn t 
+
+hopefully you can find a way to solve this for all win32 platforms that we support 
+ yeah  you basically can get the windows login name   I am not sure what you want 
+to do   I don t think that there is a  internet config  type application that we 
+can tap into   back to you  did netscape navigator 4 x  do anything like this  no  4 x didn t 
+
+not going to happen for 6 0
+
+maybe for 6 1  we ll use the win2k apis to do this 
+
+moving to future  I see a lot of talka bout Netscape 6 0   6 1
+Is this a Netscape specific bug maybe  FIXED  2000 03 12 03 49 by sspitzer
+ http bonsai mozilla org cvslog cgi file mozilla xpfe components startup src nsUserInfoWin cpp rev HEAD mark 1 9
+
+[Severity: normal]
+[Fixing time seconds: 3198]
+[Fix speed label: 1]",,,false
+JIRA,MOZ-7164,General white spaces between images and they don t seem to be aligning Reproducable and happens in both M7 and latest build 22nd June www nvidia com is already in as bug 5258 it s one part line box bu,"General white spaces between images and they don t seem to be aligning   Reproducable  and happens in both M7 and latest build  22nd June  www nvidia com is already in as bug  5258   it s one part  line box bug
+ 5821  and another part bug  3977  img in colspan distorts column width 
+
+Marking DUPLICATE 
+
+  This bug has been marked as a duplicate of 5258   Agreed  This is a duplicate of 5258
+
+[Severity: normal]
+[Fixing time seconds: 0]
+[Fix speed label: 0]",,,false
+JIRA,MOZ-14720,Build 1999110108M11 Win32 NT4 Linux Redhat 6 0 Mac 8 5 1,"Build 1999110108M11  Win32 NT4  Linux Redhat 6 0  Mac 8 5 1
+
+Overview  By default the Copies   Folders panel is displaying
+ rdf http home netscape com NC rdf Name  for a folder name  It should display
+the name of an actual folder such as  Sent 
+
+Steps to reproduce 
+1  Migrate a Mail account
+2  Select Edit Account Setup
+3  Select an account in the Account Settings dialog
+4  Double click onto the account so that you can view the  Server  and  Copies  
+Folders  options 
+5  Select  Copies   Folders  and view the right pane
+
+Actual Results  Notice that the folders  by default  reference
+ rdf http home netscape com NC rdf Name 
+
+Expected Results  I would expect the names of the folders to be more obvious
+such as  Sent  or  Draft 
+
+Additional Information 
+  According to Alec  this bug depends on bug  14312 to be fixed    Setting QA Contact to nbaca  This can also be solved by auto choosing a Sent Templates etc folder when an
+identity is created or attached to an account which we should probably do
+anyway  actually  this is a dupe 
+
+
+  This bug has been marked as a duplicate of 17501   Verified Duplicate
+
+[Severity: normal]
+[Fixing time seconds: 3]
+[Fix speed label: 0]",,,false
+JIRA,MOZ-24133,When I select Help About via the Main menu then Mozilla basically loads the,"When I select Help About via the Main menu  then Mozilla basically loads the
+page
+file usr src html mozilla dist bin chrome global content default about html 
+However  despite this fact  the back button does not work  reporter   this might be because the about  page is loaded in a new window 
+Therefore  no back history for that window 
+
+Is this the problem 
+
+
+ Marking as invalid  as this is not a bug 
+ verified invalid
+
+[Severity: normal]
+[Fixing time seconds: 1]
+[Fix speed label: 0]",,,false
+GITHUB_ISSUE,django__django-14855,Wrong URL generated by get_admin_url for readonly field in custom Admin Site,"Wrong URL generated by get_admin_url for readonly field in custom Admin Site
+Description
+	
+When a model containing a ForeignKey field is viewed (or edited) in a custom Admin Site, and that ForeignKey field is listed in readonly_fields, the url generated for the link is /admin/... instead of /custom-admin/....
+This appears to be caused by the following line in django.contrib.admin.helpers get_admin_url:
+url = reverse(url_name, args=[quote(remote_obj.pk)])
+Other parts of the admin use the current_app keyword parameter to identify the correct current name of the Admin Site. (See django.contrib.admin.options.ModelAdmin response_add as just one example)
+I have been able to correct this specific issue by replacing the above line with:
+url = reverse(
+	url_name,
+	args=[quote(remote_obj.pk)],
+	current_app=self.model_admin.admin_site.name
+)
+However, I don't know if there are any side effects and I have not yet run the full suite of tests on this. Mostly looking for feedback whether I'm on the right track.",https://github.com/django/django/commit/475cffd1d64c690cdad16ede4d5e81985738ceb4,django/contrib/admin/helpers.py,false
+JIRA,MOZ-24300,This report tracks the bug fixes in NSPR 4 0,"This report tracks the bug fixes in NSPR 4 0  
+List of fixes in NSPR 4 0 
+
+15680   The broadcast option for UDP sockets is missing in NSPR
+28236   NSPR is not auto initialized for dynamic library functions
+23948   Notification by PollableEvent is slow on WIN32 platforms
+21621   PR_SetThreadAffinityMask doesn t provide return under Irix
+21201   Uninitialized variable used in _PR_CreateThread
+16566   Enable compilation of prlog c functions in optimized build
+16554   PR_FindSymbol null   symbolname  does search loaded symbols
+15738   PR_GetSystemInfo does not return the name of runtime OS
+
+
+
+                                               Bugzilla  12913  NSPR does not support __declspec dllimport 
+Bugzilla  17601  Memory leak of thread private data in classic NSPR 
+Bugzilla  18520  prmapopt c _PR_MapOptionName is incorrect 
+Bugzilla  18700  Need to map ERROR_OPERATION_ABORTED 
+Bugzilla  20393  PR_NewPollableEvent may dereference invalid NULL pointers  
+Bugzilla  21428  LL_CMP foo    bar  is broken when  HAVE_LONG_LONG
+Bugzilla  21750  The fcntl  calls on an accepted socket can be omitted on some 
+Unix flavors  
+Bugzilla  23304  protypes h  through prtypes h  requires defining AIX4_3 on AIX 
+4 3 
+Bugzilla  23694  Enable the NT native threads only mode by a global variable 
+Bugzilla  25042  Move the declaration of PR_Init_Log from prlog h to pprio h  
+Bugzilla  25140  Windows does not handle multi byte char sets for file I O 
+Bugzilla  26479  PR_Open ignores PR_SYNC in the pthreads version  
+Bugzilla  27834  PR_ntohll and PR_htonll dumbly swap bytes   Bugsplat  345414  PR_SetFDCacheSize is buggy 
+Bugsplat  358401  Use separate  rc files for NSPR DLLs
+Bugsplat  364726  pl_TopClose should call PR_PopIOLayer
+Bugsplat  365031  pratom h should not export struct PRStackStr
+Bugsplat  365543  Define PR_TRUE PR_FALSE without the PRIntn typecast 
+Marking resolved
+
+[Severity: normal]
+[Fixing time seconds: 24]
+[Fix speed label: 0]",,,false
+JIRA,MOZ-17857,Saw on Win and Linux builds today,"Saw on Win and Linux builds today
+1999 12 15 09 M12
+
+Steps to repro 
+1 Exit
+Seamonkey mail if you are in by either clicking on the X in the upper
+right
+corner of Mail  or select File Close in the Mail menu 
+2 Invoke Mail again by
+selecting Tasks Mail from Mozilla 
+3 When the Mail window comes up  open your
+inbox so all your mail shows there 
+4 Click once on the  Date  column header to
+sort by date 
+
+Expected results  Mail immediately sort by date  with the most
+current email
+floating to the top of the list  Clicking a second time will sort
+with the
+oldest email floating to the top to the list 
+
+Actual result  Nothing
+happens  If you click again on the Date column  it will
+sort properly on the
+second click  On subsequent single clicks it will sort
+properly 
+If clicking on
+any  other  column once  first   which will sort them properly 
+the Date column
+will sort properly on the first click if it is the next column
+clicked on  For me  it does indeed work on the first click if you let your Inbox finish
+loading  completely  before you click on the Date column header   If you click
+on it first while the thread pane is loading  the first click is lost doesn t do
+anything  If this is really a timing issue then marking M18   Will probably eventually
+sort by date by default anyway  The Date column was the only column this occurred on  and it also happened in
+other folders like  Sent  It did not matter how long I let it settle  the
+status bar would show Document Done and it still behaved this way  It would not
+sort descending till the 2nd click after first entering mail  My instances were such that the inbox opened with some threading and when I
+clicked on Date  the earliest dated messages previously hidden within a thread
+were popped to the top in a date sort  OK I think we have a misunderstanding   The first cliick should put the current
+email on the bottom   The second should put it on the top  Oki  so because the default is current email at bottom  first click basically
+leaves it that way  and second click floats current email to the top  In my folders I am not always seeing a date sort on launch as default  So when I
+click once on Date I do get a date sort with oldest message at top of thread
+pane  there is no default at the moment   It comes up unsorted  It just so happens
+that a lot of the time it works out to be sorted by date   Currently you need
+the first click to sort ascending and the second click to sort descending 
+
+I m going to change this bug to be a reminder that we need a default sort  Sorry  I was going to mark it invalid but instead decided to change the subject
+since someone would just file another bug anyway   Forgot to get rid of invalid
+before committing  I fixed this a while ago   Currently all folders come up sorted by date   
+However  I have another bug that says folders should remember their sort and 
+come up that way the next time they are opened   Linux  2000 03 03 12 M15 
+Win32  2000 03 03 14 M15 
+Mac  2000 03 03 13 M15 
+All folders come up sorted by date in the ascending order  After the first
+click  the dates sorts decendingly  the most current one is on top
+
+[Severity: normal]
+[Fixing time seconds: 78]
+[Fix speed label: 0]",,,false
+GITHUB_ISSUE,django__django-13033,"Self referencing foreign key doesn't correctly order by a relation ""_id"" field.","Self referencing foreign key doesn't correctly order by a relation ""_id"" field.
+Description
+	
+Initially discovered on 2.2.10 but verified still happens on 3.0.6. Given the following models:
+class OneModel(models.Model):
+	class Meta:
+		ordering = (""-id"",)
+	id = models.BigAutoField(primary_key=True)
+	root = models.ForeignKey(""OneModel"", on_delete=models.CASCADE, null=True)
+	oneval = models.BigIntegerField(null=True)
+class TwoModel(models.Model):
+	id = models.BigAutoField(primary_key=True)
+	record = models.ForeignKey(OneModel, on_delete=models.CASCADE)
+	twoval = models.BigIntegerField(null=True)
+The following queryset gives unexpected results and appears to be an incorrect SQL query:
+qs = TwoModel.objects.filter(record__oneval__in=[1,2,3])
+qs = qs.order_by(""record__root_id"")
+print(qs.query)
+SELECT ""orion_twomodel"".""id"", ""orion_twomodel"".""record_id"", ""orion_twomodel"".""twoval"" FROM ""orion_twomodel"" INNER JOIN ""orion_onemodel"" ON (""orion_twomodel"".""record_id"" = ""orion_onemodel"".""id"") LEFT OUTER JOIN ""orion_onemodel"" T3 ON (""orion_onemodel"".""root_id"" = T3.""id"") WHERE ""orion_onemodel"".""oneval"" IN (1, 2, 3) ORDER BY T3.""id"" DESC
+The query has an unexpected DESCENDING sort. That appears to come from the default sort order on the OneModel class, but I would expect the order_by() to take prececence. The the query has two JOINS, which is unnecessary. It appears that, since OneModel.root is a foreign key to itself, that is causing it to do the unnecessary extra join. In fact, testing a model where root is a foreign key to a third model doesn't show the problem behavior.
+Note also that the queryset with order_by(""record__root"") gives the exact same SQL.
+This queryset gives correct results and what looks like a pretty optimal SQL:
+qs = TwoModel.objects.filter(record__oneval__in=[1,2,3])
+qs = qs.order_by(""record__root__id"")
+print(qs.query)
+SELECT ""orion_twomodel"".""id"", ""orion_twomodel"".""record_id"", ""orion_twomodel"".""twoval"" FROM ""orion_twomodel"" INNER JOIN ""orion_onemodel"" ON (""orion_twomodel"".""record_id"" = ""orion_onemodel"".""id"") WHERE ""orion_onemodel"".""oneval"" IN (1, 2, 3) ORDER BY ""orion_onemodel"".""root_id"" ASC
+So is this a potential bug or a misunderstanding on my part?
+Another queryset that works around the issue and gives a reasonable SQL query and expected results:
+qs = TwoModel.objects.filter(record__oneval__in=[1,2,3])
+qs = qs.annotate(root_id=F(""record__root_id""))
+qs = qs.order_by(""root_id"")
+print(qs.query)
+SELECT ""orion_twomodel"".""id"", ""orion_twomodel"".""record_id"", ""orion_twomodel"".""twoval"" FROM ""orion_twomodel"" INNER JOIN ""orion_onemodel"" ON (""orion_twomodel"".""record_id"" = ""orion_onemodel"".""id"") WHERE ""orion_onemodel"".""oneval"" IN (1, 2, 3) ORDER BY ""orion_onemodel"".""zero_id"" ASC
+ASCENDING sort, and a single INNER JOIN, as I'd expect. That actually works for my use because I need that output column anyway.
+One final oddity; with the original queryset but the inverted sort order_by():
+qs = TwoModel.objects.filter(record__oneval__in=[1,2,3])
+qs = qs.order_by(""-record__root_id"")
+print(qs.query)
+SELECT ""orion_twomodel"".""id"", ""orion_twomodel"".""record_id"", ""orion_twomodel"".""twoval"" FROM ""orion_twomodel"" INNER JOIN ""orion_onemodel"" ON (""orion_twomodel"".""record_id"" = ""orion_onemodel"".""id"") LEFT OUTER JOIN ""orion_onemodel"" T3 ON (""orion_onemodel"".""root_id"" = T3.""id"") WHERE ""orion_onemodel"".""oneval"" IN (1, 2, 3) ORDER BY T3.""id"" ASC
+One gets the query with the two JOINs but an ASCENDING sort order. I was not under the impression that sort orders are somehow relative to the class level sort order, eg: does specifing order_by(""-record__root_id"") invert the class sort order? Testing that on a simple case doesn't show that behavior at all.
+Thanks for any assistance and clarification.",https://github.com/django/django/commit/a59de6e89e8dc1f3e71c9a5a5bbceb373ea5247e,django/db/models/sql/compiler.py,false
+JIRA,MOZ-23463,Hitting Enter in the Find on this Page dialog should be like clicking OK find,"Hitting Enter in the Find on this Page dialog should be like clicking OK  find
+or find again  without dismissing window   Right now  it does nothing 
+
+Linux build 2000 02 19 09 Sounds like the dialog doesn t pick up the key bindings from commonDialog xul
+
+Don  I m giving this to you  because I luv u  
+ wouldn t this be considered a dup of bug 29216  On 4x in Linux  Enter doesn t dismiss the dialog  but does a  Find Again    The
+button in the dialog is labelled  Find  not  OK   So if you make this a dup 
+please note in the other bug   Or maybe you don t need to  since the shortcut
+would do whatever the button does  which also doesn t dismiss the dialog 
+
+I filed a bug like bug 29216 once before  but was told we need separate bugs for
+each dialog 
+ Add dependency on 29216
+   Bug 30083 has been marked as a duplicate of this bug      Bug 30155 has been marked as a duplicate of this bug      Bug 31616 has been marked as a duplicate of this bug    From bug 31616  Esc should dismiss the Find dialog  Simple fix  there was a missing  keyset id keyset  element in finddialog xul 
+ Will check this in and resolve bug later today 
+   Bug 32524 has been marked as a duplicate of this bug    Finally got to this  crises arose in the interim  as usual   Fix checked in   and Esc dismisses the dialog  too    verified as fixed with the following opt
+comm bits 
+
+linux 2000 03 28 09
+macOS 2000 03 28 10
+winNT 2000 03 28 09
+
+[Severity: normal]
+[Fixing time seconds: 30]
+[Fix speed label: 0]",,,false
+GITHUB_ISSUE,pytest-dev__pytest-5413,str() on the pytest.raises context variable doesn't behave same as normal exception catch,"str() on the pytest.raises context variable doesn't behave same as normal exception catch
+Pytest 4.6.2, macOS 10.14.5
+
+```Python
+try:
+    raise LookupError(
+        f""A\n""
+        f""B\n""
+        f""C""
+    )
+except LookupError as e:
+    print(str(e))
+```
+prints
+
+> A
+> B
+> C
+
+But
+
+```Python
+with pytest.raises(LookupError) as e:
+    raise LookupError(
+        f""A\n""
+        f""B\n""
+        f""C""
+    )
+
+print(str(e))
+```
+
+prints
+
+> <console>:3: LookupError: A
+
+In order to get the full error message, one must do `str(e.value)`, which is documented, but this is a different interaction. Any chance the behavior could be changed to eliminate this gotcha?
+
+-----
+
+Pip list gives
+
+```
+Package            Version  Location
+------------------ -------- ------------------------------------------------------
+apipkg             1.5
+asn1crypto         0.24.0
+atomicwrites       1.3.0
+attrs              19.1.0
+aws-xray-sdk       0.95
+boto               2.49.0
+boto3              1.9.51
+botocore           1.12.144
+certifi            2019.3.9
+cffi               1.12.3
+chardet            3.0.4
+Click              7.0
+codacy-coverage    1.3.11
+colorama           0.4.1
+coverage           4.5.3
+cryptography       2.6.1
+decorator          4.4.0
+docker             3.7.2
+docker-pycreds     0.4.0
+docutils           0.14
+ecdsa              0.13.2
+execnet            1.6.0
+future             0.17.1
+idna               2.8
+importlib-metadata 0.17
+ipaddress          1.0.22
+Jinja2             2.10.1
+jmespath           0.9.4
+jsondiff           1.1.1
+jsonpickle         1.1
+jsonschema         2.6.0
+MarkupSafe         1.1.1
+mock               3.0.4
+more-itertools     7.0.0
+moto               1.3.7
+neobolt            1.7.10
+neotime            1.7.4
+networkx           2.1
+numpy              1.15.0
+packaging          19.0
+pandas             0.24.2
+pip                19.1.1
+pluggy             0.12.0
+prompt-toolkit     2.0.9
+py                 1.8.0
+py2neo             4.2.0
+pyaml              19.4.1
+pycodestyle        2.5.0
+pycparser          2.19
+pycryptodome       3.8.1
+Pygments           2.3.1
+pyOpenSSL          19.0.0
+pyparsing          2.4.0
+pytest             4.6.2
+pytest-cache       1.0
+pytest-codestyle   1.4.0
+pytest-cov         2.6.1
+pytest-forked      1.0.2
+python-dateutil    2.7.3
+python-jose        2.0.2
+pytz               2018.5
+PyYAML             5.1
+requests           2.21.0
+requests-mock      1.5.2
+responses          0.10.6
+s3transfer         0.1.13
+setuptools         41.0.1
+six                1.11.0
+sqlite3worker      1.1.7
+tabulate           0.8.3
+urllib3            1.24.3
+wcwidth            0.1.7
+websocket-client   0.56.0
+Werkzeug           0.15.2
+wheel              0.33.1
+wrapt              1.11.1
+xlrd               1.1.0
+xmltodict          0.12.0
+zipp               0.5.1
+```",https://github.com/pytest-dev/pytest/commit/450d2646233c670654744d3d24330b69895bb9d2,src/_pytest/_code/code.py,false
+GITHUB_ISSUE,django__django-14752,Refactor AutocompleteJsonView to support extra fields in autocomplete response,"Refactor AutocompleteJsonView to support extra fields in autocomplete response
+Description
+	 
+		(last modified by mrts)
+	 
+Adding data attributes to items in ordinary non-autocomplete foreign key fields that use forms.widgets.Select-based widgets is relatively easy. This enables powerful and dynamic admin site customizations where fields from related models are updated immediately when users change the selected item.
+However, adding new attributes to autocomplete field results currently requires extending contrib.admin.views.autocomplete.AutocompleteJsonView and fully overriding the AutocompleteJsonView.get() method. Here's an example:
+class MyModelAdmin(admin.ModelAdmin):
+	def get_urls(self):
+		return [
+			path('autocomplete/', CustomAutocompleteJsonView.as_view(admin_site=self.admin_site))
+			if url.pattern.match('autocomplete/')
+			else url for url in super().get_urls()
+		]
+class CustomAutocompleteJsonView(AutocompleteJsonView):
+	def get(self, request, *args, **kwargs):
+		self.term, self.model_admin, self.source_field, to_field_name = self.process_request(request)
+		if not self.has_perm(request):
+			raise PermissionDenied
+		self.object_list = self.get_queryset()
+		context = self.get_context_data()
+		return JsonResponse({
+			'results': [
+				{'id': str(getattr(obj, to_field_name)), 'text': str(obj), 'notes': obj.notes} # <-- customization here
+				for obj in context['object_list']
+			],
+			'pagination': {'more': context['page_obj'].has_next()},
+		})
+The problem with this is that as AutocompleteJsonView.get() keeps evolving, there's quite a lot of maintenance overhead required to catch up.
+The solutions is simple, side-effect- and risk-free: adding a result customization extension point to get() by moving the lines that construct the results inside JsonResponse constructor to a separate method. So instead of
+		return JsonResponse({
+			'results': [
+				{'id': str(getattr(obj, to_field_name)), 'text': str(obj)}
+				for obj in context['object_list']
+			],
+			'pagination': {'more': context['page_obj'].has_next()},
+		})
+there would be
+		return JsonResponse({
+			'results': [
+				self.serialize_result(obj, to_field_name) for obj in context['object_list']
+			],
+			'pagination': {'more': context['page_obj'].has_next()},
+		})
+where serialize_result() contains the original object to dictionary conversion code that would be now easy to override:
+def serialize_result(self, obj, to_field_name):
+	return {'id': str(getattr(obj, to_field_name)), 'text': str(obj)}
+The example CustomAutocompleteJsonView from above would now become succinct and maintainable:
+class CustomAutocompleteJsonView(AutocompleteJsonView):
+	def serialize_result(self, obj, to_field_name):
+		return super.serialize_result(obj, to_field_name) | {'notes': obj.notes}
+What do you think, is this acceptable? I'm more than happy to provide the patch.",https://github.com/django/django/commit/b64db05b9cedd96905d637a2d824cbbf428e40e7,django/contrib/admin/views/autocomplete.py,false
+JIRA,MOZ-2848,in widget tests scribble Makefile in,"in widget tests scribble Makefile in
+There is a line setting TOOLKIT_CFLAGS
+and then at the end CFLAGS   TOOLKIT_CFLAGS
+These flags are needed by Scribble cpp  for definition
+of WIDGET_DLL and GFXWIN_DLL  right now Windows
+and MAC version have these definies set in the SCRIBBLE cpp 
+
+I am not sure which way is correct 
+I fixed the problem in my tree by changing the Makefile to
+CXXFLAGS   TOOLKIT_CFLAGS 
+
+I actually think that the WIDGET_DLL and the GFXWIN_DLL
+being defined in the CPP  it is also defined in
+ widget nsWidgetTest cpp  is a bad idea  Cant assign bugs to trudell  Pink can you route it to the right person in your
+group  forwarding to trudelle  reassigning to rods   Do we use this at all  This is a good test program that is very useful when a new OS port is being
+done 
+
+We should fix it  I won t have anytime in M6  m7 This can wait until Rod gets back  reassigning  Who is using AIX  and why
+aren t they fixing it  What is the status of this problem 
+
+I see that the Makefile in has been changed  does this mean it is fixed and
+works everywhere  I believe this was fixed when I checked in the  bso changes into configure in
+last week   Anyhow scribble freakin works on AIX  so that is COOL  jim  i m verifying this bug as fixed  if you have any problems  please reopen  Moving all Widget Set bugs  past and present  to new HTML Form Controls
+component per request from karnaze   Widget Set component will be retired
+shortly
+
+[Severity: normal]
+[Fixing time seconds: 90]
+[Fix speed label: 0]",,,false
+GITHUB_ISSUE,pytest-dev__pytest-7168,INTERNALERROR when exception in __repr__,"INTERNALERROR when exception in __repr__
+Minimal code to reproduce the issue: 
+```python
+class SomeClass:
+    def __getattribute__(self, attr):
+        raise
+    def __repr__(self):
+        raise
+def test():
+    SomeClass().attr
+```
+Session traceback:
+```
+============================= test session starts ==============================
+platform darwin -- Python 3.8.1, pytest-5.4.1, py-1.8.1, pluggy-0.13.1 -- /usr/local/opt/python@3.8/bin/python3.8
+cachedir: .pytest_cache
+rootdir: ******
+plugins: asyncio-0.10.0, mock-3.0.0, cov-2.8.1
+collecting ... collected 1 item
+
+test_pytest.py::test 
+INTERNALERROR> Traceback (most recent call last):
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/_pytest/main.py"", line 191, in wrap_session
+INTERNALERROR>     session.exitstatus = doit(config, session) or 0
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/_pytest/main.py"", line 247, in _main
+INTERNALERROR>     config.hook.pytest_runtestloop(session=session)
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/pluggy/hooks.py"", line 286, in __call__
+INTERNALERROR>     return self._hookexec(self, self.get_hookimpls(), kwargs)
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/pluggy/manager.py"", line 93, in _hookexec
+INTERNALERROR>     return self._inner_hookexec(hook, methods, kwargs)
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/pluggy/manager.py"", line 84, in <lambda>
+INTERNALERROR>     self._inner_hookexec = lambda hook, methods, kwargs: hook.multicall(
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/pluggy/callers.py"", line 208, in _multicall
+INTERNALERROR>     return outcome.get_result()
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/pluggy/callers.py"", line 80, in get_result
+INTERNALERROR>     raise ex[1].with_traceback(ex[2])
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/pluggy/callers.py"", line 187, in _multicall
+INTERNALERROR>     res = hook_impl.function(*args)
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/_pytest/main.py"", line 272, in pytest_runtestloop
+INTERNALERROR>     item.config.hook.pytest_runtest_protocol(item=item, nextitem=nextitem)
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/pluggy/hooks.py"", line 286, in __call__
+INTERNALERROR>     return self._hookexec(self, self.get_hookimpls(), kwargs)
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/pluggy/manager.py"", line 93, in _hookexec
+INTERNALERROR>     return self._inner_hookexec(hook, methods, kwargs)
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/pluggy/manager.py"", line 84, in <lambda>
+INTERNALERROR>     self._inner_hookexec = lambda hook, methods, kwargs: hook.multicall(
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/pluggy/callers.py"", line 208, in _multicall
+INTERNALERROR>     return outcome.get_result()
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/pluggy/callers.py"", line 80, in get_result
+INTERNALERROR>     raise ex[1].with_traceback(ex[2])
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/pluggy/callers.py"", line 187, in _multicall
+INTERNALERROR>     res = hook_impl.function(*args)
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/_pytest/runner.py"", line 85, in pytest_runtest_protocol
+INTERNALERROR>     runtestprotocol(item, nextitem=nextitem)
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/_pytest/runner.py"", line 100, in runtestprotocol
+INTERNALERROR>     reports.append(call_and_report(item, ""call"", log))
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/_pytest/runner.py"", line 188, in call_and_report
+INTERNALERROR>     report = hook.pytest_runtest_makereport(item=item, call=call)
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/pluggy/hooks.py"", line 286, in __call__
+INTERNALERROR>     return self._hookexec(self, self.get_hookimpls(), kwargs)
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/pluggy/manager.py"", line 93, in _hookexec
+INTERNALERROR>     return self._inner_hookexec(hook, methods, kwargs)
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/pluggy/manager.py"", line 84, in <lambda>
+INTERNALERROR>     self._inner_hookexec = lambda hook, methods, kwargs: hook.multicall(
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/pluggy/callers.py"", line 203, in _multicall
+INTERNALERROR>     gen.send(outcome)
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/_pytest/skipping.py"", line 129, in pytest_runtest_makereport
+INTERNALERROR>     rep = outcome.get_result()
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/pluggy/callers.py"", line 80, in get_result
+INTERNALERROR>     raise ex[1].with_traceback(ex[2])
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/pluggy/callers.py"", line 187, in _multicall
+INTERNALERROR>     res = hook_impl.function(*args)
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/_pytest/runner.py"", line 260, in pytest_runtest_makereport
+INTERNALERROR>     return TestReport.from_item_and_call(item, call)
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/_pytest/reports.py"", line 294, in from_item_and_call
+INTERNALERROR>     longrepr = item.repr_failure(excinfo)
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/_pytest/python.py"", line 1513, in repr_failure
+INTERNALERROR>     return self._repr_failure_py(excinfo, style=style)
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/_pytest/nodes.py"", line 355, in _repr_failure_py
+INTERNALERROR>     return excinfo.getrepr(
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/_pytest/_code/code.py"", line 634, in getrepr
+INTERNALERROR>     return fmt.repr_excinfo(self)
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/_pytest/_code/code.py"", line 879, in repr_excinfo
+INTERNALERROR>     reprtraceback = self.repr_traceback(excinfo_)
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/_pytest/_code/code.py"", line 823, in repr_traceback
+INTERNALERROR>     reprentry = self.repr_traceback_entry(entry, einfo)
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/_pytest/_code/code.py"", line 784, in repr_traceback_entry
+INTERNALERROR>     reprargs = self.repr_args(entry) if not short else None
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/_pytest/_code/code.py"", line 693, in repr_args
+INTERNALERROR>     args.append((argname, saferepr(argvalue)))
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/_pytest/_io/saferepr.py"", line 82, in saferepr
+INTERNALERROR>     return SafeRepr(maxsize).repr(obj)
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/_pytest/_io/saferepr.py"", line 51, in repr
+INTERNALERROR>     s = _format_repr_exception(exc, x)
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/_pytest/_io/saferepr.py"", line 23, in _format_repr_exception
+INTERNALERROR>     exc_info, obj.__class__.__name__, id(obj)
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/_pytest/_io/saferepr.py"", line 47, in repr
+INTERNALERROR>     s = super().repr(x)
+INTERNALERROR>   File ""/usr/local/Cellar/python@3.8/3.8.1/Frameworks/Python.framework/Versions/3.8/lib/python3.8/reprlib.py"", line 52, in repr
+INTERNALERROR>     return self.repr1(x, self.maxlevel)
+INTERNALERROR>   File ""/usr/local/Cellar/python@3.8/3.8.1/Frameworks/Python.framework/Versions/3.8/lib/python3.8/reprlib.py"", line 62, in repr1
+INTERNALERROR>     return self.repr_instance(x, level)
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/_pytest/_io/saferepr.py"", line 60, in repr_instance
+INTERNALERROR>     s = _format_repr_exception(exc, x)
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/_pytest/_io/saferepr.py"", line 23, in _format_repr_exception
+INTERNALERROR>     exc_info, obj.__class__.__name__, id(obj)
+INTERNALERROR>   File ""/usr/local/lib/python3.8/site-packages/_pytest/_io/saferepr.py"", line 56, in repr_instance
+INTERNALERROR>     s = repr(x)
+INTERNALERROR>   File ""/Users/stiflou/Documents/projets/apischema/tests/test_pytest.py"", line 6, in __repr__
+INTERNALERROR>     raise
+INTERNALERROR> RuntimeError: No active exception to reraise
+
+============================ no tests ran in 0.09s ============================
+```",https://github.com/pytest-dev/pytest/commit/4787fd64a4ca0dba5528b5651bddd254102fe9f3,src/_pytest/_io/saferepr.py,false
+JIRA,MOZ-9012,Hmmmmm do we need this for beta 1 Can we even get it done in time,"Hmmmmm  do we need this for beta 1   Can we even get it done in time 
+
+Added dependency on bug  13784  spam  added self to cc list as this might affect my realm  David  you own this now since you HAVE most of the UI working anyway  
+ PDT  Bulk move of all Pref UI component bugs to new Preferences component   Pref UI 
+component will be deleted  assign to stop the spam
+ David  I assume this is UI work  Are you still signed up to do this  Seems like 
+you should bounce it back to Don  I think Ben should handle this now  not going to be able to do this any time soon   Matt  this is your doom now  
+
+ Move to M16 for now  
+ This is not going to make PDT 5 16  what s the expiration date  pardon the spam  beta1 is long gone removing this keyword  will soon replace
+w nsbeta2  Putting on  nsbeta2 5 16  radar   This is a feature MUST complete work by 
+05 16 or we may pull this feature for PR2 
+
+ just got back from sabbatical   matt supposedly has diffs for this 
+I have a mail out to him  This is the tracking bug for implementing the Prefs UI for helper apps  right  
+i e  this is just a bug to implement a Prefs UI functionally equivalent to 
+that of 4 x for associating helper apps with extensions and MIME types  right  
+If so  we  definitely  need this in for FCS  and preferably nsbeta2  or we ll  
+be missing a key UI that keeps helper apps usable  especially when they start 
+contending for priority or the association gets corrupted 
+
+Note that we have a related tracking bug 38374 for the need to support 
+ launching  of helper apps  that may be a DUP of 13784  Move to M19 
+ Please note that in addition to helper output applications  there is now an 
+official W3C spec and some new infrastructure  thanks to Eric Pollmann  for 
+helper input applications 
+  http www bovik org devup peition
+ On exception list for PR2  removing 5 16 giving  nsbeta2 Exception Feature 
+status  Move this back to M17 
+   Isn t this a dupe of  http bugzilla mozilla org show_bug cgi id 38374  
+   Bug 43581 has been marked as a duplicate of this bug    
+
+  This bug has been marked as a duplicate of 39923   bug 39923 mentions a history probme why is this marked a dup of that bug  Reopening 
+My comments from bug 13784  
+
+When I click on the  new type  button in Prefs Navigator Helper Apps and 
+register a new application  after I press the OK button  a message window titled 
+ Helper Application Exists  and saying  A Helper application already exists for 
+the MIME type Do you want to replace it  After I press OK the window titled 
+ New type  still remains open and does not close unless I press  cancel  or  X  
+  IS this a separate bug or I can add it here   I m adding Eric Pollmann to the cc list of this bug because of his great work 
+
+http www pollmann net data salsman_audio_extensions patch
+
+There needs to be 
+
+ 1  A setting for each helper application such that it can be used for  output  
+  the default   and  input  such as might be used for that patch 
+
+More information 
+
+http www bovik org devup
+
+Cheers 
+James checked in  will open separate bugs dealing with any issues that exist wrt this 
+panel   Ben   Will you please open a feature request for helper input applications 
+
+If you don t want to  please say so asap 
+
+If you do  please include these references 
+  http www bovik org devup petition tbl devup txt    most important
+  http www pollmann net data salsman_audio_extensions patch
+  http www sourcexchange com WishDetail wishID 227
+  http www bovik org devup 
+
+Thank you 
+ The Prefs helper Apps UI looks fine on all 3 platforms  Have filed bug 45670   
+bug 45687  and am filing new bugs for other related problems  Verified this on 
+win 2000071810 linux  2000071908  and mac  2000071908
+
+[Severity: normal]
+[Fixing time seconds: 346]
+[Fix speed label: 1]",,,false
+JIRA,MOZ-29236,It is presently perfectly possible to enter a bug number in the INPUT,"It is presently perfectly possible to enter a bug number in the  INPUT 
+after  Resolve bug  mark it as duplicate of bug     on a bug report
+and then click on  Commit  without first clicking on the radio button
+that selects that resolution  The user could miss clicking directly on the
+radio button  or by inattention neglect to click on it  If so  the bug will not 
+be resolved 
+
+Adding an onchange handler for that  INPUT  that would select the corresponding
+radio button  like the  SELECT  for  Resolve bug  changing resolution to  
+does  would prevent that problem  
+
+This would reduce the number of bugs whose status is not changed when it 
+is thought to have been changed  keeping the database cleaner and reducing
+mop up spam  Sean Matt   this appears to me to be fixed already   I can t find any other 
+bugs that say so though   But when I type in the duplicate bug  box  it s auto 
+selecting the radio button for me   Can anyone confirm 
+ http bonsai mozilla org cvsblame cgi 
+file mozilla webtools bugzilla bug_form pl
+
+says the onchange has been in there for a long time   maybe something else 
+caused it to be broken for a while  but it s working now  verif  worksforme
+ moving to Bugzilla product
+reassign to default owner qa for INVALID WONTFIX WORKSFORME DUPLICATE
+
+[Severity: normal]
+[Fixing time seconds: 205]
+[Fix speed label: 1]",,,false
+GITHUB_ISSUE,astropy__astropy-14995,"In v5.3, NDDataRef mask propagation fails when one of the operand does not have a mask","In v5.3, NDDataRef mask propagation fails when one of the operand does not have a mask
+### Description
+
+This applies to v5.3. 
+
+It looks like when one of the operand does not have a mask, the mask propagation when doing arithmetic, in particular with `handle_mask=np.bitwise_or` fails.  This is not a problem in v5.2.
+
+I don't know enough about how all that works, but it seems from the error that the operand without a mask is set as a mask of None's and then the bitwise_or tries to operate on an integer and a None and fails.
+
+### Expected behavior
+
+When one of the operand does not have mask, the mask that exists should just be copied over to the output.  Or whatever was done in that situation in v5.2 where there's no problem.
+
+### How to Reproduce
+
+This is with v5.3.   With v5.2, there are no errors.
+
+```
+>>> import numpy as np
+>>> from astropy.nddata import NDDataRef
+
+>>> array = np.array([[0, 1, 0], [1, 0, 1], [0, 1, 0]])
+>>> mask = np.array([[0, 1, 64], [8, 0, 1], [2, 1, 0]])
+
+>>> nref_nomask = NDDataRef(array)
+>>> nref_mask = NDDataRef(array, mask=mask)
+
+# multiply no mask by constant (no mask * no mask)
+>>> nref_nomask.multiply(1., handle_mask=np.bitwise_or).mask   # returns nothing, no mask,  OK
+
+# multiply no mask by itself (no mask * no mask)
+>>> nref_nomask.multiply(nref_nomask, handle_mask=np.bitwise_or).mask # return nothing, no mask, OK
+
+# multiply mask by constant (mask * no mask)
+>>> nref_mask.multiply(1., handle_mask=np.bitwise_or).mask
+...
+TypeError: unsupported operand type(s) for |: 'int' and 'NoneType'
+
+# multiply mask by itself (mask * mask)
+>>> nref_mask.multiply(nref_mask, handle_mask=np.bitwise_or).mask
+array([[ 0,  1, 64],
+       [ 8,  0,  1],
+       [ 2,  1,  0]])
+
+# multiply mask by no mask (mask * no mask)
+>>> nref_mask.multiply(nref_nomask, handle_mask=np.bitwise_or).mask
+...
+TypeError: unsupported operand type(s) for |: 'int' and 'NoneType'
+```
+
+
+### Versions
+
+>>> import sys; print(""Python"", sys.version)
+Python 3.10.11 | packaged by conda-forge | (main, May 10 2023, 19:07:22) [Clang 14.0.6 ]
+>>> import astropy; print(""astropy"", astropy.__version__)
+astropy 5.3
+>>> import numpy; print(""Numpy"", numpy.__version__)
+Numpy 1.24.3
+>>> import erfa; print(""pyerfa"", erfa.__version__)
+pyerfa 2.0.0.3
+>>> import scipy; print(""Scipy"", scipy.__version__)
+Scipy 1.10.1
+>>> import matplotlib; print(""Matplotlib"", matplotlib.__version__)
+Matplotlib 3.7.1",https://github.com/astropy/astropy/commit/b16c7d12ccbc7b2d20364b89fb44285bcbfede54,astropy/nddata/mixins/ndarithmetic.py,false
+JIRA,MOZ-19727,to obviate the hack where you need to do a setAttribute samevalue to get,"to obviate the hack where you need to do a  setAttribute samevalue  to get
+the template s contents regenerated when adding or removing a datasource from a
+template builder s composite datasource  Bah  I changed my mind  I think this is a bad idea  because it d force us to
+reconstruct the tree way more than  potentially  is required  development issues   closing based on engr s comments
+
+[Severity: normal]
+[Fixing time seconds: 3]
+[Fix speed label: 0]",,,false
+GITHUB_ISSUE,pytest-dev__pytest-5692,Hostname and timestamp properties in generated JUnit XML reports,"Hostname and timestamp properties in generated JUnit XML reports
+Pytest enables generating JUnit XML reports of the tests.
+
+However, there are some properties missing, specifically `hostname` and `timestamp` from the `testsuite` XML element. Is there an option to include them?
+
+Example of a pytest XML report:
+```xml
+<?xml version=""1.0"" encoding=""utf-8""?>
+<testsuite errors=""0"" failures=""2"" name=""check"" skipped=""0"" tests=""4"" time=""0.049"">
+	<testcase classname=""test_sample.TestClass"" file=""test_sample.py"" line=""3"" name=""test_addOne_normal"" time=""0.001""></testcase>
+	<testcase classname=""test_sample.TestClass"" file=""test_sample.py"" line=""6"" name=""test_addOne_edge"" time=""0.001""></testcase>
+</testsuite>
+```
+
+Example of a junit XML report:
+```xml
+<?xml version=""1.0"" encoding=""UTF-8""?>
+<testsuite name=""location.GeoLocationTest"" tests=""2"" skipped=""0"" failures=""0"" errors=""0"" timestamp=""2019-04-22T10:32:27"" hostname=""Anass-MacBook-Pro.local"" time=""0.048"">
+  <properties/>
+  <testcase name=""testIoException()"" classname=""location.GeoLocationTest"" time=""0.044""/>
+  <testcase name=""testJsonDeserialization()"" classname=""location.GeoLocationTest"" time=""0.003""/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
+```",https://github.com/pytest-dev/pytest/commit/29e336bd9bf87eaef8e2683196ee1975f1ad4088,src/_pytest/junitxml.py,false
+JIRA,MOZ-976,DT s and DD s should auto close each other The following simple test when,"DT s and DD s should auto close each other The following simple test  when
+rendered in raptor does the wrong thing because the parser leaves the DD in the
+DT 
+
+ HTML 
+  HEAD 
+   STYLE type text css 
+   DT   display  compact  font weight  bolder   
+   DD   margin left  4em   
+   STYLE 
+  HEAD 
+  BODY 
+  An example of the compact style 
+   DL 
+    DT short
+    DD Description goes here
+    DT too long for the margin
+    DD Description goes here
+   DL 
+  BODY 
+ HTML    Bug 935 has been marked as a duplicate of this bug    This bug was the result of my mininterpreting the HTML spec for these tags 
+Sorry  Verified fixed in 12 1 98 build  using XP Viewer on NT 4 0 SP3   Win98 
+
+Specifically  the two  DT  items are presented in boldface on the left hand side
+of the page  with the second  Description goes here   DD  item placed a line
+below the  too long for the margin  line 
+
+ Kipp  if you believe this conclusion is erroneous  please do re open this bug
+with your comments at your earliest convenience  Thanks
+
+[Severity: normal]
+[Fixing time seconds: 9]
+[Fix speed label: 0]",,,false
+GITHUB_ISSUE,matplotlib__matplotlib-26020,Error creating AxisGrid with non-default axis class,"Error creating AxisGrid with non-default axis class
+<!--To help us understand and resolve your issue, please fill out the form to the best of your ability.-->
+<!--You can feel free to delete the sections that do not apply.-->
+
+### Bug report
+
+**Bug summary**
+
+Creating `AxesGrid` using cartopy `GeoAxes` as `axis_class` raises `TypeError: 'method' object is not subscriptable`. Seems to be due to different behaviour of `axis` attr. for `mpl_toolkits.axes_grid1.mpl_axes.Axes` and other axes instances (like `GeoAxes`) where `axis` is only a callable. The error is raised in method `mpl_toolkits.axes_grid1.axes_grid._tick_only` when trying to access keys from `axis` attr.
+
+**Code for reproduction**
+
+<!--A minimum code snippet required to reproduce the bug.
+Please make sure to minimize the number of dependencies required, and provide
+any necessary plotted data.
+Avoid using threads, as Matplotlib is (explicitly) not thread-safe.-->
+
+```python
+import matplotlib.pyplot as plt
+from cartopy.crs import PlateCarree
+from cartopy.mpl.geoaxes import GeoAxes
+from mpl_toolkits.axes_grid1 import AxesGrid
+
+fig = plt.figure()
+axes_class = (GeoAxes, dict(map_projection=PlateCarree()))
+gr = AxesGrid(fig, 111, nrows_ncols=(1,1),
+              axes_class=axes_class)
+```
+
+**Actual outcome**
+
+<!--The output produced by the above code, which may be a screenshot, console output, etc.-->
+
+```
+Traceback (most recent call last):
+
+  File ""/home/jonasg/stuff/bugreport_mpl_toolkits_AxesGrid.py"", line 16, in <module>
+    axes_class=axes_class)
+
+  File ""/home/jonasg/miniconda3/envs/pya/lib/python3.7/site-packages/mpl_toolkits/axes_grid1/axes_grid.py"", line 618, in __init__
+    self.set_label_mode(label_mode)
+
+  File ""/home/jonasg/miniconda3/envs/pya/lib/python3.7/site-packages/mpl_toolkits/axes_grid1/axes_grid.py"", line 389, in set_label_mode
+    _tick_only(ax, bottom_on=False, left_on=False)
+
+  File ""/home/jonasg/miniconda3/envs/pya/lib/python3.7/site-packages/mpl_toolkits/axes_grid1/axes_grid.py"", line 27, in _tick_only
+    ax.axis[""bottom""].toggle(ticklabels=bottom_off, label=bottom_off)
+
+TypeError: 'method' object is not subscriptable
+```
+
+**Expected outcome**
+
+<!--A description of the expected outcome from the code snippet-->
+<!--If this used to work in an earlier version of Matplotlib, please note the version it used to work on-->
+
+**Matplotlib version**
+<!--Please specify your platform and versions of the relevant libraries you are using:-->
+  * Operating system: Ubuntu 18.04.4 LTS
+  * Matplotlib version: 3.1.2 (conda-forge)
+  * Matplotlib backend: Qt5Agg 
+  * Python version: 3.7.6
+  * Jupyter version (if applicable):
+  * Other libraries: 
+
+```
+# Name                    Version                   Build  Channel
+_libgcc_mutex             0.1                 conda_forge    conda-forge
+_openmp_mutex             4.5                       0_gnu    conda-forge
+alabaster                 0.7.12                   py37_0  
+antlr-python-runtime      4.7.2                 py37_1001    conda-forge
+argh                      0.26.2                   py37_0  
+astroid                   2.3.3                    py37_0  
+atomicwrites              1.3.0                    py37_1  
+attrs                     19.3.0                     py_0    conda-forge
+autopep8                  1.4.4                      py_0  
+babel                     2.8.0                      py_0  
+backcall                  0.1.0                    py37_0  
+basemap                   1.2.1            py37hd759880_1    conda-forge
+bleach                    3.1.0                    py37_0  
+bokeh                     1.4.0                    py37_0    conda-forge
+bzip2                     1.0.8                h516909a_2    conda-forge
+ca-certificates           2019.11.28           hecc5488_0    conda-forge
+cartopy                   0.17.0          py37hd759880_1006    conda-forge
+certifi                   2019.11.28               py37_0    conda-forge
+cf-units                  2.1.3            py37hc1659b7_0    conda-forge
+cf_units                  2.0.1           py37h3010b51_1002    conda-forge
+cffi                      1.13.2           py37h8022711_0    conda-forge
+cftime                    1.0.4.2          py37hc1659b7_0    conda-forge
+chardet                   3.0.4                 py37_1003    conda-forge
+click                     7.0                        py_0    conda-forge
+cloudpickle               1.2.2                      py_1    conda-forge
+cryptography              2.8              py37h72c5cf5_1    conda-forge
+curl                      7.65.3               hf8cf82a_0    conda-forge
+cycler                    0.10.0                     py_2    conda-forge
+cytoolz                   0.10.1           py37h516909a_0    conda-forge
+dask                      2.9.2                      py_0    conda-forge
+dask-core                 2.9.2                      py_0    conda-forge
+dbus                      1.13.6               he372182_0    conda-forge
+decorator                 4.4.1                      py_0  
+defusedxml                0.6.0                      py_0  
+diff-match-patch          20181111                   py_0  
+distributed               2.9.3                      py_0    conda-forge
+docutils                  0.16                     py37_0  
+entrypoints               0.3                      py37_0  
+expat                     2.2.5             he1b5a44_1004    conda-forge
+flake8                    3.7.9                    py37_0  
+fontconfig                2.13.1            h86ecdb6_1001    conda-forge
+freetype                  2.10.0               he983fc9_1    conda-forge
+fsspec                    0.6.2                      py_0    conda-forge
+future                    0.18.2                   py37_0  
+geonum                    1.4.4                      py_0    conda-forge
+geos                      3.7.2                he1b5a44_2    conda-forge
+gettext                   0.19.8.1          hc5be6a0_1002    conda-forge
+glib                      2.58.3          py37h6f030ca_1002    conda-forge
+gmp                       6.1.2                h6c8ec71_1  
+gpxpy                     1.4.0                      py_0    conda-forge
+gst-plugins-base          1.14.5               h0935bb2_0    conda-forge
+gstreamer                 1.14.5               h36ae1b5_0    conda-forge
+hdf4                      4.2.13            hf30be14_1003    conda-forge
+hdf5                      1.10.5          nompi_h3c11f04_1104    conda-forge
+heapdict                  1.0.1                      py_0    conda-forge
+icu                       64.2                 he1b5a44_1    conda-forge
+idna                      2.8                   py37_1000    conda-forge
+imagesize                 1.2.0                      py_0  
+importlib_metadata        1.4.0                    py37_0    conda-forge
+intervaltree              3.0.2                      py_0  
+ipykernel                 5.1.4            py37h39e3cac_0  
+ipython                   7.11.1           py37h39e3cac_0  
+ipython_genutils          0.2.0                    py37_0  
+iris                      2.2.0                 py37_1003    conda-forge
+isort                     4.3.21                   py37_0  
+jedi                      0.14.1                   py37_0  
+jeepney                   0.4.2                      py_0  
+jinja2                    2.10.3                     py_0    conda-forge
+jpeg                      9c                h14c3975_1001    conda-forge
+json5                     0.8.5                      py_0  
+jsonschema                3.2.0                    py37_0  
+jupyter_client            5.3.4                    py37_0  
+jupyter_core              4.6.1                    py37_0  
+jupyterlab                1.2.5              pyhf63ae98_0  
+jupyterlab_server         1.0.6                      py_0  
+keyring                   21.1.0                   py37_0  
+kiwisolver                1.1.0            py37hc9558a2_0    conda-forge
+krb5                      1.16.4               h2fd8d38_0    conda-forge
+latlon23                  1.0.7                      py_0    conda-forge
+lazy-object-proxy         1.4.3            py37h7b6447c_0  
+ld_impl_linux-64          2.33.1               h53a641e_7    conda-forge
+libblas                   3.8.0               14_openblas    conda-forge
+libcblas                  3.8.0               14_openblas    conda-forge
+libclang                  9.0.1           default_hde54327_0    conda-forge
+libcurl                   7.65.3               hda55be3_0    conda-forge
+libedit                   3.1.20170329      hf8c457e_1001    conda-forge
+libffi                    3.2.1             he1b5a44_1006    conda-forge
+libgcc-ng                 9.2.0                h24d8f2e_2    conda-forge
+libgfortran-ng            7.3.0                hdf63c60_4    conda-forge
+libgomp                   9.2.0                h24d8f2e_2    conda-forge
+libiconv                  1.15              h516909a_1005    conda-forge
+liblapack                 3.8.0               14_openblas    conda-forge
+libllvm9                  9.0.1                hc9558a2_0    conda-forge
+libnetcdf                 4.7.3           nompi_h94020b1_100    conda-forge
+libopenblas               0.3.7                h5ec1e0e_6    conda-forge
+libpng                    1.6.37               hed695b0_0    conda-forge
+libsodium                 1.0.16               h1bed415_0  
+libspatialindex           1.9.3                he6710b0_0  
+libssh2                   1.8.2                h22169c7_2    conda-forge
+libstdcxx-ng              9.2.0                hdf63c60_2    conda-forge
+libtiff                   4.1.0                hc3755c2_3    conda-forge
+libuuid                   2.32.1            h14c3975_1000    conda-forge
+libxcb                    1.13              h14c3975_1002    conda-forge
+libxkbcommon              0.9.1                hebb1f50_0    conda-forge
+libxml2                   2.9.10               hee79883_0    conda-forge
+locket                    0.2.0                      py_2    conda-forge
+lz4-c                     1.8.3             he1b5a44_1001    conda-forge
+markupsafe                1.1.1            py37h516909a_0    conda-forge
+matplotlib                3.1.2                    py37_1    conda-forge
+matplotlib-base           3.1.2            py37h250f245_1    conda-forge
+mccabe                    0.6.1                    py37_1  
+mistune                   0.8.4            py37h7b6447c_0  
+more-itertools            8.1.0                      py_0    conda-forge
+msgpack-python            0.6.2            py37hc9558a2_0    conda-forge
+nbconvert                 5.6.1                    py37_0  
+nbformat                  5.0.4                      py_0  
+nbsphinx                  0.5.1                      py_0    conda-forge
+ncurses                   6.1               hf484d3e_1002    conda-forge
+netcdf4                   1.5.3           nompi_py37hd35fb8e_102    conda-forge
+notebook                  6.0.3                    py37_0  
+nspr                      4.24                 he1b5a44_0    conda-forge
+nss                       3.47                 he751ad9_0    conda-forge
+numpy                     1.17.5           py37h95a1406_0    conda-forge
+numpydoc                  0.9.2                      py_0  
+olefile                   0.46                       py_0    conda-forge
+openssl                   1.1.1d               h516909a_0    conda-forge
+owslib                    0.19.0                     py_2    conda-forge
+packaging                 20.0                       py_0    conda-forge
+pandas                    0.25.3           py37hb3f55d8_0    conda-forge
+pandoc                    2.2.3.2                       0  
+pandocfilters             1.4.2                    py37_1  
+parso                     0.6.0                      py_0  
+partd                     1.1.0                      py_0    conda-forge
+pathtools                 0.1.2                      py_1  
+patsy                     0.5.1                      py_0    conda-forge
+pcre                      8.43                 he1b5a44_0    conda-forge
+pexpect                   4.8.0                    py37_0  
+pickleshare               0.7.5                    py37_0  
+pillow                    7.0.0            py37hefe7db6_0    conda-forge
+pip                       20.0.1                   py37_0    conda-forge
+pluggy                    0.13.0                   py37_0    conda-forge
+proj4                     5.2.0             he1b5a44_1006    conda-forge
+prometheus_client         0.7.1                      py_0  
+prompt_toolkit            3.0.3                      py_0  
+psutil                    5.6.7            py37h516909a_0    conda-forge
+pthread-stubs             0.4               h14c3975_1001    conda-forge
+ptyprocess                0.6.0                    py37_0  
+py                        1.8.1                      py_0    conda-forge
+pyaerocom                 0.9.0.dev5                dev_0    <develop>
+pycodestyle               2.5.0                    py37_0  
+pycparser                 2.19                     py37_1    conda-forge
+pydocstyle                4.0.1                      py_0  
+pyepsg                    0.4.0                      py_0    conda-forge
+pyflakes                  2.1.1                    py37_0  
+pygments                  2.5.2                      py_0  
+pyinstrument              3.1.2                    pypi_0    pypi
+pyinstrument-cext         0.2.2                    pypi_0    pypi
+pykdtree                  1.3.1           py37hc1659b7_1002    conda-forge
+pyke                      1.1.1                 py37_1001    conda-forge
+pylint                    2.4.4                    py37_0  
+pyopenssl                 19.1.0                   py37_0    conda-forge
+pyparsing                 2.4.6                      py_0    conda-forge
+pyproj                    1.9.6           py37h516909a_1002    conda-forge
+pyqt                      5.12.3           py37hcca6a23_1    conda-forge
+pyqt5-sip                 4.19.18                  pypi_0    pypi
+pyqtwebengine             5.12.1                   pypi_0    pypi
+pyrsistent                0.15.7           py37h7b6447c_0  
+pyshp                     2.1.0                      py_0    conda-forge
+pysocks                   1.7.1                    py37_0    conda-forge
+pytest                    5.3.4                    py37_0    conda-forge
+python                    3.7.6                h357f687_2    conda-forge
+python-dateutil           2.8.1                      py_0    conda-forge
+python-jsonrpc-server     0.3.4                      py_0  
+python-language-server    0.31.7                   py37_0  
+pytz                      2019.3                     py_0    conda-forge
+pyxdg                     0.26                       py_0  
+pyyaml                    5.3              py37h516909a_0    conda-forge
+pyzmq                     18.1.0           py37he6710b0_0  
+qdarkstyle                2.8                        py_0  
+qt                        5.12.5               hd8c4c69_1    conda-forge
+qtawesome                 0.6.1                      py_0  
+qtconsole                 4.6.0                      py_1  
+qtpy                      1.9.0                      py_0  
+readline                  8.0                  hf8c457e_0    conda-forge
+requests                  2.22.0                   py37_1    conda-forge
+rope                      0.16.0                     py_0  
+rtree                     0.9.3                    py37_0  
+scipy                     1.4.1            py37h921218d_0    conda-forge
+seaborn                   0.9.0                      py_2    conda-forge
+secretstorage             3.1.2                    py37_0  
+send2trash                1.5.0                    py37_0  
+setuptools                45.1.0                   py37_0    conda-forge
+shapely                   1.6.4           py37hec07ddf_1006    conda-forge
+simplejson                3.17.0           py37h516909a_0    conda-forge
+six                       1.14.0                   py37_0    conda-forge
+snowballstemmer           2.0.0                      py_0  
+sortedcontainers          2.1.0                      py_0    conda-forge
+sphinx                    2.3.1                      py_0  
+sphinx-rtd-theme          0.4.3                    pypi_0    pypi
+sphinxcontrib-applehelp   1.0.1                      py_0  
+sphinxcontrib-devhelp     1.0.1                      py_0  
+sphinxcontrib-htmlhelp    1.0.2                      py_0  
+sphinxcontrib-jsmath      1.0.1                      py_0  
+sphinxcontrib-qthelp      1.0.2                      py_0  
+sphinxcontrib-serializinghtml 1.1.3                      py_0  
+spyder                    4.0.1                    py37_0  
+spyder-kernels            1.8.1                    py37_0  
+sqlite                    3.30.1               hcee41ef_0    conda-forge
+srtm.py                   0.3.4                      py_0    conda-forge
+statsmodels               0.11.0           py37h516909a_0    conda-forge
+tblib                     1.6.0                      py_0    conda-forge
+terminado                 0.8.3                    py37_0  
+testpath                  0.4.4                      py_0  
+tk                        8.6.10               hed695b0_0    conda-forge
+toolz                     0.10.0                     py_0    conda-forge
+tornado                   6.0.3            py37h516909a_0    conda-forge
+tqdm                      4.43.0                   pypi_0    pypi
+traitlets                 4.3.3                    py37_0  
+udunits2                  2.2.27.6          h4e0c4b3_1001    conda-forge
+ujson                     1.35             py37h14c3975_0  
+urllib3                   1.25.7                   py37_0    conda-forge
+watchdog                  0.9.0                    py37_1  
+wcwidth                   0.1.8                      py_0    conda-forge
+webencodings              0.5.1                    py37_1  
+wheel                     0.33.6                   py37_0    conda-forge
+wrapt                     1.11.2           py37h7b6447c_0  
+wurlitzer                 2.0.0                    py37_0  
+xarray                    0.14.1                     py_1    conda-forge
+xorg-libxau               1.0.9                h14c3975_0    conda-forge
+xorg-libxdmcp             1.1.3                h516909a_0    conda-forge
+xz                        5.2.4             h14c3975_1001    conda-forge
+yaml                      0.2.2                h516909a_1    conda-forge
+yapf                      0.28.0                     py_0  
+zeromq                    4.3.1                he6710b0_3  
+zict                      1.0.0                      py_0    conda-forge
+zipp                      2.0.0                      py_2    conda-forge
+zlib                      1.2.11            h516909a_1006    conda-forge
+zstd                      1.4.4                h3b9ef0a_1    conda-forge
+```",https://github.com/matplotlib/matplotlib/commit/f6a781f77f5ddf1204c60ca7c544809407d4a807,lib/mpl_toolkits/axes_grid1/axes_grid.py,false
+JIRA,MOZ-8024,in the link dialog the area where the user can pick a target is missing from the,"in the link dialog  the area where the user can pick a target is missing from the
+dialog  I generalized this to include all the items in the link properties that were
+not implemented because they were  advanced  what are the other  advanced  features for link properties  other than picking a
+target  The only  advanced  feature is the named anchor 
+Remember to not confuse this with  Advanced Edit   The work described here
+is revealed by the  more  button  I m not really sure we need it  but in the
+spirit of making the basic link dialog  which is used frequently  as simple as
+possible  I guess it doesn t hurt to have a  more  feature  changing summary to be clear that this is  More   which also includes  Advanced
+Edit  Unfortunately  didn t make it in time for M11 
+Will finish in M12 The code to use a  named anchor  or  heading  as a link has been added 
+but not placed within a collapsable  more fewer  block  Will do that after
+discussing on editor newsgroup  Checked in 10 26 verified in 11 4 build
+
+[Severity: normal]
+[Fixing time seconds: 105]
+[Fix speed label: 1]",,,false
+JIRA,MOZ-869,Changing description the projo com site has changed from Frames to Tables and,"Changing description  the projo com site has changed from Frames to Tables  and
+boy does it look bad  It s as though someone dropped it out of a fast moving car
+  elements are strewn across the page like some sort of yard sale  I don t
+think I ve ever seen layout look this wacky  this has all the classic signs of a parser bug   I ll try to narrow it down  RE  narrowing it down  This page  as of Dec 21  has redundant  html 
+ head  and  body  tags mixed through the page  Removing them cleans
+everything up  well  almost   see  1  for a GIF buggette  You can
+see the  base  case and the  fixed  case and a diff of the two cases 
+
+      http qsilver queensu ca buslib projo 
+
+This is similar to a number of bugzilla reports that involve illegal
+content within tables resulting in completely confused layout   e g 
+bugzilla 1205 www ogr com 
+ __________________________________________________________________
+ note  1    not everything  The  spacer  gif used on this page is
+not rendered correctly  supposed to be transparent  looks more like a
+test pattern   see the  fixed  URL above and look for a horizontal
+line at the bottom of the columns  This may have more to do with this
+particular gif than libimg  and if it  was is  a common problem  I m
+sure someone  will has  filed a bug  The bug for this page is equivalent to the following  remove the second
+ HEAD  and the page works 
+
+ html head head body 
+ table border 1 
+   tr 
+     td img cap td 
+     td rowspan 2 
+         img features br 
+  HEAD breaks the table  
+      HEAD 
+           img holidays br 
+   td tr 
+   tr td  img projo com  td tr 
+ table 
+ body html  Although the site is still completely broken on the current builds  the bug in
+question appears to be fixed  i e  the top stories aren t drawn outside of the
+table  and the page no longer is doing the junkie thing in the aggregate 
+
+Verified fixed in 
+	2 8 99 Mac OS build
+	2 4 99 Linux   Win32 builds
+
+Specifically  John s awesome simplified test case  bless the man  renders
+identically to 4 5  and the  img holidays  and  img projo com  cell contents
+aren t drawn outside of the table   John has written up   and done a killer decomposition job   on the  this
+page is still totally broken  that I was too lame to write up  It s bug  3092
+
+[Severity: normal]
+[Fixing time seconds: 71]
+[Fix speed label: 0]",,,false
+JIRA,MOZ-4572,I m filing this right now because I didn t have time to fix this before the tree,"I m filing this right now because I didn t have time to fix this before the tree
+closed tonight  but it needs to be fixed for M5 
+currently  pop servers appear as a nameless folder in the folder pane if you
+double click on them you get the right subfolders  We need to put the name or
+the pretty name in the folder pane to get this right Fix ready  Fix checked in  I assume this is platform all  Confirmed fixed on 4_30 Linux  will mark verified
+after checking other platforms  Yeah  all platforms  but this is a good thing to check on Win32 as well  because
+the bug was related to file paths  which have different behavior on each
+platform  Verified  5_3 Win32  95
+
+[Severity: normal]
+[Fixing time seconds: 2]
+[Fix speed label: 0]",,,false
+GITHUB_ISSUE,marshmallow-code__marshmallow-1359,3.0: DateTime fields cannot be used as inner field for List or Tuple fields,"3.0: DateTime fields cannot be used as inner field for List or Tuple fields
+Between releases 3.0.0rc8 and 3.0.0rc9, `DateTime` fields have started throwing an error when being instantiated as inner fields of container fields like `List` or `Tuple`. The snippet below works in <=3.0.0rc8 and throws the error below in >=3.0.0rc9 (and, worryingly, 3.0.0):
+
+```python
+from marshmallow import fields, Schema
+
+class MySchema(Schema):
+    times = fields.List(fields.DateTime())
+
+s = MySchema()
+```
+
+Traceback:
+```
+Traceback (most recent call last):
+  File ""test-mm.py"", line 8, in <module>
+    s = MySchema()
+  File ""/Users/victor/.pyenv/versions/marshmallow/lib/python3.6/site-packages/marshmallow/schema.py"", line 383, in __init__
+    self.fields = self._init_fields()
+  File ""/Users/victor/.pyenv/versions/marshmallow/lib/python3.6/site-packages/marshmallow/schema.py"", line 913, in _init_fields
+    self._bind_field(field_name, field_obj)
+  File ""/Users/victor/.pyenv/versions/marshmallow/lib/python3.6/site-packages/marshmallow/schema.py"", line 969, in _bind_field
+    field_obj._bind_to_schema(field_name, self)
+  File ""/Users/victor/.pyenv/versions/marshmallow/lib/python3.6/site-packages/marshmallow/fields.py"", line 636, in _bind_to_schema
+    self.inner._bind_to_schema(field_name, self)
+  File ""/Users/victor/.pyenv/versions/marshmallow/lib/python3.6/site-packages/marshmallow/fields.py"", line 1117, in _bind_to_schema
+    or getattr(schema.opts, self.SCHEMA_OPTS_VAR_NAME)
+AttributeError: 'List' object has no attribute 'opts'
+```
+
+It seems like it's treating the parent field as a Schema without checking that it is indeed a schema, so the `schema.opts` statement fails as fields don't have an `opts` attribute.",https://github.com/marshmallow-code/marshmallow/commit/b40a0f4e33823e6d0f341f7e8684e359a99060d1,src/marshmallow/fields.py,false
+JIRA,MOZ-22982,We need to create a XPInstall newsgroup on mozilla to ease getting public,"We need to create a XPInstall newsgroup on mozilla to ease getting public 
+involved     Moving to Marya s queue  More specifically  we d like 
+   netscape public mozilla xpinstall
+and the corresponding mozilla xpinstall mozilla org mailing list I have created the email list  and also gateway from it to the newsgroup  to be 
+created  So  we need the newsgroup now  and forward from it to the mailing 
+list  I have now created the newsgroup with gateway to the mailing list  very cool   Thanks guys     cathleen  could you mail me a blurb to write about this newsgroup in
+http mozilla org community html  Please test gateway mailing list both ways first  how about this 
+
+for discussions about issues related to XPInstall  such ideas suggestions to 
+XPInstall APIs  questions feedback on using XPInstall  for current and future 
+releases  I do not see netscape public mozilla xpinstall on news mozilla org or 
+secnews netscape com  snews or news   Reopening dougt posted a test message successfully  you need to click on the  new  tab in netscape   closing as worksforme  OK  I had to enter the URL in the location bar and I found the group  The UI is 
+not intuitive  but that s not  this  bug s problem 
+
+Thanks for creating the group  I ll mark verified to get this out of QA s hair Please change the description to 
+This news group is for the discussion of installation related technology in Mozilla 
+
+ nice and simple  and will keep other noises out of the way   plus  we don t
+have to go into detail to explain what XPInstall is      Thanks
+
+[Severity: normal]
+[Fixing time seconds: 1]
+[Fix speed label: 0]",,,false
+GITHUB_ISSUE,django__django-13220,Allow ValidationErrors to equal each other when created identically,"Allow ValidationErrors to equal each other when created identically
+Description
+	 
+		(last modified by kamni)
+	 
+Currently ValidationErrors (django.core.exceptions.ValidationError) that have identical messages don't equal each other, which is counter-intuitive, and can make certain kinds of testing more complicated. Please add an __eq__ method that allows two ValidationErrors to be compared. 
+Ideally, this would be more than just a simple self.messages == other.messages. It would be most helpful if the comparison were independent of the order in which errors were raised in a field or in non_field_errors.",https://github.com/django/django/commit/16218c20606d8cd89c5393970c83da04598a3e04,django/core/exceptions.py,false
+JIRA,MOZ-819,This page asks for an email address and password which I supply I click Login,"This page asks for an email address and password which I supply   I click Login
+and it seems to accept the values  but then returns the same page with the form
+fields emptied   I can t log in  I think this bug is relatively high priority
+because we want our testers to use Viewer as their everyday browser  and they ll
+need this    This bug has been marked as a duplicate of 866
+
+[Severity: major]
+[Fixing time seconds: 0]
+[Fix speed label: 0]",,,false
+JIRA,MOZ-13826,Using 19991013 build on win98 mac ppc and linux for the Move Copy File,"Using 19991013 build on win98  mac ppc and linux  for the Move Copy File
+drop down list of folders the listing  File Here  should not be pointing to the
+server 
+
+1  Launch Messenger
+2  Select an Account
+3  Select a Folder  then select a message within that folder 
+4  Select menu item Message Move Message  and move the mouse over an account to
+display the list of folders 
+
+Result  The first entry in the list is File Here with a left arrow pointing to
+the server   You can t file a message to the server 
+Expected  The first selectable entry to be the Inbox for the selected server
+The  File Here  needs to be disabled or the text removed with just an empty box
+or the Inbox to move up to the top position   Note  If you move the Inbox up 
+that would make the top level drop down list look different from a sub folder
+drop down list where the  File Here  is still needed  ideally  the File Here menu would be gone entirely at the top level  For
+beta dogfood  we should just disable it because it s MUCH harder to remove it
+than disable it 
+Adding hangas to the CC so that I can get some dependancy information   paul  is
+the command dispatching stuff working   If not  is there a bug  so I can mark
+this a dependancy  M14 seth fixed this a while back Using build 2000011211 on win98  2000011211 on linux and 2000011208 on mac this
+is fixed per comment by alecf    File Here  does not appear at the top level 
+Verifying this one  but will log a new bug for Mac not listing Inbox first in
+the pull right list  Mac lists all folders alphabetically  win and linux lists
+the folders alphabetically after the Inbox   Verified
+
+[Severity: major]
+[Fixing time seconds: 85]
+[Fix speed label: 0]",,,false

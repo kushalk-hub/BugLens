@@ -1,0 +1,166 @@
+"""Semantic search.
+
+Primary path: pgvector cosine distance over ``indexed_documents.embedding`` and
+``document_chunks.embedding`` using the shared sentence-transformers model.
+Fallback: deterministic TF-IDF over the same documents when embeddings are
+disabled or unavailable.
+
+Chunk-level hits are folded back to their parent document (with the matching
+section heading), so a search for a bug can point at the *section* of a Confluence
+page or RCA that matched rather than only at the page as a whole.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+
+import psycopg
+from pgvector import Vector
+
+from retrieval.config import get_settings
+from retrieval.embeddings.embed import (
+    embed_query,
+    embeddings_enabled,
+    sentence_transformers_available,
+)
+from retrieval.hybrid_search.filters import source_filter_clause
+from retrieval.indexing.tfidf import build_tfidf_index
+
+
+def search_semantic(
+    conn: psycopg.Connection,
+    query: str,
+    top_k: int = 10,
+    sources: Iterable[str] | None = None,
+) -> list[tuple[str, float]]:
+    """Return ``[(document_id, similarity)]`` for the most similar documents."""
+
+    return search_semantic_with_sections(conn, query, top_k, sources)[0]
+
+
+def search_semantic_with_sections(
+    conn: psycopg.Connection,
+    query: str,
+    top_k: int = 10,
+    sources: Iterable[str] | None = None,
+) -> tuple[list[tuple[str, float]], dict[str, str]]:
+    """As :func:`search_semantic`, plus ``{document_id: section heading}``.
+
+    The section map only contains documents that had a chunk-level vector hit.
+    """
+
+    if not query or not query.strip():
+        return [], {}
+
+    if embeddings_enabled() and sentence_transformers_available():
+        return _semantic_vectors(conn, query, top_k, sources)
+    return _semantic_tfidf(conn, query, top_k, sources), {}
+
+
+def _semantic_vectors(
+    conn: psycopg.Connection,
+    query: str,
+    top_k: int,
+    sources: Iterable[str] | None,
+) -> tuple[list[tuple[str, float]], dict[str, str]]:
+    query_vector = Vector(embed_query(query))
+    filter_sql, filter_params = source_filter_clause(list(sources) if sources else None)
+
+    rows = conn.execute(
+        f"""
+        SELECT id::text, 1 - (embedding <=> %s) AS similarity
+        FROM indexed_documents
+        WHERE embedding IS NOT NULL
+          AND indexing_status <> 'DELETED'{filter_sql}
+        ORDER BY embedding <=> %s
+        LIMIT %s
+        """,
+        [query_vector, *filter_params, query_vector, top_k],
+    ).fetchall()
+    document_scores = {
+        row[0]: max(0.0, min(1.0, float(row[1]))) for row in rows
+    }
+
+    chunk_hits, sections = _chunk_hits(
+        conn, query_vector, filter_sql, filter_params, top_k
+    )
+    for doc_id, similarity in chunk_hits:
+        document_scores[doc_id] = max(document_scores.get(doc_id, 0.0), similarity)
+
+    ranked = sorted(document_scores.items(), key=lambda item: item[1], reverse=True)
+    return ranked[:top_k], sections
+
+
+def _chunk_hits(
+    conn: psycopg.Connection,
+    query_vector: Vector,
+    filter_sql: str,
+    filter_params: list[list[str]],
+    top_k: int,
+) -> tuple[list[tuple[str, float]], dict[str, str]]:
+    """Best chunk similarity per document, plus that document's best section.
+
+    ``max(...) OVER the whole table`` would be expensive, so the grouping is
+    done in SQL and only ``top_k`` documents are brought back.
+    """
+
+    join = " JOIN indexed_documents d ON d.id = c.document_id"
+    clause = "c.embedding IS NOT NULL AND d.indexing_status <> 'DELETED'" + filter_sql
+
+    hits = conn.execute(
+        f"""
+        SELECT c.document_id::text, max(1 - (c.embedding <=> %s)) AS similarity
+        FROM document_chunks c{join}
+        WHERE {clause}
+        GROUP BY c.document_id
+        ORDER BY similarity DESC
+        LIMIT %s
+        """,
+        [query_vector, *filter_params, top_k],
+    ).fetchall()
+    if not hits:
+        return [], {}
+
+    doc_ids = [row[0] for row in hits]
+    headings = conn.execute(
+        """
+        SELECT DISTINCT ON (document_id)
+               document_id::text,
+               COALESCE(NULLIF(heading, ''), left(content, 120))
+        FROM document_chunks
+        WHERE document_id = ANY(%s::uuid[])
+        ORDER BY document_id, (1 - (embedding <=> %s)) DESC
+        """,
+        (doc_ids, query_vector),
+    ).fetchall()
+
+    section_by_doc = {row[0]: row[1] for row in headings}
+    scores = [(row[0], max(0.0, min(1.0, float(row[1])))) for row in hits]
+    return scores, section_by_doc
+
+
+def _semantic_tfidf(
+    conn: psycopg.Connection,
+    query: str,
+    top_k: int,
+    sources: Iterable[str] | None,
+) -> list[tuple[str, float]]:
+    filter_sql, filter_params = source_filter_clause(list(sources) if sources else None)
+    rows = conn.execute(
+        f"SELECT id::text, title, body FROM indexed_documents "
+        f"WHERE indexing_status <> 'DELETED'{filter_sql}",
+        filter_params,
+    ).fetchall()
+    if not rows:
+        return []
+    index = build_tfidf_index([(row[0], f"{row[1]}\n{row[2]}") for row in rows])
+    return index.score(query)[:top_k]
+
+
+def embeddings_backend() -> str:
+    """Human-readable description of the active semantic backend."""
+
+    settings = get_settings()
+    if settings.retrieval_embeddings_enabled and sentence_transformers_available():
+        return f"pgvector+{settings.embedding_model}"
+    return "tfidf-fallback"

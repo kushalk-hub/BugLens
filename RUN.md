@@ -1,0 +1,235 @@
+# Running BugLens
+
+How to run the full BugLens stack (backend API + React frontend) on your machine.
+
+BugLens is a **modular monolith**: a FastAPI backend served at `/api/v1` and a separately-run
+React/Vite frontend. The database is PostgreSQL 16 + pgvector.
+
+---
+
+## 1. Prerequisites
+
+| Tool | Version | Needed for |
+|---|---|---|
+| Python | 3.11+ | Backend (`backend/`, `ai/`, `retrieval/`) |
+| Node.js / npm | Node 20+, npm 10+ | Frontend (`frontend/`) |
+| Docker Desktop | Recent | PostgreSQL container (or the full stack) |
+| OpenRouter API key | free tier, optional | Real LLM planning (`LLM_PROVIDER=openrouter`) |
+
+The `ml` extra (torch / sentence-transformers) enables embedding-based semantic search. Without it,
+retrieval automatically falls back to keyword + fuzzy search.
+
+---
+
+## 2. Create the environment file
+
+```powershell
+# from the repository root
+Copy-Item .env.example .env
+```
+
+The defaults work for local development. `.env` is git-ignored. The frontend reads
+`VITE_API_BASE_URL` (falling back to `http://localhost:8000/api/v1`, so no frontend `.env` is
+strictly required for local dev).
+
+---
+
+## 3. Quick start
+
+Run the database, then the backend, then the frontend (three terminals).
+
+### 3.1 Start PostgreSQL
+
+```powershell
+docker compose up -d postgres
+```
+
+Starts `pgvector/pgvector:pg16`. On a **fresh** volume it also applies `database/schema.sql`. On an
+existing volume, apply pending migrations instead (see [§4](#4-schema-migrations-and-seed-data)).
+
+### 3.2 Install backend dependencies and run the API
+
+```powershell
+# from the repo root
+.venv\Scripts\python.exe -m pip install -e ".[db,dev]"
+.venv\Scripts\python.exe -m uvicorn backend.app.main:app --reload --port 8000
+```
+
+If you do not have a virtualenv yet:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -e ".[db,dev]"
+```
+
+Add `ml` for embedding-based semantic search: `pip install -e ".[db,dev,ml]"`.
+
+### 3.3 Run the frontend
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Open <http://localhost:5173>.
+
+---
+
+## 4. Schema migrations and seed data
+
+A fresh Postgres volume has `database/schema.sql` applied automatically by the container's initdb.
+An **existing** volume does not, so bring it up to date with the migration runner:
+
+```powershell
+.venv\Scripts\python.exe scripts\migrate.py          # apply what is pending (idempotent)
+.venv\Scripts\python.exe scripts\migrate.py --check  # report only; exits 1 when pending
+```
+
+The historical documents (RCAs, issues, pages) are loaded by a script:
+
+```powershell
+.venv\Scripts\python.exe scripts\load_seeds.py
+```
+
+Useful options:
+
+```powershell
+# a specific JSON/CSV corpus, limited rows, without embeddings
+.venv\Scripts\python.exe scripts\load_seeds.py --seed data/processed/issues.csv --limit 200 --no-embed
+```
+
+Both scripts print a per-source report (indexed / updated / skipped / failed) and exit non-zero if
+anything failed — an empty index is never reported as success.
+
+### Sync real Confluence pages (optional)
+
+Requires `CONFLUENCE_BASE_URL` / `CONFLUENCE_EMAIL` / `CONFLUENCE_API_TOKEN` in `.env`; without them
+the command fails fast instead of pretending it synced:
+
+```powershell
+.venv\Scripts\python.exe scripts\sync_confluence.py --spaces ENG,RCA
+.venv\Scripts\python.exe scripts\sync_confluence.py --since 2026-01-01 --no-embed
+.venv\Scripts\python.exe scripts\sync_confluence.py --spaces ENG --full --prune
+```
+
+Incremental by default; `--full --prune` removes pages that no longer exist upstream.
+
+---
+
+## 5. Run without PostgreSQL (in-memory mode)
+
+Useful when Docker is unavailable. Investigations are kept in memory for the process lifetime and
+retrieval returns no history (honest) instead of failing:
+
+```powershell
+$env:INVESTIGATION_REPOSITORY = "memory"
+.venv\Scripts\python.exe -m uvicorn backend.app.main:app --reload --port 8000
+```
+
+---
+
+## 6. Enable the real LLM (optional)
+
+The default `LLM_PROVIDER=heuristic` runs fully offline with a deterministic planner. To use a real
+model, set these in `.env`:
+
+```
+LLM_PROVIDER=openrouter
+OPENROUTER_API_KEY=your-free-tier-key
+OPENROUTER_MODEL=openrouter/free
+```
+
+On a missing key, rate limit, or network error, BugLens automatically falls back to the heuristic
+plan — an investigation never fails because of the model.
+
+---
+
+## 7. Run the full stack with Docker
+
+```powershell
+docker compose build     # build backend + frontend images
+docker compose up        # postgres + backend + frontend
+```
+
+The backend container runs `python scripts/migrate.py` before starting, so an existing database
+volume is upgraded on every boot (migrations are idempotent).
+
+By default the backend image installs only the core + `db` dependencies, so containerized retrieval
+uses keyword + fuzzy search and reports the TF-IDF fallback honestly. To enable real vector search
+(torch + sentence-transformers, a much larger image):
+
+```powershell
+docker compose build backend --build-arg INSTALL_ML=true
+```
+
+Or set `INSTALL_ML=true` in `.env` — the compose file forwards it as a build arg.
+
+One-shot operations reuse the backend image:
+
+```powershell
+docker compose run --rm backend python scripts/migrate.py            # migrations only
+docker compose run --rm backend python scripts/load_seeds.py          # index a seed corpus
+docker compose run --rm backend python scripts/sync_confluence.py --spaces ENG
+```
+
+`database/` and `scripts/` are bind-mounted read-only, so corpora and migrations are always the ones
+on disk — no image rebuild needed after editing them.
+
+---
+
+## 8. Tests and lint
+
+### Backend
+
+```powershell
+# from the repo root
+.venv\Scripts\python.exe -m ruff check .            # lint
+.venv\Scripts\python.exe -m pytest -o addopts="" -q # tests
+```
+
+DB-backed retrieval tests are **skipped** unless PostgreSQL is running.
+
+### Frontend
+
+```powershell
+cd frontend
+npm test        # vitest (jsdom)
+npm run build   # tsc -b && vite build
+npm run lint    # eslint
+```
+
+---
+
+## 9. Service URLs
+
+| Service | URL |
+|---|---|
+| Frontend (React) | http://localhost:5173 |
+| Backend API | http://localhost:8000/api/v1 |
+| Health probe | http://localhost:8000/api/v1/health |
+| Swagger / OpenAPI | http://localhost:8000/docs |
+
+`GET /api/v1/health` returns `200` when the database is reachable and `503` (degraded) otherwise.
+
+---
+
+## 10. Troubleshooting
+
+| Symptom | Cause / fix |
+|---|---|
+| `/health` returns `503` with `database: down` | Postgres is not running — `docker compose up -d postgres`. |
+| Port `5432` already in use | Another Postgres is running — change `POSTGRES_PORT` in `.env`. |
+| Backend import errors | Reinstall from the repo root: `pip install -e ".[db,dev]"`. |
+| Frontend cannot reach the API | Check `VITE_API_BASE_URL` and that `CORS_ALLOW_ORIGINS` includes `http://localhost:5173`. |
+| `npm install` fails behind a proxy | Configure the npm proxy; a `package-lock.json` is committed so `npm ci` works. |
+| Reports show empty history / code locations | Expected when the DB is down, seeds are not loaded, or `code_intelligence/` is not integrated — the report lists these under `limitations`. |
+| Search returns `[]` right after `docker compose up` | The stack ships the **schema only** — no documents. Load a corpus: `docker compose run --rm backend python scripts/load_seeds.py`. |
+| `embedding_backend` reports `tfidf-fallback` | `sentence-transformers` is not installed (the default image). Rebuild with `INSTALL_ML=true` for real vector search — keyword/fuzzy search still works. |
+| A retriever shows `FAILED` in `retrieval_methods` | That stage errored (see `failures`); the other stages still returned results. Check `pgvector`/`pg_trgm` extensions and the DB connection. |
+| LLM planning seems ignored | `LLM_PROVIDER=heuristic` is the default; set `openrouter` + a key to enable the model. |
+
+---
+
+For architecture and contracts, see [`README.md`](README.md),
+[`docs/architecture/`](docs/architecture/), and [`docs/api/API_CONTRACTS.md`](docs/api/API_CONTRACTS.md).

@@ -1,6 +1,8 @@
 # frontend/ — React + Vite + TypeScript + Tailwind
 
-Status: **Planned** (folder scaffold only). No components exist yet.
+Status: **Spec complete, implementation pending.** See
+[`FRONTEND_BUILD_SPEC.md`](./FRONTEND_BUILD_SPEC.md) for the full build specification to generate the
+app (used with Antigravity). No components exist yet.
 
 ## Project workstreams (demo scope)
 

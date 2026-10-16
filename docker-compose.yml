@@ -1,7 +1,11 @@
 # ============================================================
 # BugLens local development stack
 #   docker compose up -d postgres      # just the DB
-#   docker compose up                  # full stack
+#   docker compose up                  # full stack (applies migrations on start)
+#   docker compose build backend --build-arg INSTALL_ML=true   # real embeddings
+#   docker compose run --rm backend python scripts/migrate.py          # migrations only
+#   docker compose run --rm backend python scripts/load_seeds.py       # index seed corpus
+#   docker compose run --rm backend python scripts/sync_confluence.py --spaces ENG
 # NOTE: the test sandbox is a separate, isolated container and is
 # NOT part of this compose file (see code_intelligence/README.md).
 # ============================================================
@@ -30,6 +34,9 @@ services:
     build:
       context: .
       dockerfile: docker/backend.Dockerfile
+      args:
+        # Set INSTALL_ML=true in .env for real vector search (larger image).
+        INSTALL_ML: ${INSTALL_ML:-false}
     container_name: buglens-backend
     restart: unless-stopped
     depends_on:
@@ -42,6 +49,22 @@ services:
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openai/gpt-4o-mini}
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-sentence-transformers/all-MiniLM-L6-v2}
+      RETRIEVAL_EMBEDDINGS_ENABLED: ${RETRIEVAL_EMBEDDINGS_ENABLED:-true}
+      RETRIEVAL_TOP_K: ${RETRIEVAL_TOP_K:-10}
+      RETRIEVAL_MIN_SCORE: ${RETRIEVAL_MIN_SCORE:-0.01}
+      RETRIEVAL_STORE_CHUNKS: ${RETRIEVAL_STORE_CHUNKS:-true}
+      RERANKER_ENABLED: ${RERANKER_ENABLED:-false}
+      CONFLUENCE_BASE_URL: ${CONFLUENCE_BASE_URL:-}
+      CONFLUENCE_EMAIL: ${CONFLUENCE_EMAIL:-}
+      CONFLUENCE_API_TOKEN: ${CONFLUENCE_API_TOKEN:-}
+      CONFLUENCE_SPACES: ${CONFLUENCE_SPACES:-}
+      CONFLUENCE_CQL: ${CONFLUENCE_CQL:-}
+      CONFLUENCE_SYNC_ENABLED: ${CONFLUENCE_SYNC_ENABLED:-false}
+      JIRA_BASE_URL: ${JIRA_BASE_URL:-}
+      JIRA_EMAIL: ${JIRA_EMAIL:-}
+      JIRA_API_TOKEN: ${JIRA_API_TOKEN:-}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      GITHUB_DEFAULT_REPO: ${GITHUB_DEFAULT_REPO:-}
     ports:
       - "${APP_PORT:-8000}:8000"
     volumes:
@@ -50,7 +73,13 @@ services:
       - ./ai:/app/ai:ro
       - ./retrieval:/app/retrieval:ro
       - ./code_intelligence:/app/code_intelligence:ro
-    command: uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --reload
+      # Schema + migrations + seed corpora stay live so an existing volume can be
+      # brought up to date without rebuilding the image.
+      - ./database:/app/database:ro
+      - ./scripts:/app/scripts:ro
+    # Apply pending migrations before serving; the API is meaningless against an
+    # out-of-date schema. Re-running is safe (every migration is idempotent).
+    command: sh -c "python scripts/migrate.py && exec uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --reload"
 
   frontend:
     build:

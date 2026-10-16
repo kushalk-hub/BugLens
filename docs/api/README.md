@@ -25,6 +25,7 @@ Shared models live in [`../../shared/api_contracts/`](../../shared/api_contracts
 | `GET` | `/api/v1/investigations/{investigation_id}/report` | Retrieve the structured investigation report |
 | `POST` | `/api/v1/webhooks/jira` | Receive Jira webhook events |
 | `POST` | `/api/v1/webhooks/github` | Receive GitHub webhook events |
+| `POST` | `/api/v1/search` | Query historical evidence (hybrid vector + keyword + fuzzy) |
 | `GET` | `/api/v1/health` | Check application health |
 
 ### Purpose of each endpoint
@@ -34,6 +35,7 @@ Shared models live in [`../../shared/api_contracts/`](../../shared/api_contracts
 - **GET /investigations/{id}/report** — the evidence report once the investigation is complete.
 - **POST /webhooks/jira** — ingest Jira events (signature-verified, duplicate-safe).
 - **POST /webhooks/github** — ingest GitHub events (signature-verified, duplicate-safe).
+- **POST /search** — search indexed history directly; returns results plus retrieval diagnostics.
 - **GET /health** — liveness/readiness for the app and its dependencies.
 
-> These are **not implemented** yet. See `API_CONTRACTS.md` for the full specification.
+> See `API_CONTRACTS.md` for the full specification, validation rules and error codes.

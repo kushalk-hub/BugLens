@@ -1,0 +1,56 @@
+[
+  {
+    "source_type": "RCA",
+    "external_id": "PAY-108",
+    "title": "PAY-108 coupon and discount ordering",
+    "body": "Symptom: Totals were larger than expected when a percentage coupon and a percentage discount were combined.\nRoot cause: The coupon was computed against the original subtotal instead of the amount remaining after the discount.\nAffected files and functions: shop/pricing.py apply_discount, apply_coupon, calculate_total.\nFix: Compute the coupon on the discounted amount.\nHow it was detected: A unit test combining a discount and a coupon failed.\nPrevention: Order-of-operations tests for promotions.",
+    "source_url": "confluence://RCA/PAY-108",
+    "affected_files": ["shop/pricing.py"],
+    "synthetic": true
+  },
+  {
+    "source_type": "GITHUB_ISSUE",
+    "external_id": "GH-221",
+    "title": "Checkout crashes when an item price is missing",
+    "body": "Symptom: Checkout raised TypeError when a cart item had no price set.\nRoot cause: calculate_total summed item.price without guarding None.\nAffected files and functions: shop/cart.py calculate_total, shop/models.py CartItem.\nFix: Treat None price as an error surfaced to the user instead of crashing the request.\nHow it was detected: A fuzzing test added an item with price None.",
+    "source_url": "https://github.com/example/shop/issues/221",
+    "affected_files": ["shop/cart.py", "shop/models.py"],
+    "synthetic": true
+  },
+  {
+    "source_type": "JIRA",
+    "external_id": "CHECKOUT-57",
+    "title": "Incorrect tax rounding for multi-item orders",
+    "body": "Symptom: Tax was off by one cent on orders with several items.\nRoot cause: Tax was rounded per line item and then summed, accumulating rounding error.\nAffected files and functions: shop/tax.py compute_tax.\nFix: Round once on the order total using banker's rounding.\nPrevention: Golden tests with multi-item totals.",
+    "source_url": "https://example.atlassian.net/browse/CHECKOUT-57",
+    "affected_files": ["shop/tax.py"],
+    "synthetic": true
+  },
+  {
+    "source_type": "RCA",
+    "external_id": "INV-409",
+    "title": "INV-409 intermittent timeout in inventory lookup",
+    "body": "Symptom: Inventory lookups timed out intermittently under load.\nRoot cause: A synchronous network call ran inside the request handler without a timeout.\nAffected files and functions: shop/inventory.py reserve_stock, get_stock.\nFix: Added an explicit timeout and a bounded retry.\nHow it was detected: Load test observed p99 latency spikes.",
+    "source_url": "confluence://RCA/INV-409",
+    "affected_files": ["shop/inventory.py"],
+    "synthetic": true
+  },
+  {
+    "source_type": "CONFLUENCE",
+    "external_id": "PRICING-RULES",
+    "title": "Pricing and promotion application rules",
+    "body": "Discounts apply before coupons. Coupons are capped at the post-discount subtotal. Rounding happens once at the order total. These rules exist to avoid double counting and rounding drift.",
+    "source_url": "https://example.atlassian.net/wiki/spaces/SHOP/pages/12345",
+    "affected_files": ["shop/pricing.py"],
+    "synthetic": true
+  },
+  {
+    "source_type": "GITHUB_PR",
+    "external_id": "PR-512",
+    "title": "Refactor pricing pipeline into ordered steps",
+    "body": "Refactors calculate_total into an explicit ordered list of pricing steps so discounts and coupons cannot be applied out of order. Adds tests for step ordering and idempotency.\nAffected files: shop/pricing.py.",
+    "source_url": "https://github.com/example/shop/pull/512",
+    "affected_files": ["shop/pricing.py"],
+    "synthetic": true
+  }
+]

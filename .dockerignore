@@ -1,0 +1,65 @@
+# ============================================================
+# BugLens .dockerignore
+# Keep the build context small and secret-free. Prefer listing
+# what to exclude rather than what to include.
+# ============================================================
+
+# --- VCS & editor ---
+.git
+.gitignore
+.github
+.idea
+.vscode
+*.swp
+.DS_Store
+Thumbs.db
+
+# --- Secrets & local config ---
+.env
+.env.*
+*.pem
+*.key
+secrets/
+credentials/
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.venv/
+venv/
+env/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.tox/
+htmlcov/
+.coverage
+coverage.xml
+
+# --- Node / frontend ---
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# --- Large local data (not needed in images) ---
+archive*/
+data/raw/
+data/processed/
+models/
+*.onnx
+*.bin
+*.safetensors
+docker/volumes/
+pgdata/
+test_artifacts/
+*.sql.gz
+*.log
+!data/sample_app.log
+
+# --- Docs & reports (small, but not required at runtime) ---
+docs/
+*.md
+!README.md

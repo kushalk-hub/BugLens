@@ -36,6 +36,7 @@ htmlcov/
 node_modules/
 frontend/dist/
 frontend/.vite/
+*.tsbuildinfo
 *.local
 npm-debug.log*
 yarn-debug.log*
@@ -60,6 +61,12 @@ pgdata/
 sample_repo/.pytest_cache/
 test_artifacts/
 *.log
+
+# --- Datasets (large / downloaded / generated; keep small curated seeds committed) ---
+archive*/
+data/raw/
+data/processed/
+!data/sample_app.log
 
 # --- OS / editor ---
 .DS_Store

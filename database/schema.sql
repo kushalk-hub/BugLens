@@ -74,6 +74,26 @@ CREATE TABLE IF NOT EXISTS indexed_documents (
     affected_files text[] NOT NULL DEFAULT '{}',
     synthetic      boolean NOT NULL DEFAULT true,
     content_hash   text NOT NULL,
+
+    -- Source identity (source-aware retrieval) and structured metadata.
+    source_system     text NOT NULL DEFAULT '',
+    space_key         text,
+    project_key       text,
+    component         text,
+    metadata          jsonb NOT NULL DEFAULT '{}',
+    source_modified_at timestamptz,
+    last_indexed_at   timestamptz NOT NULL DEFAULT now(),
+
+    -- Indexing / embedding observability. Allowed values (enforced in Python,
+    -- shared/api_contracts + retrieval.ingest):
+    --   indexing_status : PENDING | INDEXED | FAILED | SKIPPED
+    --   embedding_status: EMBEDDED | FAILED | STALE | SKIPPED | NOT_REQUESTED | UNKNOWN
+    indexing_status   text NOT NULL DEFAULT 'INDEXED',
+    embedding_status  text NOT NULL DEFAULT 'UNKNOWN',
+    embedding_model   text,
+    embedding_dim     integer,
+    chunk_count       integer NOT NULL DEFAULT 0,
+
     embedding      vector(384),
     tsv            tsvector GENERATED ALWAYS AS (to_tsvector('english', title || ' ' || body)) STORED,
     created_at     timestamptz NOT NULL DEFAULT now(),
@@ -82,6 +102,9 @@ CREATE TABLE IF NOT EXISTS indexed_documents (
 
 CREATE INDEX IF NOT EXISTS idx_documents_tsv ON indexed_documents USING GIN (tsv);
 CREATE INDEX IF NOT EXISTS idx_documents_title_trgm ON indexed_documents USING GIN (title gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS idx_documents_source_type ON indexed_documents (source_type);
+CREATE INDEX IF NOT EXISTS idx_documents_embedding_status ON indexed_documents (embedding_status);
+CREATE INDEX IF NOT EXISTS idx_documents_source_modified ON indexed_documents (source_modified_at DESC);
 -- ivfflat needs rows to train; created here with a modest list count. Tune later.
 CREATE INDEX IF NOT EXISTS idx_documents_embedding
     ON indexed_documents USING ivfflat (embedding vector_cosine_ops) WITH (lists = 100);
@@ -94,13 +117,19 @@ CREATE TABLE IF NOT EXISTS document_chunks (
     document_id uuid NOT NULL REFERENCES indexed_documents (id) ON DELETE CASCADE,
     chunk_index integer NOT NULL CHECK (chunk_index >= 0),
     content     text NOT NULL,
+    heading     text,
     embedding   vector(384),
+    -- Same value set as indexed_documents.embedding_status.
+    embedding_status text NOT NULL DEFAULT 'UNKNOWN',
+    embedding_model  text,
     created_at  timestamptz NOT NULL DEFAULT now(),
     UNIQUE (document_id, chunk_index)
 );
 
 CREATE INDEX IF NOT EXISTS idx_chunks_embedding
     ON document_chunks USING ivfflat (embedding vector_cosine_ops) WITH (lists = 100);
+CREATE INDEX IF NOT EXISTS idx_chunks_heading_trgm
+    ON document_chunks USING gin (heading gin_trgm_ops);
 
 -- ---------------------------------------------------------------------------
 -- source_references (retrieved document -> investigation, with provenance)
@@ -151,6 +180,27 @@ CREATE TABLE IF NOT EXISTS investigation_hypotheses (
 );
 
 CREATE INDEX IF NOT EXISTS idx_hypotheses_investigation ON investigation_hypotheses (investigation_id);
+
+-- ---------------------------------------------------------------------------
+-- investigation_plans (facts / hypotheses / steps / unknowns snapshot)
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS investigation_plans (
+    investigation_id uuid PRIMARY KEY REFERENCES investigations (id) ON DELETE CASCADE,
+    facts            jsonb NOT NULL DEFAULT '[]',
+    hypotheses       jsonb NOT NULL DEFAULT '[]',
+    steps            jsonb NOT NULL DEFAULT '[]',
+    unknowns         jsonb NOT NULL DEFAULT '[]',
+    source           text NOT NULL DEFAULT 'heuristic'
+                     CHECK (source IN ('heuristic','llm','fallback')),
+    retrieval        jsonb,
+    created_at       timestamptz NOT NULL DEFAULT now(),
+    updated_at       timestamptz NOT NULL DEFAULT now()
+);
+
+DROP TRIGGER IF EXISTS trg_investigation_plans_updated_at ON investigation_plans;
+CREATE TRIGGER trg_investigation_plans_updated_at
+    BEFORE UPDATE ON investigation_plans
+    FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
 -- ---------------------------------------------------------------------------
 -- test_runs
@@ -208,6 +258,50 @@ CREATE TABLE IF NOT EXISTS review_decisions (
 
 CREATE INDEX IF NOT EXISTS idx_review_decisions_investigation
     ON review_decisions (investigation_id, created_at DESC);
+
+-- ---------------------------------------------------------------------------
+-- embedding_runs (one row per re-embedding / ingestion batch)
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS embedding_runs (
+    id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    model              text NOT NULL,
+    dim                integer NOT NULL,
+    status             text NOT NULL DEFAULT 'RUNNING'
+                       CHECK (status IN ('RUNNING','COMPLETED','FAILED')),
+    documents_seen     integer NOT NULL DEFAULT 0,
+    documents_embedded integer NOT NULL DEFAULT 0,
+    documents_failed   integer NOT NULL DEFAULT 0,
+    error              text,
+    started_at         timestamptz NOT NULL DEFAULT now(),
+    finished_at        timestamptz
+);
+
+-- ---------------------------------------------------------------------------
+-- Additive columns (migration 0003). CREATE TABLE IF NOT EXISTS above is a
+-- no-op on databases created before these columns existed, so re-running this
+-- file brings an existing schema up to date. Idempotent.
+-- ---------------------------------------------------------------------------
+ALTER TABLE indexed_documents ADD COLUMN IF NOT EXISTS source_system      text NOT NULL DEFAULT '';
+ALTER TABLE indexed_documents ADD COLUMN IF NOT EXISTS space_key          text;
+ALTER TABLE indexed_documents ADD COLUMN IF NOT EXISTS project_key        text;
+ALTER TABLE indexed_documents ADD COLUMN IF NOT EXISTS component          text;
+ALTER TABLE indexed_documents ADD COLUMN IF NOT EXISTS metadata           jsonb NOT NULL DEFAULT '{}';
+ALTER TABLE indexed_documents ADD COLUMN IF NOT EXISTS source_modified_at timestamptz;
+ALTER TABLE indexed_documents ADD COLUMN IF NOT EXISTS last_indexed_at    timestamptz NOT NULL DEFAULT now();
+ALTER TABLE indexed_documents ADD COLUMN IF NOT EXISTS indexing_status    text NOT NULL DEFAULT 'INDEXED';
+ALTER TABLE indexed_documents ADD COLUMN IF NOT EXISTS embedding_status   text NOT NULL DEFAULT 'UNKNOWN';
+ALTER TABLE indexed_documents ADD COLUMN IF NOT EXISTS embedding_model    text;
+ALTER TABLE indexed_documents ADD COLUMN IF NOT EXISTS embedding_dim      integer;
+ALTER TABLE indexed_documents ADD COLUMN IF NOT EXISTS chunk_count        integer NOT NULL DEFAULT 0;
+
+ALTER TABLE document_chunks ADD COLUMN IF NOT EXISTS heading          text;
+ALTER TABLE document_chunks ADD COLUMN IF NOT EXISTS embedding_model  text;
+ALTER TABLE document_chunks ADD COLUMN IF NOT EXISTS embedding_status text NOT NULL DEFAULT 'UNKNOWN';
+
+-- ---------------------------------------------------------------------------
+-- Additive columns (migration 0004). Retrieval diagnostics for the report.
+-- ---------------------------------------------------------------------------
+ALTER TABLE investigation_plans ADD COLUMN IF NOT EXISTS retrieval jsonb;
 
 -- ============================================================================
 -- End of schema
