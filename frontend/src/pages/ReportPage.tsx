@@ -19,6 +19,7 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { EvidenceCard } from '@/components/EvidenceCard';
 import { ErrorBanner } from '@/components/ErrorBanner';
 import { Spinner } from '@/components/Spinner';
+import { GraphView } from '@/components/GraphView';
 import type { ReportResponse, Hypothesis, CodeLocation, TestRun } from '@/types';
 import { cn } from '@/lib/utils';
 
@@ -149,20 +150,31 @@ function TestRunItem({ run }: { run: TestRun }) {
 
 function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
+  const [failed, setFailed] = useState(false);
   const handleCopy = () => {
+    setFailed(false);
+    if (!navigator.clipboard?.writeText) {
+      setFailed(true);
+      return;
+    }
     navigator.clipboard.writeText(text).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-    }).catch(() => {});
+    }).catch(() => setFailed(true));
   };
   return (
-    <button
-      onClick={handleCopy}
-      className="flex items-center gap-1 text-xs text-text-muted hover:text-accent-green border border-border hover:border-accent-green/30 px-2 py-1 rounded transition-colors"
-    >
-      {copied ? <CheckCheck className="w-3 h-3 text-accent-green" /> : <Copy className="w-3 h-3" />}
-      {copied ? 'Copied!' : 'Copy report'}
-    </button>
+    <span className="flex flex-col items-end gap-1">
+      <button
+        onClick={handleCopy}
+        className="flex items-center gap-1 text-xs text-text-muted hover:text-accent-green border border-border hover:border-accent-green/30 px-2 py-1 rounded transition-colors"
+      >
+        {copied ? <CheckCheck className="w-3 h-3 text-accent-green" /> : <Copy className="w-3 h-3" />}
+        {copied ? 'Copied!' : 'Copy report'}
+      </button>
+      {failed && (
+        <span className="text-[10px] text-text-muted">Copy unavailable in this browser.</span>
+      )}
+    </span>
   );
 }
 
@@ -188,7 +200,14 @@ export function ReportPage() {
   };
 
   useEffect(() => {
-    if (investigationId) fetchReport();
+    if (investigationId) {
+      fetchReport();
+    } else {
+      setLoading(false);
+      setError(new ApiError('VALIDATION_ERROR', 'Missing investigation ID.', 400, [
+        { field: 'id', issue: 'No investigation ID in the URL.' },
+      ]));
+    }
     return () => { if (retryTimer.current) clearTimeout(retryTimer.current); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [investigationId]);
@@ -223,6 +242,11 @@ export function ReportPage() {
   }
 
   if (!report) return null;
+
+  const graphifyTemplate = import.meta.env.VITE_GRAPHIFY_URL_TEMPLATE as string | undefined;
+  const graphifySrc = graphifyTemplate
+    ? graphifyTemplate.replace('{id}', report.investigation_id)
+    : null;
 
   const reportText = `BugLens Investigation Report
 Investigation ID: ${report.investigation_id}
@@ -305,7 +329,7 @@ Policy: ${report.policy_version}`;
           <p className="text-sm text-text-muted">No hypotheses were generated.</p>
         ) : (
           <div className="space-y-2">
-            {report.hypotheses.map((h, i) => <HypothesisItem key={i} h={h} />)}
+            {report.hypotheses.map((h) => <HypothesisItem key={`${h.status}:${h.statement.slice(0, 48)}`} h={h} />)}
           </div>
         )}
       </div>
@@ -314,10 +338,12 @@ Policy: ${report.policy_version}`;
       <div className="rounded-lg border border-border bg-bg-card p-5">
         <SectionHeader icon={<FileCode2 className="w-4 h-4" />} title="Code Locations" count={report.code_locations.length} />
         {report.code_locations.length === 0 ? (
-          <p className="text-sm text-text-muted italic">No code locations identified (not integrated yet).</p>
+          <p className="text-sm text-text-muted italic">No code locations identified for this investigation.</p>
         ) : (
           <div className="space-y-2">
-            {report.code_locations.map((loc, i) => <CodeLocationItem key={i} loc={loc} />)}
+            {report.code_locations.map((loc) => (
+              <CodeLocationItem key={`${loc.file_path}:${loc.symbol ?? ''}:${loc.start_line ?? ''}`} loc={loc} />
+            ))}
           </div>
         )}
       </div>
@@ -330,8 +356,8 @@ Policy: ${report.policy_version}`;
             <p className="text-sm text-text-muted">No confirmed facts.</p>
           ) : (
             <ul className="space-y-2">
-              {report.facts.map((f, i) => (
-                <li key={i} className="flex items-start gap-2 text-sm text-text-secondary">
+              {report.facts.map((f) => (
+                <li key={f.slice(0, 64)} className="flex items-start gap-2 text-sm text-text-secondary">
                   <span className="text-accent-green mt-0.5 shrink-0">✓</span>
                   {f}
                 </li>
@@ -346,8 +372,8 @@ Policy: ${report.policy_version}`;
             <p className="text-sm text-text-muted">No open questions.</p>
           ) : (
             <ul className="space-y-2">
-              {report.unknowns.map((u, i) => (
-                <li key={i} className="flex items-start gap-2 text-sm text-text-secondary">
+              {report.unknowns.map((u) => (
+                <li key={u.slice(0, 64)} className="flex items-start gap-2 text-sm text-text-secondary">
                   <span className="text-amber-400 mt-0.5 shrink-0">?</span>
                   {u}
                 </li>
@@ -364,9 +390,15 @@ Policy: ${report.policy_version}`;
           <p className="text-sm text-text-muted italic">No tests were run.</p>
         ) : (
           <div className="space-y-3">
-            {report.test_runs.map((run, i) => <TestRunItem key={i} run={run} />)}
+            {report.test_runs.map((run) => <TestRunItem key={`${run.command}:${run.started_at ?? ''}`} run={run} />)}
           </div>
         )}
+      </div>
+
+      {/* Repository graph */}
+      <div className="rounded-lg border border-border bg-bg-card p-5">
+        <SectionHeader icon={<FileCode2 className="w-4 h-4" />} title="Repository Graph" />
+        <GraphView src={graphifySrc} />
       </div>
 
       {/* Limitations — always shown */}
@@ -376,8 +408,8 @@ Policy: ${report.policy_version}`;
           {report.limitations.length === 0 ? (
             <p className="text-sm text-amber-300/80">No limitations reported.</p>
           ) : (
-            report.limitations.map((l, i) => (
-              <div key={i} className="flex items-start gap-2 text-sm text-amber-200/80">
+            report.limitations.map((l) => (
+              <div key={l.slice(0, 64)} className="flex items-start gap-2 text-sm text-amber-200/80">
                 <AlertTriangle className="w-3.5 h-3.5 text-amber-400 mt-0.5 shrink-0" />
                 {l}
               </div>

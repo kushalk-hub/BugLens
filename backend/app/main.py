@@ -9,8 +9,10 @@ from backend.app.api.v1.investigations import router as investigations_router
 from backend.app.api.v1.search import router as search_router
 from backend.app.api.v1.webhooks import router as webhook_router
 from backend.app.core.config import get_settings
-from shared.api_contracts.models import ErrorDetail, ErrorEnvelope, ErrorResponse
+from backend.app.core.database import is_reachable
+from shared.api_contracts.models import ErrorDetail, ErrorEnvelope, ErrorResponse, HealthResponse
 from shared.errors import BugLensError, ErrorCode
+from datetime import UTC, datetime
 
 
 def _validation_error_envelope(exc: RequestValidationError) -> dict:
@@ -63,6 +65,15 @@ def create_app() -> FastAPI:
         return JSONResponse(
             status_code=status.HTTP_400_BAD_REQUEST,
             content=_validation_error_envelope(error),
+        )
+
+    @app.get("/health", include_in_schema=False)
+    async def root_health():
+        db = "ok" if is_reachable() else "down"
+        return HealthResponse(
+            status="ok" if db == "ok" else "down",
+            components={"database": db, "llm": "unconfigured"},
+            time=datetime.now(UTC),
         )
 
     return app

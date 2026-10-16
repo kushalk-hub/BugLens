@@ -1,0 +1,1 @@
+{"record_id":"N/A","reason":"none_rejected_during_recovery","note":"No duplicates found in recovered bugs.jsonl (72 unique records). Rejected set empty; if future collection includes candidates, apply preprocess.py dedup gate."}
