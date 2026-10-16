@@ -209,16 +209,17 @@ and [`docs/workflows/investigation_workflow.md`](docs/workflows/investigation_wo
 
 | Area | Status | Notes |
 |---|---|---|
-| Folder structure | Scaffolded | All module folders and purpose READMEs exist |
-| Documentation | Scaffolded | Architecture, API, DB, team, workflow docs written |
-| `shared/` contracts | Scaffolded | Pydantic models + enums + errors exist as a first draft |
-| `database/schema.sql` | Scaffolded | PostgreSQL schema; demo adds a kept-in-sync SQLite adaptor |
-| Backend endpoints | Planned | `/api/v1/health` first; then investigations + report |
+| Folder structure | Implemented | All module folders and purpose READMEs exist |
+| Documentation | Implemented | Architecture, API, DB, team, workflow docs written |
+| `shared/` contracts | Scaffolded | Pydantic models + enums + errors as the frozen interface |
+| `database/schema.sql` | Implemented | PostgreSQL schema + migrations (`0001`–`0004`); pgvector |
+| Backend endpoints | Implemented (MVP) | Health, investigations, report |
 | Frontend UI | Planned | Bug form → status → report |
-| Retrieval | Planned | SQLite FTS5 + TF-IDF + RRF; RCA + simulated Confluence seeds |
-| AI planner | Planned | Deterministic heuristic; real LLM optional |
+| Retrieval | Implemented | pgvector + TF-IDF + pg_trgm + RRF; RCA + Confluence |
+| AI planner | Implemented (offline) | Deterministic heuristic; real LLM optional |
 | Code intelligence | Planned | AST index, `localize`, pytest run with allow-list |
 | Test execution | Planned | Subprocess + allow-list (demo); Docker sandbox (product) |
 
-> Nothing beyond the health endpoint should be described as working. See each module README for its
-> own status.
+> Retrieval, the database schema/migrations, and the backend MVP are implemented and verified
+> against a live PostgreSQL + pgvector instance (32,758 ingested documents; vector index partially
+> populated). See each module README for its own status.

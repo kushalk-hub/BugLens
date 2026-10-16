@@ -12,6 +12,7 @@ contributes nothing.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable, Mapping
 from typing import Any
 
@@ -20,6 +21,24 @@ _LABELS: dict[str, str] = {
     "fix": "Previous fix",
     "comments": "Comments",
 }
+
+#: Labels RCA records use in prose, mapped onto the structured metadata fields
+#: the RCA filter (``structured_only``) keys on.
+_RCA_SECTION_ALIASES: dict[str, str] = {
+    "root cause": "root_cause",
+    "rootcause": "root_cause",
+    "fix": "resolution",
+    "resolution": "resolution",
+    "previous fix": "resolution",
+    "trigger": "triggering_conditions",
+    "triggering conditions": "triggering_conditions",
+    "contributing factors": "contributing_factors",
+    "corrective actions": "corrective_actions",
+    "prevention": "preventive_actions",
+    "preventive actions": "preventive_actions",
+}
+
+_RCA_LABEL = re.compile(r"^\s*([A-Za-z][A-Za-z0-9 /'_-]{1,40}?)\s*:\s*(.*)$")
 
 
 def _format_comment(comment: Any) -> str:
@@ -82,3 +101,31 @@ def enrich_record_body(record: Mapping[str, Any]) -> str:
         previous_fix=record.get("previous_fix") or record.get("fix"),
         comments=record.get("comments"),
     )
+
+
+def extract_rca_metadata(body: str | None) -> dict[str, str]:
+    """Recover structured RCA fields from a labelled body.
+
+    RCA records frequently carry their signal as labelled prose (``Root cause: …``,
+    ``Fix: …``) instead of separate columns. This reads those labels back into the
+    structured fields the RCA filter keys on. It only ever copies text that is
+    present: an unrecognised or empty label yields nothing, and a value continues
+    onto following lines until the next label.
+    """
+
+    if not body:
+        return {}
+
+    found: dict[str, str] = {}
+    current: str | None = None
+    for raw_line in body.splitlines():
+        match = _RCA_LABEL.match(raw_line)
+        if match:
+            current = _RCA_SECTION_ALIASES.get(match.group(1).strip().lower())
+            value = match.group(2).strip()
+            if current and value:
+                prior = found.get(current)
+                found[current] = f"{prior} {value}".strip() if prior else value
+        elif current and raw_line.strip():
+            found[current] = f"{found[current]} {raw_line.strip()}".strip()
+    return found

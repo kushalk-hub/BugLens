@@ -18,11 +18,7 @@ import psycopg
 from pgvector import Vector
 
 from retrieval.config import get_settings
-from retrieval.embeddings.embed import (
-    embed_query,
-    embeddings_enabled,
-    sentence_transformers_available,
-)
+from retrieval.embeddings.embed import embed_query, sentence_transformers_available
 from retrieval.hybrid_search.filters import source_filter_clause
 from retrieval.indexing.tfidf import build_tfidf_index
 
@@ -52,7 +48,7 @@ def search_semantic_with_sections(
     if not query or not query.strip():
         return [], {}
 
-    if embeddings_enabled() and sentence_transformers_available():
+    if semantic_backend(conn).startswith("pgvector"):
         return _semantic_vectors(conn, query, top_k, sources)
     return _semantic_tfidf(conn, query, top_k, sources), {}
 
@@ -158,9 +154,39 @@ def _semantic_tfidf(
 
 
 def embeddings_backend() -> str:
-    """Human-readable description of the active semantic backend."""
+    """The configured semantic backend, without inspecting the index."""
+
+    return semantic_backend()
+
+
+def index_embedding_coverage(conn: psycopg.Connection) -> tuple[int, int]:
+    """Return ``(embedded, total)`` indexed-document counts.
+
+    Counts only non-deleted documents, matching what the retrievers consider.
+    """
+
+    row = conn.execute(
+        """
+        SELECT count(*) FILTER (WHERE embedding IS NOT NULL), count(*)
+        FROM indexed_documents
+        WHERE indexing_status <> 'DELETED'
+        """
+    ).fetchone()
+    return int(row[0]), int(row[1])
+
+
+def semantic_backend(conn: psycopg.Connection | None = None) -> str:
+    """The semantic backend that will actually be used for a search.
+
+    When embeddings are enabled *and* the model is available but the index
+    holds no vectors yet, this reports the TF-IDF path explicitly instead of
+    claiming ``pgvector`` — so diagnostics never advertise semantic search that
+    cannot run.
+    """
 
     settings = get_settings()
-    if settings.retrieval_embeddings_enabled and sentence_transformers_available():
-        return f"pgvector+{settings.embedding_model}"
-    return "tfidf-fallback"
+    if not (settings.retrieval_embeddings_enabled and sentence_transformers_available()):
+        return "tfidf-fallback"
+    if conn is not None and index_embedding_coverage(conn)[0] == 0:
+        return "tfidf-fallback (no stored vectors)"
+    return f"pgvector+{settings.embedding_model}"

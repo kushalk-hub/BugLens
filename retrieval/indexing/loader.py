@@ -23,8 +23,8 @@ import psycopg
 from retrieval.config import get_settings
 from retrieval.db import upsert_document_with_status
 from retrieval.embeddings.pipeline import EmbeddingStatus, embed_texts_batched
-from retrieval.indexing.chunker import chunk_sections, replace_chunks
-from retrieval.indexing.enrichment import enrich_record_body
+from retrieval.indexing.chunker import chunk_sections_with_headings, replace_chunks
+from retrieval.indexing.enrichment import enrich_record_body, extract_rca_metadata
 from retrieval.ingest.stats import IngestStats
 from retrieval.models import RCA_METADATA_FIELDS, Document
 
@@ -57,6 +57,13 @@ def normalize(
 
     title = title.strip()
     body = body.strip()
+    metadata = dict(metadata or {})
+    if source_type == "RCA":
+        # RCA records often keep root cause / fix as labelled prose; recover them
+        # so the structured-RCA filter can see documents that only encode it in
+        # the body. Explicit fields already present always win.
+        for field, value in extract_rca_metadata(body).items():
+            metadata.setdefault(field, value)
     return Document(
         source_type=source_type,
         external_id=str(external_id),
@@ -70,7 +77,7 @@ def normalize(
         space_key=space_key,
         project_key=project_key,
         component=component,
-        metadata=dict(metadata or {}),
+        metadata=metadata,
         source_modified_at=_parse_timestamp(source_modified_at),
     )
 
@@ -204,7 +211,7 @@ def load_documents(
 
     to_write: list[Document] = []
     to_embed: list[Document] = []
-    chunks_by_key: dict[tuple[str, str], list[str]] = {}
+    chunks_by_key: dict[tuple[str, str], list[tuple[str, str | None]]] = {}
 
     for doc in valid:
         key = (doc.source_type, doc.external_id)
@@ -223,7 +230,7 @@ def load_documents(
             continue
 
         if want_chunks:
-            chunks_by_key[key] = chunk_sections(doc.body, max_chars=chunk_size)
+            chunks_by_key[key] = chunk_sections_with_headings(doc.body, max_chars=chunk_size)
 
         to_write.append(doc)
         if embed and (force_reembed or not (unchanged and embedded_ok)):
@@ -246,7 +253,7 @@ def load_documents(
             key = (doc.source_type, doc.external_id)
             if not want_chunks:
                 continue
-            for index, chunk in enumerate(chunks_by_key.get(key, [])):
+            for index, (chunk, _heading) in enumerate(chunks_by_key.get(key, [])):
                 texts.append(chunk)
                 meta.append(("chunk", key, index))
 
@@ -300,7 +307,9 @@ def load_documents(
             )
             overwrite = False
 
-        chunks = chunks_by_key.get(key, [])
+        chunk_entries = chunks_by_key.get(key, [])
+        chunks = [content for content, _ in chunk_entries]
+        headings = [heading for _, heading in chunk_entries]
         embeddings_for_chunks: list[list[float] | None] | None = None
         if chunks:
             embeddings_for_chunks = [
@@ -335,6 +344,7 @@ def load_documents(
                     chunks=chunks,
                     embeddings=embeddings_for_chunks,
                     model=settings.embedding_model,
+                    headings=headings,
                 )
         except Exception as exc:  # noqa: BLE001 - reported, not raised
             stats.documents_failed += 1

@@ -8,9 +8,13 @@ Usage::
     python scripts/sync_confluence.py --cql 'label = "rca" and space in ("ENG")'
     python scripts/sync_confluence.py --spaces ENG --json
 
+    # Offline: index pages from a JSON export (no credentials needed)
+    python scripts/sync_confluence.py --exported database/seeds/confluence_export_sample.json
+
 Requires ``CONFLUENCE_BASE_URL``, ``CONFLUENCE_EMAIL`` and
-``CONFLUENCE_API_TOKEN``. Exits non-zero when the sync reported failures so CI
-and operators never mistake a partial sync for a clean one.
+``CONFLUENCE_API_TOKEN`` for a live sync; ``--exported`` needs none of them.
+Exits non-zero when the sync reported failures so CI and operators never mistake
+a partial sync for a clean one.
 """
 
 from __future__ import annotations
@@ -21,7 +25,11 @@ import sys
 from datetime import datetime
 
 from retrieval.db import connect
-from retrieval.integrations.confluence.sync import configured_spaces, sync_confluence
+from retrieval.integrations.confluence.sync import (
+    configured_spaces,
+    sync_confluence,
+    sync_confluence_exported,
+)
 
 
 def _parse_datetime(value: str) -> datetime:
@@ -35,6 +43,11 @@ def _parse_datetime(value: str) -> datetime:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Sync Confluence pages into BugLens.")
+    parser.add_argument(
+        "--exported",
+        default=None,
+        help="index pages from a JSON export instead of the live API (offline)",
+    )
     parser.add_argument(
         "--spaces",
         default=None,
@@ -89,18 +102,27 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     with connect() as conn:
-        stats = sync_confluence(
-            conn,
-            spaces=spaces or None,
-            cql=args.cql,
-            since=args.since,
-            limit=args.limit,
-            full=args.full,
-            prune=args.prune,
-            store_chunks=args.chunks,
-            force_reembed=args.reembed,
-            embed=not args.no_embed,
-        )
+        if args.exported:
+            stats = sync_confluence_exported(
+                conn,
+                args.exported,
+                store_chunks=args.chunks,
+                force_reembed=args.reembed,
+                embed=not args.no_embed,
+            )
+        else:
+            stats = sync_confluence(
+                conn,
+                spaces=spaces or None,
+                cql=args.cql,
+                since=args.since,
+                limit=args.limit,
+                full=args.full,
+                prune=args.prune,
+                store_chunks=args.chunks,
+                force_reembed=args.reembed,
+                embed=not args.no_embed,
+            )
 
     if args.json:
         print(json.dumps(stats.as_dict(), indent=2))

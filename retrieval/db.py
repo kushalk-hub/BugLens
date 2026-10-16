@@ -315,11 +315,15 @@ def documents_needing_embedding(
     dim: int | None = None,
     limit: int | None = None,
     force: bool = False,
+    include_missing_chunks: bool = False,
 ) -> list[str]:
     """Ids of documents whose stored embedding is missing, stale or failed.
 
     "Stale" means the vector was produced by a different model (or dimension),
-    which is exactly when re-embedding is required.
+    which is exactly when re-embedding is required. When
+    ``include_missing_chunks`` is set, a document is also selected when it has
+    section chunks that are still without a vector, so a reindex repairs chunk
+    embeddings too (not just the document-level vector).
     """
 
     if force:
@@ -331,6 +335,14 @@ def documents_needing_embedding(
             OR embedding_model IS DISTINCT FROM %s
             OR (embedding_dim IS DISTINCT FROM %s AND %s IS NOT NULL)
         """
+        if include_missing_chunks:
+            condition += """
+            OR EXISTS (
+                SELECT 1 FROM document_chunks dc
+                WHERE dc.document_id = indexed_documents.id
+                  AND dc.embedding IS NULL
+            )
+            """
     sql = f"""
         SELECT id::text
         FROM indexed_documents

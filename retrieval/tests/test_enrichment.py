@@ -5,6 +5,7 @@ from __future__ import annotations
 from retrieval.indexing.enrichment import (
     enrich_body,
     enrich_record_body,
+    extract_rca_metadata,
     format_comments,
 )
 
@@ -45,3 +46,29 @@ def test_enrich_record_body_reads_alternate_keys() -> None:
     assert enrich_record_body({"body": "b", "previous_fix": "the fix"}) == (
         "b\nPrevious fix: the fix"
     )
+
+
+def test_extract_rca_metadata_reads_labelled_body() -> None:
+    body = (
+        "Symptom: totals were larger than expected.\n"
+        "Root cause: the coupon used the pre-discount subtotal.\n"
+        "Affected files and functions: shop/pricing.py apply_coupon.\n"
+        "Fix: compute the coupon on the discounted amount."
+    )
+    metadata = extract_rca_metadata(body)
+    assert metadata["root_cause"] == "the coupon used the pre-discount subtotal."
+    assert metadata["resolution"] == "compute the coupon on the discounted amount."
+    # Unknown labels stop a section rather than leaking into the previous one.
+    assert "affected" not in " ".join(metadata).lower()
+
+
+def test_extract_rca_metadata_continues_multiline_values() -> None:
+    metadata = extract_rca_metadata("Root cause: first line\ncontinues here\nFix: done")
+    assert metadata == {"root_cause": "first line continues here", "resolution": "done"}
+
+
+def test_extract_rca_metadata_ignores_unlabelled_prose() -> None:
+    assert extract_rca_metadata("Just prose with no labels at all.") == {}
+    assert extract_rca_metadata("") == {}
+    assert extract_rca_metadata(None) == {}
+    assert extract_rca_metadata("Root cause:") == {}

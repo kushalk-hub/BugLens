@@ -65,7 +65,11 @@ def main() -> int:
             if expected_id in retrieved:
                 hits += 1
                 reciprocal_rank += 1.0 / (retrieved.index(expected_id) + 1)
-            precision_sum += len(results) / args.k if args.k else 0.0
+                # Each pair has exactly one relevant document, so P@k is 1/k on a
+                # hit and 0 otherwise — counting every returned row as relevant
+                # (the previous behaviour) measured nothing.
+                if args.k:
+                    precision_sum += 1.0 / args.k
 
     print(f"corpus            : {total_docs} documents ({embedded} embedded)")
     print(f"pairs total       : {len(pairs)}")

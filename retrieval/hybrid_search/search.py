@@ -30,8 +30,9 @@ from retrieval.hybrid_search.fuzzy import search_fuzzy
 from retrieval.hybrid_search.keyword import search_keyword
 from retrieval.hybrid_search.rrf import normalize_scores, rrf
 from retrieval.hybrid_search.semantic import (
-    embeddings_backend,
+    index_embedding_coverage,
     search_semantic_with_sections,
+    semantic_backend,
 )
 from retrieval.reranking.cross_encoder import rerank_with_status
 from shared.api_contracts.models import HistoryMatch
@@ -90,6 +91,9 @@ class RetrievalOutcome:
     fused_candidates: int = 0
     top_k: int = 0
     min_score: float = 0.0
+    embedded_documents: int = 0
+    indexed_documents: int = 0
+    warnings: list[str] = field(default_factory=list)
 
     @property
     def retrieval_methods(self) -> list[str]:
@@ -112,6 +116,7 @@ class RetrievalOutcome:
         failures = [
             f"{name}: {message}" for name, message in sorted(self.method_errors.items())
         ]
+        failures.extend(self.warnings)
         failures.extend(f"{name}: {reason}" for name, reason in self.sources_unavailable.items())
         if self.reranker_error:
             failures.append(f"reranker ({self.reranker}): {self.reranker_error}")
@@ -146,6 +151,8 @@ class RetrievalOutcome:
             "returned": len(self.matches),
             "top_k": self.top_k,
             "min_score": self.min_score,
+            "embedded_documents": self.embedded_documents,
+            "indexed_documents": self.indexed_documents,
             "ok": self.ok,
             "failures": self.failures,
         }
@@ -250,6 +257,8 @@ def _run_stages(
     query: str,
     limit: int,
     sources: list[str] | None,
+    *,
+    semantic_limit: int | None = None,
 ) -> tuple[list[list[str]], list[StageReport], dict[str, str]]:
     """Run each retriever, isolating failures so one broken stage never sinks all."""
 
@@ -262,7 +271,9 @@ def _run_stages(
         stages.append(StageReport(method=method, candidates=len(results)))
 
     try:
-        scored, section_map = search_semantic_with_sections(conn, query, limit, sources)
+        scored, section_map = search_semantic_with_sections(
+            conn, query, semantic_limit or limit, sources
+        )
         sections = section_map
         _record(RetrievalMethod.VECTOR, scored)
     except Exception as exc:  # noqa: BLE001 - a broken embedder must not kill search
@@ -321,9 +332,23 @@ def search_history_detailed(
             return outcome
 
         limit = settings.retrieval_candidate_limit or resolved_top_k
-        rankings, stages, sections = _run_stages(active, query, limit, normalized_sources)
+        semantic_limit = limit
+        if settings.retrieval_vector_candidate_limit:
+            semantic_limit = min(limit, settings.retrieval_vector_candidate_limit)
+        rankings, stages, sections = _run_stages(
+            active, query, limit, normalized_sources, semantic_limit=semantic_limit
+        )
         outcome.stages = stages
-        outcome.embedding_backend = embeddings_backend()
+        outcome.embedding_backend = semantic_backend(active)
+        outcome.embedded_documents, outcome.indexed_documents = index_embedding_coverage(
+            active
+        )
+        if outcome.embedding_backend == "tfidf-fallback (no stored vectors)":
+            outcome.warnings.append(
+                "semantic search is enabled and the embedding model is available, but "
+                "no indexed document carries a vector yet — results come from the "
+                "keyword, fuzzy and TF-IDF stages; run scripts/reindex_embeddings.py"
+            )
         if not rankings:
             return outcome
 

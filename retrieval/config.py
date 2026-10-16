@@ -48,6 +48,14 @@ class RetrievalSettings(BaseSettings):
     retrieval_min_score: float = 0.01
     # Candidates pulled from each retriever before fusion (per retriever).
     retrieval_candidate_limit: int = 50
+    # pgvector cosine similarity is not a calibrated relevance probability on
+    # this corpus (an off-topic query still reaches ~0.6), so no cosine floor is
+    # enforced. Instead the vector tail is capped, because a document found by
+    # vector search alone at rank 40 is far weaker evidence than one at rank 2.
+    retrieval_vector_candidate_limit: int = 25
+    # pg_trgm similarity *does* separate near-matches from noise on this
+    # corpus: genuine duplicates score >= ~0.32, unrelated documents <= ~0.27.
+    retrieval_min_fuzzy_similarity: float = 0.28
     # Weighted RRF: each retriever's contribution to the fused score.
     retrieval_weight_vector: float = 1.0
     retrieval_weight_keyword: float = 1.0
