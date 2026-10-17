@@ -5,6 +5,7 @@ import type {
   InvestigationSummary,
   MetricsResponse,
   ReportResponse,
+  GraphifyMetaResponse,
 } from '@/types';
 
 const RECENT_IDS_KEY = 'buglens.recent-investigations';
@@ -64,6 +65,9 @@ export const getReport = (id: string): Promise<ReportResponse> =>
 
 export const getMetrics = (): Promise<MetricsResponse> =>
   request<MetricsResponse>('/metrics');
+
+export const getGraphifyMeta = (id: string): Promise<GraphifyMetaResponse> =>
+  request<GraphifyMetaResponse>(`/investigations/${id}/graphify/meta`);
 
 export function getGraphifyUrl(id: string): string {
   return `${BASE_URL}/investigations/${id}/graphify`;

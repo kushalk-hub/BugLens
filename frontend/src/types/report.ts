@@ -52,6 +52,17 @@ export interface ReportBugSummary {
   description: string;
 }
 
+export interface RetrievalDiagnostics {
+  retrieval_methods?: string[];
+  reranker?: string;
+  embedding_backend?: string;
+  sources_requested?: string[] | null;
+  sources_searched?: string[];
+  sources_unavailable?: Record<string, string>;
+  failures?: string[];
+  fused_candidates?: number;
+}
+
 export interface ReportResponse {
   investigation_id: string;
   bug: ReportBugSummary;
@@ -66,6 +77,7 @@ export interface ReportResponse {
   code_locations: CodeLocation[];
   test_runs: TestRun[];
   limitations: string[];
+  retrieval?: RetrievalDiagnostics | null;
   policy_version: string;
   generated_at: string;
 }

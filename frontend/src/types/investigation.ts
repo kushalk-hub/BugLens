@@ -48,3 +48,16 @@ export interface MetricsResponse {
   avg_duration_ms: number | null;
   generated_at: string;
 }
+
+/** Mirrors shared.api_contracts.models.GraphifyMetaResponse. */
+export interface GraphifyMetaResponse {
+  available: boolean;
+  schema_version: string | null;
+  files: number;
+  symbols: number;
+  edges: number;
+  invalid_files: number;
+  truncated: boolean;
+  dropped_symbols: number;
+  dropped_files: number;
+}
