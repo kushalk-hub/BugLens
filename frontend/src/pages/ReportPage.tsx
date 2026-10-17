@@ -353,14 +353,14 @@ Policy: ${report.policy_version}`;
               </span>
             </div>
             <div className="overflow-x-auto border-2 border-black shadow-brutal-sm">
-              <table className="w-full border-collapse text-left font-mono text-xs">
+              <table className="w-full table-fixed border-collapse text-left font-mono text-xs">
                 <thead className="bg-black text-white">
                   <tr>
-                    <th className="border-r-2 border-black py-2.5 px-3">Path</th>
-                    <th className="border-r-2 border-black py-2.5 px-3">Symbol</th>
-                    <th className="border-r-2 border-black py-2.5 px-3">Lines</th>
-                    <th className="border-r-2 border-black py-2.5 px-3">Reason</th>
-                    <th className="py-2.5 px-3 text-right">Action</th>
+                    <th className="w-[30%] border-r-2 border-black py-2.5 px-3">Path</th>
+                    <th className="w-[20%] border-r-2 border-black py-2.5 px-3">Symbol</th>
+                    <th className="w-[9%] border-r-2 border-black py-2.5 px-3">Lines</th>
+                    <th className="w-[32%] border-r-2 border-black py-2.5 px-3">Reason</th>
+                    <th className="w-[9%] py-2.5 px-3 text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y-2 divide-black bg-white">
@@ -372,21 +372,22 @@ Policy: ${report.policy_version}`;
                     </tr>
                   ) : (
                     report.code_locations.map((loc, i) => (
-                      <tr key={`${loc.file_path}:${i}`} className="hover:bg-[#f5f0e8]">
-                        <td className="border-r-2 border-black py-3 px-3 font-bold text-black">{loc.file_path}</td>
-                        <td className="border-r-2 border-black py-3 px-3 font-bold text-[#0055ff]">{loc.symbol ?? '—'}</td>
-                        <td className="border-r-2 border-black py-3 px-3 text-[#4a4a4a]">
+                      <tr key={`${loc.file_path}:${i}`} className="align-top hover:bg-[#f5f0e8]">
+                        <td className="border-r-2 border-black py-3 px-3 font-bold break-all text-black">{loc.file_path}</td>
+                        <td className="border-r-2 border-black py-3 px-3 font-bold break-words text-[#0055ff]">{loc.symbol ?? '—'}</td>
+                        <td className="border-r-2 border-black py-3 px-3 whitespace-nowrap text-[#4a4a4a]">
                           {loc.start_line && loc.end_line
                             ? `L${loc.start_line}–${loc.end_line}`
                             : loc.start_line
                             ? `L${loc.start_line}`
                             : '—'}
                         </td>
-                        <td className="border-r-2 border-black py-3 px-3 font-semibold text-[#4a4a4a]">{loc.reason}</td>
+                        <td className="border-r-2 border-black py-3 px-3 whitespace-normal break-words font-body leading-relaxed text-[#4a4a4a]">{loc.reason}</td>
                         <td className="py-3 px-3 text-right">
                           <button
                             type="button"
                             disabled
+                            title="Diff view is not available in this build"
                             className="cursor-not-allowed border-2 border-black bg-white px-2.5 py-1 font-headline text-[11px] font-bold opacity-60 shadow-brutal-sm"
                           >
                             View Diff (unavailable)
