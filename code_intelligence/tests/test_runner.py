@@ -37,6 +37,18 @@ def test_runner_executes_pytest_and_returns_testrun():
     assert result.duration_ms >= 0
 
 
+def test_runner_parses_counts_for_quiet_all_pass_runs():
+    """Regression: pytest >=9 with -q omits the summary line on all-pass runs,
+    so the runner must force a verbosity that keeps counts parseable."""
+    repo = os.environ.get("SAMPLE_REPO_PATH", "sample_repo")
+
+    result = run_tests(repo, "pytest tests/test_blueprints.py -q", "test-sha")
+
+    assert result.outcome == TestOutcome.PASSED
+    assert result.passed == 2
+    assert result.failed == 0
+
+
 def test_runner_rejects_invalid_command():
     """Runner rejects invalid commands via allowlist."""
     result = run_tests("sample_repo", "rm -rf /", "test-sha")

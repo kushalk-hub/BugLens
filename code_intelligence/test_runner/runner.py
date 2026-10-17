@@ -51,8 +51,14 @@ def run_tests(repo_root: str | Path, command: str, commit_sha: str = "") -> Test
     started = datetime.now(UTC)
     timer = time.monotonic()
     try:
+        env = os.environ.copy()
+        # pytest >=9 with -q suppresses the final summary line on all-pass
+        # runs ("2 passed in 0.01s" never printed), leaving counts unparsable.
+        # PYTEST_ADDOPTS is processed before CLI args, so one -v here nets the
+        # -q out to default verbosity, which always prints the summary.
+        env["PYTEST_ADDOPTS"] = "-v -p no:cacheprovider"
         result = subprocess.run([sys.executable, "-m", *tokens], cwd=root, capture_output=True, text=True,
-            timeout=min(60, max(1, int(os.getenv("TEST_TIMEOUT_SECONDS", "60")))), check=False)
+            timeout=min(60, max(1, int(os.getenv("TEST_TIMEOUT_SECONDS", "60")))), check=False, env=env)
         out = result.stdout[-20000:]
         err = result.stderr[-20000:]
         parsed, failed_n, skipped_n = _parse_pytest_summary(out)
