@@ -1,8 +1,9 @@
-import { request } from './apiClient';
+import { BASE_URL, request } from './apiClient';
 import type {
   InvestigationCreateRequest,
   InvestigationStatusResponse,
   InvestigationSummary,
+  MetricsResponse,
   ReportResponse,
 } from '@/types';
 
@@ -60,3 +61,20 @@ export const getInvestigation = (id: string): Promise<InvestigationStatusRespons
 
 export const getReport = (id: string): Promise<ReportResponse> =>
   request<ReportResponse>(`/investigations/${id}/report`);
+
+export const getMetrics = (): Promise<MetricsResponse> =>
+  request<MetricsResponse>('/metrics');
+
+export function getGraphifyUrl(id: string): string {
+  return `${BASE_URL}/investigations/${id}/graphify`;
+}
+
+export async function probeGraphify(url: string, timeoutMs = 150_000): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}

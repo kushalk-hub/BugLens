@@ -39,3 +39,12 @@ export interface InvestigationStatusResponse {
   created_at: string;
   updated_at: string;
 }
+
+/** Mirrors shared.api_contracts.models.MetricsResponse. */
+export interface MetricsResponse {
+  total: number;
+  by_status: Record<string, number>;
+  test_outcomes: Record<string, number>;
+  avg_duration_ms: number | null;
+  generated_at: string;
+}
