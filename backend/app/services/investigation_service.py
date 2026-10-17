@@ -454,5 +454,6 @@ def _get_investigation_report_impl(
         test_runs=test_runs,
         limitations=limitations,
         retrieval=diagnostics,
+        llm_calls=plan.llm_calls if plan else [],
         generated_at=datetime.now(UTC),
     )

@@ -171,12 +171,25 @@ class Hypothesis(BaseModel):
     confidence: float | None = Field(default=None, ge=0.0, le=1.0)
 
 
+class LLMCallTelemetry(BaseModel):
+    """One LLM invocation recorded during an investigation (honest, from real calls)."""
+
+    provider: str
+    model: str
+    latency_ms: float
+    prompt_tokens: int | None = None
+    completion_tokens: int | None = None
+    succeeded: bool = True
+    error: str | None = None
+
+
 class InvestigationPlan(BaseModel):
     facts: list[str] = Field(default_factory=list)
     hypotheses: list[Hypothesis] = Field(default_factory=list)
     steps: list[InvestigationStep] = Field(default_factory=list)
     unknowns: list[str] = Field(default_factory=list)
     source: Literal["heuristic", "llm", "fallback"] = "heuristic"
+    llm_calls: list[LLMCallTelemetry] = Field(default_factory=list)
 
 
 class TestRun(BaseModel):
@@ -294,6 +307,7 @@ class ReportResponse(BaseModel):
     limitations: list[str] = Field(default_factory=list)
     retrieval: RetrievalDiagnostics | None = None
     policy_version: str = "v1"
+    llm_calls: list[LLMCallTelemetry] = Field(default_factory=list)
     generated_at: datetime
 
 

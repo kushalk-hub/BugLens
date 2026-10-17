@@ -656,6 +656,29 @@ Policy: ${report.policy_version}`;
         )}
       </section>
 
+      {/* LLM telemetry (real calls only) */}
+      {report.llm_calls && report.llm_calls.length > 0 && (
+        <section className="mb-6 flex flex-col gap-3 border-2 border-black bg-white p-5 shadow-brutal-lg">
+          <div className="flex items-center gap-2 border-b-2 border-black pb-3">
+            <MaterialIcon name="psychology" className="text-[20px] text-black" />
+            <h2 className="font-headline text-lg font-bold text-black">LLM Telemetry (real calls)</h2>
+          </div>
+          <div className="flex flex-col gap-2 font-mono text-xs">
+            {report.llm_calls.map((c, i) => (
+              <div key={i} className="flex flex-wrap items-center gap-3 border border-black bg-[#f5f0e8] p-2.5">
+                <span className="font-bold text-black">{c.provider}</span>
+                <span className="text-[#555]">{c.model}</span>
+                <span className="font-bold text-[#0055ff]">{Math.round(c.latency_ms)}ms</span>
+                {c.prompt_tokens !== null && <span className="text-[#555]">in:{c.prompt_tokens}</span>}
+                {c.completion_tokens !== null && <span className="text-[#555]">out:{c.completion_tokens}</span>}
+                <span className={c.succeeded ? 'text-[#10b981]' : 'text-[#e63b2e]'}>{c.succeeded ? 'OK' : 'FAILED'}</span>
+                {c.error && <span className="text-[#e63b2e]">{c.error}</span>}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Copy button row */}
       <div className="mt-6">
         <CopyButton text={reportText} />

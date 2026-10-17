@@ -63,6 +63,16 @@ export interface RetrievalDiagnostics {
   fused_candidates?: number;
 }
 
+export interface LLMCallTelemetry {
+  provider: string;
+  model: string;
+  latency_ms: number;
+  prompt_tokens: number | null;
+  completion_tokens: number | null;
+  succeeded: boolean;
+  error: string | null;
+}
+
 export interface ReportResponse {
   investigation_id: string;
   bug: ReportBugSummary;
@@ -78,6 +88,7 @@ export interface ReportResponse {
   test_runs: TestRun[];
   limitations: string[];
   retrieval?: RetrievalDiagnostics | null;
+  llm_calls?: LLMCallTelemetry[];
   policy_version: string;
   generated_at: string;
 }

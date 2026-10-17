@@ -16,7 +16,7 @@ from typing import Any
 
 from ai.llm.providers import LLMProvider, LLMResult, ProviderError, get_provider
 from ai.prompts.planner_prompt import SYSTEM_PROMPT, build_user_prompt
-from shared.api_contracts.models import InvestigationPlan
+from shared.api_contracts.models import InvestigationPlan, LLMCallTelemetry
 from shared.errors import BugLensError, ErrorCode
 
 logger = logging.getLogger("buglens.ai.llm")
@@ -120,7 +120,18 @@ def plan_with_llm(
         result = call_llm(prompt, provider=provider, system=SYSTEM_PROMPT, retries=0)
         data = _normalise_plan_payload(parse_json_object(result.text))
         data["source"] = "llm"
-        return InvestigationPlan.model_validate(data)
+        plan = InvestigationPlan.model_validate(data)
+        plan.llm_calls.append(
+            LLMCallTelemetry(
+                provider=result.provider,
+                model=result.model,
+                latency_ms=result.latency_ms,
+                prompt_tokens=result.prompt_tokens,
+                completion_tokens=result.completion_tokens,
+                succeeded=True,
+            )
+        )
+        return plan
     except BugLensError as exc:
         logger.warning("llm planning unavailable (code=%s); using heuristic plan", exc.code)
         return None
