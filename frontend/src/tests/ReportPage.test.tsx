@@ -7,7 +7,21 @@ import type { ReportResponse } from '@/types';
 
 vi.mock('@/services/investigations', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/investigations')>();
-  return { ...actual, getReport: vi.fn() };
+  return {
+    ...actual,
+    getReport: vi.fn(),
+    getGraphifyMeta: vi.fn().mockResolvedValue({
+      available: true,
+      schema_version: 'buglens.repo-graph.v1',
+      files: 6,
+      symbols: 12,
+      edges: 9,
+      invalid_files: 0,
+      truncated: false,
+      dropped_symbols: 0,
+      dropped_files: 0,
+    }),
+  };
 });
 
 const baseReport: ReportResponse = {
@@ -76,11 +90,13 @@ describe('ReportPage', () => {
   });
 
   it('shows the SYNTHETIC tag for synthetic history matches', async () => {
+    const { ApiError } = await import('@/services/apiClient');
+    void ApiError;
     vi.mocked(investigations.getReport).mockResolvedValue(baseReport);
     renderReport();
 
     await waitFor(() => {
-      expect(screen.getByText('Synthetic', { exact: false })).toBeInTheDocument();
+      expect(screen.getAllByText(/SYNTHETIC/i).length).toBeGreaterThan(0);
     });
   });
 
@@ -97,7 +113,7 @@ describe('ReportPage', () => {
     });
   });
 
-  it('shows a graceful error with retry on 404', async () => {
+  it('shows unknown-investigation on 404, not a running report', async () => {
     const { ApiError } = await import('@/services/apiClient');
     vi.mocked(investigations.getReport).mockRejectedValue(
       new ApiError('NOT_FOUND', 'No such investigation.', 404)
@@ -106,7 +122,21 @@ describe('ReportPage', () => {
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toBeInTheDocument();
-      expect(screen.getByText(/report not ready/i)).toBeInTheDocument();
+      expect(screen.getByText(/unknown investigation/i)).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/still running/i)).not.toBeInTheDocument();
+  });
+
+  it('shows report-not-ready with auto-retry on 409', async () => {
+    const { ApiError } = await import('@/services/apiClient');
+    vi.mocked(investigations.getReport).mockRejectedValue(
+      new ApiError('CONFLICT', 'report not ready; investigation status is RUNNING', 409)
+    );
+    renderReport();
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+      expect(screen.getByText(/report not ready — investigation still running/i)).toBeInTheDocument();
     });
   });
 });

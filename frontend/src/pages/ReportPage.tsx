@@ -12,13 +12,14 @@ import {
   Lightbulb,
   ShieldAlert,
 } from 'lucide-react';
-import { getReport, getGraphifyUrl } from '@/services/investigations';
+import { getReport, getGraphifyUrl, getGraphifyMeta } from '@/services/investigations';
+import { aggregateTestOutcome } from '@/services/reportAggregation';
 import { ApiError } from '@/services/apiClient';
 import { StatusPill } from '@/components/light/StatusPill';
 import { ErrorPanel } from '@/components/light/Panels';
 import { MaterialIcon } from '@/components/light/MaterialIcon';
 import { GraphView } from '@/components/GraphView';
-import type { ReportResponse, Hypothesis, CodeLocation, TestRun } from '@/types';
+import type { ReportResponse, Hypothesis, CodeLocation, TestRun, GraphifyMetaResponse } from '@/types';
 import { cn } from '@/lib/utils';
 
 const hypothesisStatusColors: Record<string, string> = {
@@ -79,17 +80,30 @@ export const CodeLocationItem = ({ loc }: { loc: CodeLocation }) => (
 );
 
 function TestRunItem({ run }: { run: TestRun }) {
-  const [showLogs, setShowLogs] = useState(false);
+  const defaultOpen = run.outcome === 'FAILED' || run.outcome === 'INCONCLUSIVE';
+  const [showLogs, setShowLogs] = useState(defaultOpen);
+  const truncate = (value: string) => {
+    const lines = value.split('\n');
+    if (lines.length <= 400) return { text: value, truncated: 0 };
+    return { text: lines.slice(0, 400).join('\n'), truncated: lines.length - 400 };
+  };
+  const out = run.stdout ? truncate(run.stdout) : null;
+  const err = run.stderr ? truncate(run.stderr) : null;
   return (
     <div className="overflow-hidden border-2 border-black bg-white shadow-brutal">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-black px-4 py-3">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <StatusPill status={run.outcome} />
-          <span className="truncate font-mono text-xs text-black">{run.command}</span>
+          <span className="truncate font-mono text-xs text-black">$ {run.command}</span>
         </div>
         <div className="flex shrink-0 items-center gap-3 font-mono text-xs text-[#555]">
           {run.duration_ms !== null && <span>{run.duration_ms}ms</span>}
           {run.exit_code !== null && <span>exit:{run.exit_code}</span>}
+          {(run.stdout || run.stderr || run.error) && (
+            <button onClick={() => setShowLogs(!showLogs)} className="font-mono text-xs font-bold uppercase text-[#555] hover:text-black">
+              {showLogs ? 'Hide' : 'Show'} terminal
+            </button>
+          )}
         </div>
       </div>
       <div className="grid grid-cols-3 gap-2 px-4 py-3 text-xs font-mono">
@@ -106,29 +120,33 @@ function TestRunItem({ run }: { run: TestRun }) {
           <div className="text-[10px] uppercase text-[#555]">Skipped</div>
         </div>
       </div>
-      {(run.stdout || run.stderr || run.error) && (
-        <>
-          <div className="border-t-2 border-black px-4 py-2">
-            <button onClick={() => setShowLogs(!showLogs)} className="font-mono text-xs font-bold uppercase text-[#555] hover:text-black">
-              {showLogs ? 'Hide' : 'Show'} logs
-            </button>
-          </div>
-          {showLogs && (
-            <div className="space-y-2 px-4 pb-4">
-              {run.stdout && (
-                <pre className="max-h-48 overflow-y-auto whitespace-pre-wrap border-2 border-black bg-[#f5f0e8] p-3 font-mono text-xs text-black">
-                  {run.stdout}
-                </pre>
-              )}
-              {run.stderr && (
-                <pre className="max-h-48 overflow-y-auto whitespace-pre-wrap border-2 border-black bg-[#ffdad6] p-3 font-mono text-xs text-black">
-                  {run.stderr}
-                </pre>
-              )}
-              {run.error && <p className="font-mono text-xs font-bold text-[#e63b2e]">{run.error}</p>}
+      {showLogs && (run.stdout || run.stderr || run.error) && (
+        <div className="border-t-2 border-black bg-[#0f172a] px-4 py-3 font-mono text-xs text-[#e2e8f0]">
+          <div className="mb-1 text-[10px] uppercase tracking-wider text-[#94a3b8]">terminal output</div>
+          {run.error && <p className="mb-2 font-bold text-[#f87171]">{run.error}</p>}
+          {out && (
+            <div>
+              <div className="text-[10px] uppercase text-[#64748b]">stdout</div>
+              <pre className="max-h-96 overflow-y-auto whitespace-pre-wrap">{out.text}</pre>
+              {out.truncated > 0 && <div className="mt-1 text-[#fca5a5]">…{out.truncated} lines truncated</div>}
             </div>
           )}
-        </>
+          {err && (
+            <div className="mt-2">
+              <div className="text-[10px] uppercase text-[#64748b]">stderr</div>
+              <pre className="max-h-96 overflow-y-auto whitespace-pre-wrap text-[#fca5a5]">{err.text}</pre>
+              {err.truncated > 0 && <div className="mt-1 text-[#fca5a5]">…{err.truncated} lines truncated</div>}
+            </div>
+          )}
+          {!run.stdout && !run.stderr && !run.error && (
+            <p className="italic text-[#94a3b8]">No output captured for this run.</p>
+          )}
+        </div>
+      )}
+      {!run.stdout && !run.stderr && !run.error && (
+        <div className="border-t-2 border-black px-4 py-2 font-mono text-xs italic text-[#555]">
+          No output captured for this run.
+        </div>
       )}
     </div>
   );
@@ -170,6 +188,7 @@ export function ReportPage() {
   const [loading, setLoading] = useState(true);
   const [retryCount, setRetryCount] = useState(0);
   const [topologyFull, setTopologyFull] = useState(false);
+  const [graphifyMeta, setGraphifyMeta] = useState<GraphifyMetaResponse | null>(null);
   const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -185,7 +204,12 @@ export function ReportPage() {
     setLoading(true);
     setError(null);
     getReport(investigationId)
-      .then(setReport)
+      .then((r) => {
+        setReport(r);
+        getGraphifyMeta(r.investigation_id)
+          .then(setGraphifyMeta)
+          .catch(() => setGraphifyMeta(null));
+      })
       .catch((err: ApiError) => setError(err))
       .finally(() => setLoading(false));
   }, [investigationId]);
@@ -305,9 +329,11 @@ Policy: ${report.policy_version}`;
             </button>
           </div>
           <div className="flex items-center gap-2 font-mono text-xs font-bold text-black">
-            <span className="h-2.5 w-2.5 animate-pulse rounded-full border border-black bg-[#10b981]" />
-            REPORT STABILIZED
-            <span className="text-[#555] font-normal">· SYNTHESIZED</span>
+            <span className="h-2.5 w-2.5 rounded-full border border-black bg-[#10b981]" />
+            <span>REPORT GENERATED {new Date(report.generated_at).toLocaleString()}</span>
+            <span className="border border-black bg-[#f5f0e8] px-2 py-0.5">
+              {aggregateTestOutcome(report.test_runs.map((r) => r.outcome))}
+            </span>
           </div>
         </div>
         <div>
@@ -471,7 +497,11 @@ Policy: ${report.policy_version}`;
                   <h2 className="font-headline text-lg font-bold text-black">Interactive Code Topology</h2>
                 </div>
                 <span className="border border-black bg-[#f5f0e8] px-2 py-0.5 font-mono text-xs font-bold">
-                  AST CLUSTER
+                  {graphifyMeta
+                    ? (graphifyMeta.available
+                      ? `${graphifyMeta.files} FILES · ${graphifyMeta.symbols} SYMBOLS · ${graphifyMeta.edges} EDGES`
+                      : 'GRAPH UNAVAILABLE')
+                    : 'GRAPH UNAVAILABLE'}
                 </span>
               </div>
               <p className="font-body text-xs text-[#4a4a4a]">Live AST cluster and call graph dependency visualisation</p>
@@ -480,14 +510,17 @@ Policy: ${report.policy_version}`;
               <div className="flex items-center justify-between border-b-2 border-black bg-white px-3 py-2 font-mono text-xs">
                 <div className="flex items-center gap-1.5">
                   <button type="button" className="border border-black bg-black px-2.5 py-1 font-bold text-white">
-                    graphify.html (Active)
+                    Code Graph (Active)
                   </button>
                   <button
                     type="button"
-                    disabled
-                    className="border border-black bg-white px-2.5 py-1 font-bold text-black opacity-60 cursor-not-allowed"
+                    onClick={() => {
+                      const iframe = document.querySelector<HTMLIFrameElement>('#repository-graph iframe');
+                      if (iframe) iframe.src = `${getGraphifyUrl(report.investigation_id)}#tree`;
+                    }}
+                    className="border border-black bg-white px-2.5 py-1 font-bold text-black hover:bg-[#f5f0e8]"
                   >
-                    AST Tree View (unavailable)
+                    AST Tree View
                   </button>
                 </div>
                 <button
@@ -546,60 +579,6 @@ Policy: ${report.policy_version}`;
             )}
           </section>
 
-          {/* Historical evidence */}
-          <section className="flex flex-col gap-4 border-2 border-black bg-white p-5 shadow-brutal-lg">
-            <div className="flex items-center justify-between border-b-2 border-black pb-3">
-              <div className="flex items-center gap-2">
-                <BookOpen className="h-5 w-5 text-black" />
-                <h2 className="font-headline text-lg font-bold text-black">Historical Evidence Correlated</h2>
-              </div>
-              <span className="border border-black bg-[#f5f0e8] px-2 py-0.5 font-mono text-xs font-bold">
-                EMBEDDING VECTORS
-              </span>
-            </div>
-            {report.history_matches.length === 0 ? (
-              <p className="font-body text-xs italic text-[#555]">No similar historical reports found.</p>
-            ) : (
-              <div className="flex flex-col gap-3">
-                {report.history_matches.map((match) => (
-                  <div key={match.record_id} className="flex flex-col gap-3 border-2 border-black bg-white p-4 shadow-brutal-sm">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="border-2 border-black bg-[#ffcc00] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-black">
-                        [SYNTHETIC: EMBEDDING MATCH]
-                      </span>
-                      <span className="border-2 border-black bg-white px-1.5 py-0.5 font-mono text-xs font-bold text-black">
-                        Relevance: {match.score.toFixed(2)}
-                      </span>
-                    </div>
-                    <div>
-                      <h3 className="font-headline text-sm font-bold text-black">{match.title}</h3>
-                      <p className="font-mono text-xs text-[#555]">
-                        Source: {match.source_type} · {match.record_id}
-                        {match.synthetic && ' (synthetic seed)'}
-                      </p>
-                    </div>
-                    {match.snippet && (
-                      <div className="overflow-x-auto border-2 border-black bg-white p-3 font-mono text-xs leading-relaxed">
-                        <div className="text-[#555] pb-1">// {match.source_url ?? 'no source url'}</div>
-                        <div className="font-body text-black">{match.snippet}</div>
-                      </div>
-                    )}
-                    {match.affected_files.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs text-[#555]">
-                        <span className="font-bold text-black">Affected:</span>
-                        {match.affected_files.map((f) => (
-                          <span key={f} className="border border-black bg-white px-1.5 py-0.5 font-bold text-black">
-                            {f}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-
           {/* Limitations — always visible */}
           <div className="border-2 border-black bg-[#ffdad6] p-5 shadow-brutal">
             <SectionHeader icon={<ShieldAlert className="h-4 w-4 text-[#e63b2e]" />} title="Limitations & Caveats" count={report.limitations.length} />
@@ -618,6 +597,64 @@ Policy: ${report.policy_version}`;
           </div>
         </div>
       </div>
+
+      {/* Historical evidence (full width, attached at bottom) */}
+      <section className="mb-6 flex flex-col gap-4 border-2 border-black bg-white p-5 shadow-brutal-lg">
+        <div className="flex items-center justify-between border-b-2 border-black pb-3">
+          <div className="flex items-center gap-2">
+            <BookOpen className="h-5 w-5 text-black" />
+            <h2 className="font-headline text-lg font-bold text-black">Historical Evidence Correlated</h2>
+          </div>
+          <span className="border border-black bg-[#f5f0e8] px-2 py-0.5 font-mono text-xs font-bold">
+            {report.retrieval?.embedding_backend ? `HYBRID · ${report.retrieval.embedding_backend}` : 'HYBRID'}
+          </span>
+        </div>
+        {report.history_matches.length === 0 ? (
+          <p className="font-body text-xs italic text-[#555]">No similar historical reports found.</p>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {report.history_matches.map((match) => (
+              <div key={match.record_id} className="flex flex-col gap-3 border-2 border-black bg-white p-4 shadow-brutal-sm">
+                <div className="flex flex-wrap items-center gap-2">
+                  {match.synthetic === true && (
+                    <span className="border-2 border-black bg-[#ffcc00] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-black">
+                      SYNTHETIC SEED
+                    </span>
+                  )}
+                  {match.synthetic === false && (
+                    <span className="border-2 border-black bg-[#d1fae5] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-black">
+                      LIVE RECORD
+                    </span>
+                  )}
+                  <span className="border-2 border-black bg-white px-1.5 py-0.5 font-mono text-xs font-bold text-black">
+                    Relevance: {match.score.toFixed(2)}
+                  </span>
+                </div>
+                <div>
+                  <h3 className="font-headline text-sm font-bold text-black">{match.title}</h3>
+                  <p className="font-mono text-xs text-[#555]">
+                    Source: {match.source_type} · {match.record_id}
+                  </p>
+                </div>
+                <div className="border-2 border-black bg-[#f5f0e8] p-3 font-mono text-xs">
+                  <div className="text-[#555] pb-1">// {match.source_url ?? 'no source url'}</div>
+                  <div className="font-body text-black">{match.snippet}</div>
+                </div>
+                {match.affected_files.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs text-[#555]">
+                    <span className="font-bold text-black">Affected:</span>
+                    {match.affected_files.map((f) => (
+                      <span key={f} className="border border-black bg-white px-1.5 py-0.5 font-bold text-black">
+                        {f}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       {/* Copy button row */}
       <div className="mt-6">
