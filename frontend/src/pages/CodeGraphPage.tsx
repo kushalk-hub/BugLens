@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useCallback, useRef, useState } from 'react';
 import ReactFlow, {
   Background,
   Controls,
@@ -123,48 +122,13 @@ const NODE_TYPE_LABELS: Record<NodeType, string> = {
   pr: 'Pull Request',
 };
 
-function BackendGraphEmbed({ investigationId }: { investigationId: string }) {
-  const [available, setAvailable] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [message, setMessage] = useState('Checking graph availability…');
-  const [attempt, setAttempt] = useState(0);
-  const url = `${(import.meta.env.VITE_API_BASE_URL as string | undefined) ?? 'http://localhost:8000/api/v1'}/investigations/${encodeURIComponent(investigationId)}/graphify`;
-  useEffect(() => {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 150_000);
-    setLoading(true);
-    setAvailable(false);
-    fetch(url, { signal: controller.signal })
-      .then((response) => {
-        if (response.ok && response.headers.get('content-type')?.toLowerCase().includes('text/html')) {
-          setAvailable(true);
-          setMessage('');
-        } else {
-          setMessage(response.status === 404 ? 'Investigation or graph not found.' : 'Graph unavailable. You can retry.');
-        }
-      })
-      .catch(() => setMessage(controller.signal.aborted ? 'Graph check timed out. You can retry.' : 'Graph unavailable. You can retry.'))
-      .finally(() => { clearTimeout(timer); setLoading(false); });
-    return () => { clearTimeout(timer); controller.abort(); };
-  }, [url, attempt]);
-  return <div className="flex h-[calc(100vh-56px)] flex-col bg-bg-base">
-    {loading ? <p className="p-6 text-sm text-text-muted">Checking graph availability…</p> : available ?
-      <iframe title="Investigation code graph" src={url} sandbox="allow-scripts" className="h-full w-full border-0" /> :
-      <div className="m-auto flex flex-col items-center gap-3 p-6 text-center"><p className="text-sm text-text-secondary">{message}</p><button onClick={() => setAttempt((value) => value + 1)} className="rounded border border-border px-3 py-1.5 text-sm text-text-primary">Retry</button></div>}
-  </div>;
-}
-
 export function CodeGraphPage() {
-  const [searchParams] = useSearchParams();
-  const investigationId = searchParams.get('investigation_id');
   const [nodes, , onNodesChange] = useNodesState<NodeData>(INITIAL_NODES);
   const [edges, , onEdgesChange] = useEdgesState(INITIAL_EDGES);
   const [selectedNode, setSelectedNode] = useState<Node<NodeData> | null>(null);
   const [search, setSearch] = useState('');
   const rfRef = useRef<ReactFlowInstance<NodeData, unknown> | null>(null);
   const onInit = useCallback((instance: ReactFlowInstance<NodeData, unknown>) => { rfRef.current = instance; }, []);
-
-  if (investigationId) return <BackendGraphEmbed investigationId={investigationId} />;
 
   const onNodeClick = useCallback((_: React.MouseEvent, node: Node<NodeData>) => {
     setSelectedNode(node);

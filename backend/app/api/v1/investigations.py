@@ -7,6 +7,7 @@ from backend.app.dependencies.providers import get_repository_dependency
 from backend.app.repositories.investigation_repository import InvestigationRepository
 from backend.app.services import investigation_service
 from shared.api_contracts.models import (
+    GraphifyMetaResponse,
     InvestigationCreateRequest,
     InvestigationStatusResponse,
     InvestigationSummary,
@@ -55,6 +56,21 @@ def get_report(
 ) -> ReportResponse:
     canonical_id = investigation_service.parse_investigation_id(investigation_id)
     return investigation_service.get_investigation_report(canonical_id, repository)
+
+
+@router.get(
+    "/investigations/{investigation_id}/graphify/meta",
+    response_model=GraphifyMetaResponse,
+)
+def get_graphify_meta(
+    investigation_id: str,
+    repository: Annotated[InvestigationRepository, Depends(get_repository_dependency)],
+) -> GraphifyMetaResponse:
+    canonical_id = investigation_service.parse_investigation_id(investigation_id)
+    if repository.get(canonical_id) is None:
+        from shared.errors import BugLensError, ErrorCode
+        raise BugLensError(ErrorCode.NOT_FOUND, "Investigation not found.")
+    return investigation_service.graphify_meta(canonical_id)
 
 
 @router.get("/investigations/{investigation_id}/graphify", response_class=FileResponse)

@@ -11,17 +11,42 @@ from __future__ import annotations
 
 import json
 import logging
+import threading
 from collections.abc import Callable
 from typing import Any
 
 from ai.llm.providers import LLMProvider, LLMResult, ProviderError, get_provider
 from ai.prompts.planner_prompt import SYSTEM_PROMPT, build_user_prompt
-from shared.api_contracts.models import InvestigationPlan
+from shared.api_contracts.models import InvestigationPlan, LLMCallTelemetry
 from shared.errors import BugLensError, ErrorCode
 
 logger = logging.getLogger("buglens.ai.llm")
 
 Planner = Callable[[object, list, list], "InvestigationPlan | None"]
+
+
+def _complete_with_timeout(provider, prompt, system, temperature, timeout):
+    """Run provider.complete in a worker thread with a hard wall-clock timeout.
+
+    httpx's read timeout resets on every chunk, so a slow-streaming model can
+    run for minutes without tripping it. This enforces a true total deadline.
+    """
+    holder: dict = {}
+
+    def worker():
+        try:
+            holder["result"] = provider.complete(prompt, system=system, temperature=temperature)
+        except BaseException as exc:  # noqa: BLE001 - propagate any failure
+            holder["exc"] = exc
+
+    thread = threading.Thread(target=worker, daemon=True)
+    thread.start()
+    thread.join(timeout)
+    if thread.is_alive():
+        raise TimeoutError(f"LLM call exceeded {timeout}s wall-clock limit")
+    if "exc" in holder:
+        raise holder["exc"]
+    return holder["result"]
 
 
 def parse_json_object(text: str) -> dict[str, Any]:
@@ -60,7 +85,7 @@ def call_llm(
     last_error: Exception | None = None
     for attempt in range(retries + 1):
         try:
-            result = provider.complete(prompt, system=system, temperature=temperature)
+            result = _complete_with_timeout(provider, prompt, system, temperature, provider.timeout if hasattr(provider, "timeout") else 15.0)
         except ProviderError as exc:
             if exc.rate_limited:
                 logger.warning("llm rate limited provider=%s", provider.name)
@@ -117,10 +142,21 @@ def plan_with_llm(
 
     prompt = build_user_prompt(bug, history_matches, code_locations)
     try:
-        result = call_llm(prompt, provider=provider, system=SYSTEM_PROMPT)
+        result = call_llm(prompt, provider=provider, system=SYSTEM_PROMPT, retries=0)
         data = _normalise_plan_payload(parse_json_object(result.text))
         data["source"] = "llm"
-        return InvestigationPlan.model_validate(data)
+        plan = InvestigationPlan.model_validate(data)
+        plan.llm_calls.append(
+            LLMCallTelemetry(
+                provider=result.provider,
+                model=result.model,
+                latency_ms=result.latency_ms,
+                prompt_tokens=result.prompt_tokens,
+                completion_tokens=result.completion_tokens,
+                succeeded=True,
+            )
+        )
+        return plan
     except BugLensError as exc:
         logger.warning("llm planning unavailable (code=%s); using heuristic plan", exc.code)
         return None

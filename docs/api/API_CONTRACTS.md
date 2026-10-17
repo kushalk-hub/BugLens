@@ -432,6 +432,76 @@ Returns `503` with `status: "down"` if the database is unreachable.
 
 ---
 
+## 8b. `GET /api/v1/metrics`
+
+Aggregated counts over **real** investigations. Implemented. An empty database
+returns a zero-valued `200` so the UI can render an honest empty state; no
+metric in this payload is ever extrapolated or fabricated.
+
+### Response — `200 OK`
+
+```json
+{
+  "total": 3,
+  "by_status": { "COMPLETED": 2, "FAILED": 1 },
+  "test_outcomes": { "FAILED": 2 },
+  "avg_duration_ms": 42000,
+  "generated_at": "2026-10-17T09:00:00Z"
+}
+```
+
+- `total`: number of investigations in the store.
+- `by_status`: counts keyed by `InvestigationStatus` values; only observed
+  statuses appear (absent key = zero occurrences).
+- `test_outcomes`: counts keyed by `TestOutcome` values across every recorded
+  test run; only observed outcomes appear.
+- `avg_duration_ms`: mean of `updated_at − created_at` for terminal records
+  (`COMPLETED`/`BLOCKED`/`FAILED`/`NEEDS_REVIEW`), rounded; `null` when no
+  terminal record exists. This is wall-clock run time, not LLM time.
+
+---
+
+## 8c. `GET /api/v1/investigations/{investigation_id}/graphify/meta`
+
+Metadata for the generated graphify artifact. Returns `200 {available: false}` for an
+existing investigation whose artifact has not been (or could not be) generated; returns
+the standard 404 error envelope for an unknown investigation id. Counts are read from
+the artifact's own `graph.json` `stats` object, so they can never disagree with the
+rendered graph.
+
+### Response — `200 OK` — `GraphifyMetaResponse`
+
+```json
+{
+  "available": true,
+  "schema_version": "buglens.repo-graph.v1",
+  "files": 4,
+  "symbols": 7,
+  "edges": 9,
+  "invalid_files": 0,
+  "truncated": false,
+  "dropped_symbols": 0,
+  "dropped_files": 0
+}
+```
+
+- `available`: `true` iff `graphify.html` exists for this investigation.
+- `schema_version`: graph schema version (`buglens.repo-graph.v1`) when available.
+- `files` / `symbols` / `edges` / `invalid_files`: counts from `graph.json.stats`,
+  computed **after** edge cleanup during truncation. `invalid_files` counts files
+  that failed to read or parse (not truncation drops).
+- `truncated`: `true` when the graph exceeded the 2000-node cap and was truncated.
+- `dropped_symbols` / `dropped_files`: counts of nodes removed by truncation
+  (symbols first, then files). Removed nodes' edges are also removed.
+
+### Errors
+
+| Status | code | Cause |
+|---|---|---|
+| 404 | `VALIDATION_ERROR` | unknown investigation id |
+
+---
+
 ## 9. `POST /api/v1/search`
 
 Query the hybrid retrieval pipeline directly, without creating an

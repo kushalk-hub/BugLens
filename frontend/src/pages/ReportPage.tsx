@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -11,32 +11,31 @@ import {
   HelpCircle,
   Lightbulb,
   ShieldAlert,
-  GitCommit,
 } from 'lucide-react';
-import { getReport } from '@/services/investigations';
+import { getReport, getGraphifyUrl, getGraphifyMeta } from '@/services/investigations';
+import { aggregateTestOutcome } from '@/services/reportAggregation';
 import { ApiError } from '@/services/apiClient';
-import { StatusBadge } from '@/components/StatusBadge';
-import { EvidenceCard } from '@/components/EvidenceCard';
-import { ErrorBanner } from '@/components/ErrorBanner';
-import { Spinner } from '@/components/Spinner';
+import { StatusPill } from '@/components/light/StatusPill';
+import { ErrorPanel } from '@/components/light/Panels';
+import { MaterialIcon } from '@/components/light/MaterialIcon';
 import { GraphView } from '@/components/GraphView';
-import type { ReportResponse, Hypothesis, CodeLocation, TestRun } from '@/types';
+import type { ReportResponse, Hypothesis, CodeLocation, TestRun, GraphifyMetaResponse } from '@/types';
 import { cn } from '@/lib/utils';
 
 const hypothesisStatusColors: Record<string, string> = {
-  PROPOSED: 'text-amber-400 border-amber-800/40 bg-amber-950/20',
-  SUPPORTED: 'text-accent-green border-accent-green/30 bg-accent-green/10',
-  CONTRADICTED: 'text-red-400 border-red-900/40 bg-red-950/20',
-  UNKNOWN: 'text-text-muted border-border bg-bg-elevated',
+  PROPOSED: 'bg-[#ffcc00] text-black border-black',
+  SUPPORTED: 'bg-[#10b981] text-white border-black',
+  CONTRADICTED: 'bg-[#e63b2e] text-white border-black',
+  UNKNOWN: 'bg-[#f2ede5] text-black border-black',
 };
 
 function SectionHeader({ icon, title, count }: { icon: React.ReactNode; title: string; count?: number }) {
   return (
-    <div className="flex items-center gap-2 mb-3">
-      <span className="text-accent-green">{icon}</span>
-      <h2 className="text-sm font-semibold text-text-primary">{title}</h2>
+    <div className="mb-3 flex items-center gap-2">
+      <span className="text-black">{icon}</span>
+      <h2 className="font-headline text-lg font-bold text-black">{title}</h2>
       {count !== undefined && (
-        <span className="text-xs text-text-muted bg-bg-elevated border border-border rounded-full px-2 py-0.5 font-mono">
+        <span className="border-2 border-black bg-[#f5f0e8] px-2 py-0.5 font-mono text-xs font-bold shadow-brutal-sm">
           {count}
         </span>
       )}
@@ -46,103 +45,108 @@ function SectionHeader({ icon, title, count }: { icon: React.ReactNode; title: s
 
 function HypothesisItem({ h }: { h: Hypothesis }) {
   return (
-    <div className={cn(
-      'rounded-lg border p-3 flex flex-col gap-2',
-      hypothesisStatusColors[h.status] ?? hypothesisStatusColors.UNKNOWN
-    )}>
+    <div className={cn('shadow-brutal-sm flex flex-col gap-2 border-2 border-black bg-white p-3.5', hypothesisStatusColors[h.status] ?? hypothesisStatusColors.UNKNOWN)}>
       <div className="flex items-start justify-between gap-2">
-        <p className="text-sm text-text-primary flex-1">{h.statement}</p>
-        <span className={cn(
-          'text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded border shrink-0',
-          hypothesisStatusColors[h.status]
-        )}>
+        <p className="flex-1 font-body text-sm text-black">{h.statement}</p>
+        <span className="shrink-0 border-2 border-black px-2 py-0.5 font-mono text-[10px] font-bold uppercase">
           {h.status}
         </span>
       </div>
       {h.confidence !== null && (
         <div className="flex items-center gap-2">
-          <span className="text-[10px] text-text-muted">Confidence</span>
-          <div className="flex-1 h-1 rounded-full bg-border/50 overflow-hidden">
-            <div className="h-full rounded-full bg-current opacity-60 transition-all" style={{ width: `${h.confidence * 100}%` }} />
+          <span className="font-mono text-[10px] text-[#555]">Confidence</span>
+          <div className="h-2.5 flex-1 overflow-hidden border-2 border-black bg-white">
+            <div className="h-full bg-black" style={{ width: `${h.confidence * 100}%` }} />
           </div>
-          <span className="text-[10px] font-mono">{Math.round(h.confidence * 100)}%</span>
+          <span className="font-mono text-[10px] font-bold">{Math.round(h.confidence * 100)}%</span>
         </div>
       )}
     </div>
   );
 }
 
-function CodeLocationItem({ loc }: { loc: CodeLocation }) {
-  return (
-    <div className="flex flex-col gap-1.5 rounded-md border border-border bg-bg-base p-3 hover:border-border-bright/20 transition-colors">
-      <div className="flex items-center gap-2 flex-wrap">
-        <span className="font-mono text-xs text-accent-green/80 bg-bg-elevated border border-border px-2 py-0.5 rounded">
-          {loc.file_path}
-          {loc.start_line && `:${loc.start_line}`}
-          {loc.end_line && loc.end_line !== loc.start_line ? `–${loc.end_line}` : ''}
-        </span>
-        {loc.symbol && (
-          <span className="font-mono text-xs text-text-secondary">{loc.symbol}</span>
-        )}
-      </div>
-      <p className="text-xs text-text-secondary">{loc.reason}</p>
+export const CodeLocationItem = ({ loc }: { loc: CodeLocation }) => (
+  <div className="flex flex-col gap-1.5 border-2 border-black bg-white p-3 shadow-brutal-sm">
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="border-2 border-black bg-[#f5f0e8] px-2 py-0.5 font-mono text-xs font-bold text-black">
+        {loc.file_path}
+        {loc.start_line && `:${loc.start_line}`}
+        {loc.end_line && loc.end_line !== loc.start_line ? `–${loc.end_line}` : ''}
+      </span>
+      {loc.symbol && <span className="font-mono text-xs font-bold text-[#0055ff]">{loc.symbol}</span>}
     </div>
-  );
-}
+    <p className="font-body text-xs text-black">{loc.reason}</p>
+  </div>
+);
 
 function TestRunItem({ run }: { run: TestRun }) {
-  const [showLogs, setShowLogs] = useState(false);
+  const defaultOpen = run.outcome === 'FAILED' || run.outcome === 'INCONCLUSIVE';
+  const [showLogs, setShowLogs] = useState(defaultOpen);
+  const truncate = (value: string) => {
+    const lines = value.split('\n');
+    if (lines.length <= 400) return { text: value, truncated: 0 };
+    return { text: lines.slice(0, 400).join('\n'), truncated: lines.length - 400 };
+  };
+  const out = run.stdout ? truncate(run.stdout) : null;
+  const err = run.stderr ? truncate(run.stderr) : null;
   return (
-    <div className="rounded-lg border border-border bg-bg-card overflow-hidden">
-      <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-border">
-        <div className="flex items-center gap-2 flex-wrap min-w-0">
-          <StatusBadge status={run.outcome} size="md" />
-          <span className="font-mono text-xs text-text-secondary truncate">{run.command}</span>
+    <div className="overflow-hidden border-2 border-black bg-white shadow-brutal">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-black px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <StatusPill status={run.outcome} />
+          <span className="truncate font-mono text-xs text-black">$ {run.command}</span>
         </div>
-        <div className="flex items-center gap-3 text-xs text-text-muted shrink-0">
+        <div className="flex shrink-0 items-center gap-3 font-mono text-xs text-[#555]">
           {run.duration_ms !== null && <span>{run.duration_ms}ms</span>}
-          {run.exit_code !== null && <span className="font-mono">exit:{run.exit_code}</span>}
-        </div>
-      </div>
-      <div className="px-4 py-3 grid grid-cols-3 gap-2 text-xs">
-        <div className="text-center">
-          <div className="text-status-completed font-bold text-base">{run.passed ?? '—'}</div>
-          <div className="text-text-muted">Passed</div>
-        </div>
-        <div className="text-center">
-          <div className="text-status-failed font-bold text-base">{run.failed ?? '—'}</div>
-          <div className="text-text-muted">Failed</div>
-        </div>
-        <div className="text-center">
-          <div className="text-text-muted font-bold text-base">{run.skipped ?? '—'}</div>
-          <div className="text-text-muted">Skipped</div>
-        </div>
-      </div>
-      {(run.stdout || run.stderr || run.error) && (
-        <>
-          <div className="border-t border-border px-4 py-2">
-            <button onClick={() => setShowLogs(!showLogs)} className="text-xs text-text-muted hover:text-text-primary transition-colors">
-              {showLogs ? 'Hide' : 'Show'} logs
+          {run.exit_code !== null && <span>exit:{run.exit_code}</span>}
+          {(run.stdout || run.stderr || run.error) && (
+            <button onClick={() => setShowLogs(!showLogs)} className="font-mono text-xs font-bold uppercase text-[#555] hover:text-black">
+              {showLogs ? 'Hide' : 'Show'} terminal
             </button>
-          </div>
-          {showLogs && (
-            <div className="px-4 pb-4 space-y-2">
-              {run.stdout && (
-                <pre className="text-[10px] font-mono text-text-secondary bg-bg-base border border-border rounded p-3 overflow-x-auto max-h-48 overflow-y-auto whitespace-pre-wrap">
-                  {run.stdout}
-                </pre>
-              )}
-              {run.stderr && (
-                <pre className="text-[10px] font-mono text-red-300 bg-red-950/20 border border-red-900/30 rounded p-3 overflow-x-auto max-h-48 overflow-y-auto whitespace-pre-wrap">
-                  {run.stderr}
-                </pre>
-              )}
-              {run.error && (
-                <p className="text-xs text-red-400">{run.error}</p>
-              )}
+          )}
+        </div>
+      </div>
+      <div className="grid grid-cols-3 gap-2 px-4 py-3 text-xs font-mono">
+        <div className="text-center">
+          <div className="text-lg font-bold text-black">{run.passed ?? '—'}</div>
+          <div className="text-[10px] uppercase text-[#555]">Passed</div>
+        </div>
+        <div className="text-center">
+          <div className="text-lg font-bold text-[#e63b2e]">{run.failed ?? '—'}</div>
+          <div className="text-[10px] uppercase text-[#555]">Failed</div>
+        </div>
+        <div className="text-center">
+          <div className="text-lg font-bold text-[#555]">{run.skipped ?? '—'}</div>
+          <div className="text-[10px] uppercase text-[#555]">Skipped</div>
+        </div>
+      </div>
+      {showLogs && (run.stdout || run.stderr || run.error) && (
+        <div className="border-t-2 border-black bg-[#0f172a] px-4 py-3 font-mono text-xs text-[#e2e8f0]">
+          <div className="mb-1 text-[10px] uppercase tracking-wider text-[#94a3b8]">terminal output</div>
+          {run.error && <p className="mb-2 font-bold text-[#f87171]">{run.error}</p>}
+          {out && (
+            <div>
+              <div className="text-[10px] uppercase text-[#64748b]">stdout</div>
+              <pre className="max-h-96 overflow-y-auto whitespace-pre-wrap">{out.text}</pre>
+              {out.truncated > 0 && <div className="mt-1 text-[#fca5a5]">…{out.truncated} lines truncated</div>}
             </div>
           )}
-        </>
+          {err && (
+            <div className="mt-2">
+              <div className="text-[10px] uppercase text-[#64748b]">stderr</div>
+              <pre className="max-h-96 overflow-y-auto whitespace-pre-wrap text-[#fca5a5]">{err.text}</pre>
+              {err.truncated > 0 && <div className="mt-1 text-[#fca5a5]">…{err.truncated} lines truncated</div>}
+            </div>
+          )}
+          {!run.stdout && !run.stderr && !run.error && (
+            <p className="italic text-[#94a3b8]">No output captured for this run.</p>
+          )}
+        </div>
+      )}
+      {!run.stdout && !run.stderr && !run.error && (
+        <div className="border-t-2 border-black px-4 py-2 font-mono text-xs italic text-[#555]">
+          No output captured for this run.
+        </div>
       )}
     </div>
   );
@@ -166,14 +170,12 @@ function CopyButton({ text }: { text: string }) {
     <span className="flex flex-col items-end gap-1">
       <button
         onClick={handleCopy}
-        className="flex items-center gap-1 text-xs text-text-muted hover:text-accent-green border border-border hover:border-accent-green/30 px-2 py-1 rounded transition-colors"
+        className="flex items-center gap-1.5 border-2 border-black bg-white px-3 py-1.5 font-headline text-xs font-bold uppercase shadow-brutal-sm transition-all active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
       >
-        {copied ? <CheckCheck className="w-3 h-3 text-accent-green" /> : <Copy className="w-3 h-3" />}
+        {copied ? <CheckCheck className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
         {copied ? 'Copied!' : 'Copy report'}
       </button>
-      {failed && (
-        <span className="text-[10px] text-text-muted">Copy unavailable in this browser.</span>
-      )}
+      {failed && <span className="font-mono text-[10px] text-[#555]">Copy unavailable in this browser.</span>}
     </span>
   );
 }
@@ -184,57 +186,89 @@ export function ReportPage() {
   const [report, setReport] = useState<ReportResponse | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [loading, setLoading] = useState(true);
+  const [retryCount, setRetryCount] = useState(0);
+  const [topologyFull, setTopologyFull] = useState(false);
+  const [graphifyMeta, setGraphifyMeta] = useState<GraphifyMetaResponse | null>(null);
   const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const fetchReport = () => {
-    if (retryTimer.current) clearTimeout(retryTimer.current);
+  useEffect(() => {
+    if (!topologyFull) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setTopologyFull(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [topologyFull]);
+
+  const fetchReport = useCallback(() => {
     setLoading(true);
     setError(null);
     getReport(investigationId)
-      .then(setReport)
-      .catch((err: ApiError) => {
-        setError(err);
-        if (err.status === 409) retryTimer.current = setTimeout(fetchReport, 1500);
+      .then((r) => {
+        setReport(r);
+        getGraphifyMeta(r.investigation_id)
+          .then(setGraphifyMeta)
+          .catch(() => setGraphifyMeta(null));
       })
+      .catch((err: ApiError) => setError(err))
       .finally(() => setLoading(false));
-  };
+  }, [investigationId]);
 
   useEffect(() => {
-    if (investigationId) {
-      fetchReport();
-    } else {
+    if (investigationId) fetchReport();
+    else {
       setLoading(false);
       setError(new ApiError('VALIDATION_ERROR', 'Missing investigation ID.', 400, [
         { field: 'id', issue: 'No investigation ID in the URL.' },
       ]));
     }
-    return () => { if (retryTimer.current) clearTimeout(retryTimer.current); };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [investigationId]);
+  }, [fetchReport, investigationId]);
+
+  useEffect(() => {
+    if (retryTimer.current) {
+      clearTimeout(retryTimer.current);
+      retryTimer.current = null;
+    }
+    if (error && error.status === 409 && retryCount < 40) {
+      retryTimer.current = setTimeout(() => {
+        setRetryCount((c) => c + 1);
+        fetchReport();
+      }, 1500);
+    }
+    return () => {
+      if (retryTimer.current) {
+        clearTimeout(retryTimer.current);
+        retryTimer.current = null;
+      }
+    };
+  }, [error, fetchReport, error?.status, retryCount]);
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center h-64 gap-4">
-        <Spinner size="lg" />
-        <p className="text-sm text-text-muted">Loading investigation report...</p>
+      <div className="flex flex-col items-center justify-center gap-4 py-20">
+        <span aria-hidden className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-black border-t-transparent" />
+        <p className="font-body text-sm text-[#555]">Loading investigation report...</p>
       </div>
     );
   }
 
   if (error) {
+    const isNotReady = error.status === 409;
+    const isUnknown = error.status === 404;
     return (
-      <div className="p-6 max-w-3xl mx-auto">
-        <Link to={`/investigations/${investigationId}`} className="flex items-center gap-1.5 text-xs text-text-muted hover:text-text-primary mb-4 transition-colors">
-          <ArrowLeft className="w-3.5 h-3.5" /> Back to investigation
+      <div className="mx-auto w-full max-w-3xl flex-1 p-5 md:p-7">
+        <Link to={`/investigations/${investigationId}`} className="mb-4 flex items-center gap-1.5 font-mono text-xs text-[#555] hover:text-black">
+          <ArrowLeft className="h-3.5 w-3.5" /> Back to investigation
         </Link>
-        <ErrorBanner
-          error={error}
-          onRetry={fetchReport}
-        />
-        {error.status === 409 && <p className="mt-3 text-center text-sm text-text-muted">Report not ready — investigation still running. Retrying automatically…</p>}
-        {error.status === 404 && (
-          <p className="mt-3 text-sm text-text-muted text-center">
-            Report not ready yet. The investigation may still be running.
+        <ErrorPanel code={error.code} message={error.message} onRetry={fetchReport} />
+        {isNotReady && (
+          <p className="mt-3 text-center font-body text-sm text-[#555]" role="status">
+            Report not ready — investigation still running. Retrying automatically…
+          </p>
+        )}
+        {isUnknown && (
+          <p className="mt-3 text-center font-body text-sm text-[#555]">
+            Unknown investigation. Check the ID and try again.
           </p>
         )}
       </div>
@@ -243,10 +277,7 @@ export function ReportPage() {
 
   if (!report) return null;
 
-  const graphifyTemplate = import.meta.env.VITE_GRAPHIFY_URL_TEMPLATE as string | undefined;
-  const graphifySrc = graphifyTemplate
-    ? graphifyTemplate.replace('{id}', report.investigation_id)
-    : null;
+  const graphifySrc = getGraphifyUrl(report.investigation_id);
 
   const reportText = `BugLens Investigation Report
 Investigation ID: ${report.investigation_id}
@@ -274,148 +305,383 @@ ${report.limitations.map((l) => `- ${l}`).join('\n')}
 Policy: ${report.policy_version}`;
 
   return (
-    <div className="p-6 max-w-4xl mx-auto animate-fade-in space-y-6">
+    <div className="mx-auto w-full max-w-[1600px] flex-1 p-5 md:p-7">
       {/* Breadcrumb */}
-      <Link to={`/investigations/${report.investigation_id}`} className="flex items-center gap-1.5 text-xs text-text-muted hover:text-text-primary transition-colors">
-        <ArrowLeft className="w-3.5 h-3.5" /> Back to Investigation
+      <Link to={`/investigations/${report.investigation_id}`} className="mb-4 flex items-center gap-1.5 font-mono text-xs text-[#555] hover:text-black">
+        <ArrowLeft className="h-3.5 w-3.5" /> Back to investigation
       </Link>
 
-      {/* Header */}
-      <div className="rounded-xl border border-border bg-bg-card p-6 space-y-4">
-        <div className="flex items-start justify-between gap-4 flex-wrap">
-          <div className="space-y-1 min-w-0">
-            <div className="text-[10px] text-text-muted uppercase tracking-widest font-semibold">Investigation Report</div>
-            <h1 className="text-lg font-bold text-text-primary leading-snug">{report.bug.title}</h1>
+      {/* Hero card (Stitch evidence report) */}
+      <section className="mb-6 flex flex-col gap-4 border-2 border-black bg-white p-6 shadow-brutal-lg">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Severity/subsystem are not in the API contract — showing them
+                as hardcoded chips would fabricate findings, so none rendered. */}
+            <button
+              type="button"
+              onClick={() => navigator.clipboard?.writeText(report.commit_sha ?? '')}
+              className="flex items-center gap-1.5 border-2 border-black bg-[#f5f0e8] px-2.5 py-0.5 font-mono text-xs font-bold text-black shadow-brutal-sm transition-all hover:underline active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
+              title="Click to copy commit hash"
+            >
+              <span className="text-[#555] font-medium">commit:</span>
+              <span className="font-bold text-black underline decoration-2">{report.commit_sha ?? '—'}</span>
+              <Copy className="h-3 w-3 text-[#555]" />
+            </button>
           </div>
-          <CopyButton text={reportText} />
-        </div>
-
-        <p className="text-sm text-text-secondary leading-relaxed">{report.bug.description}</p>
-
-        <div className="flex flex-wrap gap-2">
-          <StatusBadge status={report.verification_status} size="md" />
-          <StatusBadge status={report.test_outcome} size="md" />
-          <StatusBadge status={report.review_decision} size="md" />
-        </div>
-
-        <div className="flex flex-wrap gap-4 text-xs text-text-muted">
-          {report.commit_sha && (
-            <span className="flex items-center gap-1 font-mono bg-bg-base border border-border rounded px-2 py-0.5">
-              <GitCommit className="w-3 h-3" />
-              {report.commit_sha}
+          <div className="flex items-center gap-2 font-mono text-xs font-bold text-black">
+            <span className="h-2.5 w-2.5 rounded-full border border-black bg-[#10b981]" />
+            <span>REPORT GENERATED {new Date(report.generated_at).toLocaleString()}</span>
+            <span className="border border-black bg-[#f5f0e8] px-2 py-0.5">
+              {aggregateTestOutcome(report.test_runs.map((r) => r.outcome))}
             </span>
+          </div>
+        </div>
+        <div>
+          <h1 className="font-headline text-2xl font-bold tracking-tight text-black md:text-3xl">
+            {report.bug.title}
+          </h1>
+          <p className="mt-2 max-w-5xl font-body text-base leading-relaxed text-[#4a4a4a]">{report.bug.description}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5 border-t-2 border-black/10 pt-3">
+          <div className="flex items-center gap-1.5 border-2 border-black bg-[#d1fae5] px-3 py-1 shadow-brutal-sm font-headline text-xs font-bold text-black">
+            <MaterialIcon name="check_circle" className="text-[16px] text-[#10b981]" />
+            {report.verification_status}
+          </div>
+          <StatusPill status={report.test_outcome} />
+          <StatusPill status={report.review_decision} />
+        </div>
+      </section>
+
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+        {/* Left column (7 cols) */}
+        <div className="flex flex-col gap-6 xl:col-span-7">
+          {/* Hypotheses */}
+          <section className="flex flex-col gap-4 border-2 border-black bg-white p-5 shadow-brutal-lg">
+            <div className="flex items-center justify-between border-b-2 border-black pb-3">
+              <div className="flex items-center gap-2">
+                <Lightbulb className="h-5 w-5 text-black" />
+                <h2 className="font-headline text-lg font-bold text-black">Root-Cause Hypotheses</h2>
+              </div>
+              <span className="border border-black bg-[#f5f0e8] px-2 py-0.5 font-mono text-xs font-bold">
+                {report.hypotheses.length} CANDIDATES PROBED
+              </span>
+            </div>
+            {report.hypotheses.length === 0 ? (
+              <p className="font-body text-sm italic text-[#555]">No hypotheses were generated.</p>
+            ) : (
+              <div className="flex flex-col gap-3">
+                {report.hypotheses.map((h, i) => (
+                  <HypothesisItem key={`${h.status}:${i}`} h={h} />
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* Code locations table */}
+          <section className="flex flex-col gap-4 border-2 border-black bg-white p-5 shadow-brutal-lg">
+            <div className="flex items-center justify-between border-b-2 border-black pb-3">
+              <div className="flex items-center gap-2">
+                <FileCode2 className="h-5 w-5 text-black" />
+                <h2 className="font-headline text-lg font-bold text-black">Flagged Source Locations</h2>
+              </div>
+              <span className="border border-black bg-[#f5f0e8] px-2 py-0.5 font-mono text-xs font-bold">
+                {report.code_locations.length} FAULT LINES DETECTED
+              </span>
+            </div>
+            <div className="overflow-x-auto border-2 border-black shadow-brutal-sm">
+              <table className="w-full table-fixed border-collapse text-left font-mono text-xs">
+                <thead className="bg-black text-white">
+                  <tr>
+                    <th className="w-[30%] border-r-2 border-black py-2.5 px-3">Path</th>
+                    <th className="w-[20%] border-r-2 border-black py-2.5 px-3">Symbol</th>
+                    <th className="w-[9%] border-r-2 border-black py-2.5 px-3">Lines</th>
+                    <th className="w-[32%] border-r-2 border-black py-2.5 px-3">Reason</th>
+                    <th className="w-[9%] py-2.5 px-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y-2 divide-black bg-white">
+                  {report.code_locations.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="p-4 text-center font-body text-xs italic text-[#555]">
+                        No code locations identified for this investigation.
+                      </td>
+                    </tr>
+                  ) : (
+                    report.code_locations.map((loc, i) => (
+                      <tr key={`${loc.file_path}:${i}`} className="align-top hover:bg-[#f5f0e8]">
+                        <td className="border-r-2 border-black py-3 px-3 font-bold break-all text-black">{loc.file_path}</td>
+                        <td className="border-r-2 border-black py-3 px-3 font-bold break-words text-[#0055ff]">{loc.symbol ?? '—'}</td>
+                        <td className="border-r-2 border-black py-3 px-3 whitespace-nowrap text-[#4a4a4a]">
+                          {loc.start_line && loc.end_line
+                            ? `L${loc.start_line}–${loc.end_line}`
+                            : loc.start_line
+                            ? `L${loc.start_line}`
+                            : '—'}
+                        </td>
+                        <td className="border-r-2 border-black py-3 px-3 whitespace-normal break-words font-body leading-relaxed text-[#4a4a4a]">{loc.reason}</td>
+                        <td className="py-3 px-3 text-right">
+                          <button
+                            type="button"
+                            disabled
+                            title="Diff view is not available in this build"
+                            className="cursor-not-allowed border-2 border-black bg-white px-2.5 py-1 font-headline text-[11px] font-bold opacity-60 shadow-brutal-sm"
+                          >
+                            View Diff (unavailable)
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          {/* Facts vs unknowns */}
+          <section className="grid grid-cols-1 gap-5">
+            <div className="flex flex-col gap-3 border-2 border-black bg-white p-5 shadow-brutal-lg">
+              <div className="flex items-center gap-2 border-b-2 border-black pb-2">
+                <ShieldAlert className="h-5 w-5 text-[#10b981]" />
+                <h3 className="font-headline text-sm font-bold uppercase tracking-wide text-black">
+                  Verified Facts ({report.facts.length})
+                </h3>
+              </div>
+              <div className="flex flex-col gap-2.5 font-mono text-xs">
+                {report.facts.length === 0 ? (
+                  <div className="border border-black bg-[#f5f0e8] p-2.5">
+                    <span className="text-[#555] italic">No confirmed facts.</span>
+                  </div>
+                ) : (
+                  report.facts.map((f) => (
+                    <div key={f.slice(0, 64)} className="flex items-start gap-2 border border-black bg-[#f5f0e8] p-2.5">
+                      <CheckCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#10b981]" />
+                      <span className="leading-snug text-black">{f}</span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+            <div className="flex flex-col gap-3 border-2 border-black bg-white p-5 shadow-brutal-lg">
+              <div className="flex items-center gap-2 border-b-2 border-black pb-2">
+                <HelpCircle className="h-5 w-5 text-[#ffcc00]" />
+                <h3 className="font-headline text-sm font-bold uppercase tracking-wide text-black">
+                  Remaining Unknowns ({report.unknowns.length})
+                </h3>
+              </div>
+              <div className="flex flex-col gap-2.5 font-mono text-xs">
+                {report.unknowns.length === 0 ? (
+                  <div className="border border-black bg-[#f5f0e8] p-2.5">
+                    <span className="text-[#555] italic">No open questions.</span>
+                  </div>
+                ) : (
+                  report.unknowns.map((u) => (
+                    <div key={u.slice(0, 64)} className="flex items-start gap-2 border border-black bg-[#f5f0e8] p-2.5">
+                      <HelpCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#e6b800]" />
+                      <span className="leading-snug text-black">{u}</span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </section>
+        </div>
+
+        {/* Right column (5 cols) */}
+        <div className="flex flex-col gap-6 xl:col-span-5">
+          {/* Graphify topology (probe + iframe) */}
+          <section className="flex flex-col gap-3 border-2 border-black bg-white p-5 shadow-brutal-lg">
+            <div className="flex flex-col gap-1 border-b-2 border-black pb-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <FileCode2 className="h-5 w-5 text-black" />
+                  <h2 className="font-headline text-lg font-bold text-black">Interactive Code Topology</h2>
+                </div>
+                <span className="border border-black bg-[#f5f0e8] px-2 py-0.5 font-mono text-xs font-bold">
+                  {graphifyMeta
+                    ? (graphifyMeta.available
+                      ? `${graphifyMeta.files} FILES · ${graphifyMeta.symbols} SYMBOLS · ${graphifyMeta.edges} EDGES`
+                      : 'GRAPH UNAVAILABLE')
+                    : 'GRAPH UNAVAILABLE'}
+                </span>
+              </div>
+              <p className="font-body text-xs text-[#4a4a4a]">Live AST cluster and call graph dependency visualisation</p>
+            </div>
+            <div id="repository-graph" className="overflow-hidden border-2 border-black bg-[#faf9f5] shadow-brutal-sm scroll-mt-20">
+              <div className="flex items-center justify-between border-b-2 border-black bg-white px-3 py-2 font-mono text-xs">
+                <div className="flex items-center gap-1.5">
+                  <button type="button" className="border border-black bg-black px-2.5 py-1 font-bold text-white">
+                    Code Graph (Active)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const iframe = document.querySelector<HTMLIFrameElement>('#repository-graph iframe');
+                      if (iframe) iframe.src = `${getGraphifyUrl(report.investigation_id)}#tree`;
+                    }}
+                    className="border border-black bg-white px-2.5 py-1 font-bold text-black hover:bg-[#f5f0e8]"
+                  >
+                    AST Tree View
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setTopologyFull(true)}
+                  disabled={!graphifySrc}
+                  title={graphifySrc ? 'Expand the topology to fullscreen' : 'Topology not generated yet'}
+                  className="flex items-center gap-1 border-2 border-black bg-white px-2.5 py-1 font-mono text-[11px] font-bold text-black shadow-brutal-sm transition-all hover:bg-[#ffcc00] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none disabled:hover:bg-white"
+                >
+                  <MaterialIcon name="open_fullscreen" className="text-[14px]" />
+                  Fullscreen
+                </button>
+              </div>
+              <div className="relative flex h-[420px] w-full items-center justify-center overflow-hidden">
+                <GraphView src={graphifySrc} />
+              </div>
+            </div>
+          </section>
+
+          {/* Topology fullscreen overlay */}
+          {topologyFull && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Interactive code topology, fullscreen"
+              className="fixed inset-8 z-50 flex flex-col border-2 border-black bg-white shadow-brutal-lg"
+            >
+              <div className="flex items-center justify-between border-b-2 border-black bg-white px-3 py-2 font-mono text-xs">
+                <span className="font-bold">Interactive Code Topology — fullscreen</span>
+                <button
+                  type="button"
+                  onClick={() => setTopologyFull(false)}
+                  title="Close fullscreen (Esc)"
+                  aria-label="Close fullscreen"
+                  className="flex items-center gap-1 border-2 border-black bg-white px-2.5 py-1 font-bold text-black shadow-brutal-sm transition-all hover:bg-[#ffcc00] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
+                >
+                  <MaterialIcon name="close_fullscreen" className="text-[14px]" />
+                  Close
+                </button>
+              </div>
+              <div className="flex-1 overflow-hidden bg-[#faf9f5]">
+                <GraphView src={graphifySrc} />
+              </div>
+            </div>
           )}
-          <span>Generated: {new Date(report.generated_at).toLocaleString()}</span>
-          <span className="font-mono">Policy: {report.policy_version}</span>
+
+          {/* Test runs */}
+          <section className="flex flex-col gap-3 border-2 border-black bg-white p-5 shadow-brutal-lg">
+            <SectionHeader icon={<FlaskConical className="h-5 w-5" />} title="Test Runs" count={report.test_runs.length} />
+            {report.test_runs.length === 0 ? (
+              <p className="font-body text-xs italic text-[#555]">No tests were run.</p>
+            ) : (
+              <div className="space-y-3">
+                {report.test_runs.map((run) => <TestRunItem key={`${run.command}:${run.started_at ?? ''}`} run={run} />)}
+              </div>
+            )}
+          </section>
+
+          {/* Limitations — always visible */}
+          <div className="border-2 border-black bg-[#ffdad6] p-5 shadow-brutal">
+            <SectionHeader icon={<ShieldAlert className="h-4 w-4 text-[#e63b2e]" />} title="Limitations & Caveats" count={report.limitations.length} />
+            <div className="space-y-2">
+              {report.limitations.length === 0 ? (
+                <p className="font-body text-sm text-[#555]">No limitations reported.</p>
+              ) : (
+                report.limitations.map((l) => (
+                  <div key={l.slice(0, 64)} className="flex items-start gap-2 font-body text-sm text-black">
+                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#e63b2e]" />
+                    {l}
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* History matches */}
-      {report.history_matches.length > 0 && (
-        <div className="rounded-lg border border-border bg-bg-card p-5">
-          <SectionHeader icon={<BookOpen className="w-4 h-4" />} title="Historical Evidence" count={report.history_matches.length} />
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {report.history_matches.map((m) => (
-              <EvidenceCard key={m.record_id} match={m} />
+      {/* Historical evidence (full width, attached at bottom) */}
+      <section className="mb-6 flex flex-col gap-4 border-2 border-black bg-white p-5 shadow-brutal-lg">
+        <div className="flex items-center justify-between border-b-2 border-black pb-3">
+          <div className="flex items-center gap-2">
+            <BookOpen className="h-5 w-5 text-black" />
+            <h2 className="font-headline text-lg font-bold text-black">Historical Evidence Correlated</h2>
+          </div>
+          <span className="border border-black bg-[#f5f0e8] px-2 py-0.5 font-mono text-xs font-bold">
+            {report.retrieval?.embedding_backend ? `HYBRID · ${report.retrieval.embedding_backend}` : 'HYBRID'}
+          </span>
+        </div>
+        {report.history_matches.length === 0 ? (
+          <p className="font-body text-xs italic text-[#555]">No similar historical reports found.</p>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {report.history_matches.map((match) => (
+              <div key={match.record_id} className="flex flex-col gap-3 border-2 border-black bg-white p-4 shadow-brutal-sm">
+                <div className="flex flex-wrap items-center gap-2">
+                  {match.synthetic === true && (
+                    <span className="border-2 border-black bg-[#ffcc00] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-black">
+                      SYNTHETIC SEED
+                    </span>
+                  )}
+                  {match.synthetic === false && (
+                    <span className="border-2 border-black bg-[#d1fae5] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-black">
+                      LIVE RECORD
+                    </span>
+                  )}
+                  <span className="border-2 border-black bg-white px-1.5 py-0.5 font-mono text-xs font-bold text-black">
+                    Relevance: {match.score.toFixed(2)}
+                  </span>
+                </div>
+                <div>
+                  <h3 className="font-headline text-sm font-bold text-black">{match.title}</h3>
+                  <p className="font-mono text-xs text-[#555]">
+                    Source: {match.source_type} · {match.record_id}
+                  </p>
+                </div>
+                <div className="border-2 border-black bg-[#f5f0e8] p-3 font-mono text-xs">
+                  <div className="text-[#555] pb-1">// {match.source_url ?? 'no source url'}</div>
+                  <div className="font-body text-black">{match.snippet}</div>
+                </div>
+                {match.affected_files.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs text-[#555]">
+                    <span className="font-bold text-black">Affected:</span>
+                    {match.affected_files.map((f) => (
+                      <span key={f} className="border border-black bg-white px-1.5 py-0.5 font-bold text-black">
+                        {f}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
             ))}
           </div>
-        </div>
+        )}
+      </section>
+
+      {/* LLM telemetry (real calls only) */}
+      {report.llm_calls && report.llm_calls.length > 0 && (
+        <section className="mb-6 flex flex-col gap-3 border-2 border-black bg-white p-5 shadow-brutal-lg">
+          <div className="flex items-center gap-2 border-b-2 border-black pb-3">
+            <MaterialIcon name="psychology" className="text-[20px] text-black" />
+            <h2 className="font-headline text-lg font-bold text-black">LLM Telemetry (real calls)</h2>
+          </div>
+          <div className="flex flex-col gap-2 font-mono text-xs">
+            {report.llm_calls.map((c, i) => (
+              <div key={i} className="flex flex-wrap items-center gap-3 border border-black bg-[#f5f0e8] p-2.5">
+                <span className="font-bold text-black">{c.provider}</span>
+                <span className="text-[#555]">{c.model}</span>
+                <span className="font-bold text-[#0055ff]">{Math.round(c.latency_ms)}ms</span>
+                {c.prompt_tokens !== null && <span className="text-[#555]">in:{c.prompt_tokens}</span>}
+                {c.completion_tokens !== null && <span className="text-[#555]">out:{c.completion_tokens}</span>}
+                <span className={c.succeeded ? 'text-[#10b981]' : 'text-[#e63b2e]'}>{c.succeeded ? 'OK' : 'FAILED'}</span>
+                {c.error && <span className="text-[#e63b2e]">{c.error}</span>}
+              </div>
+            ))}
+          </div>
+        </section>
       )}
 
-      {/* Hypotheses */}
-      <div className="rounded-lg border border-border bg-bg-card p-5">
-        <SectionHeader icon={<Lightbulb className="w-4 h-4" />} title="Root-Cause Hypotheses" count={report.hypotheses.length} />
-        {report.hypotheses.length === 0 ? (
-          <p className="text-sm text-text-muted">No hypotheses were generated.</p>
-        ) : (
-          <div className="space-y-2">
-            {report.hypotheses.map((h) => <HypothesisItem key={`${h.status}:${h.statement.slice(0, 48)}`} h={h} />)}
-          </div>
-        )}
-      </div>
-
-      {/* Code locations */}
-      <div className="rounded-lg border border-border bg-bg-card p-5">
-        <SectionHeader icon={<FileCode2 className="w-4 h-4" />} title="Code Locations" count={report.code_locations.length} />
-        {report.code_locations.length === 0 ? (
-          <p className="text-sm text-text-muted italic">No code locations identified for this investigation.</p>
-        ) : (
-          <div className="space-y-2">
-            {report.code_locations.map((loc) => (
-              <CodeLocationItem key={`${loc.file_path}:${loc.symbol ?? ''}:${loc.start_line ?? ''}`} loc={loc} />
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Facts / Unknowns side by side */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="rounded-lg border border-border bg-bg-card p-5">
-          <SectionHeader icon={<CheckCheck className="w-4 h-4" />} title="Confirmed Facts" count={report.facts.length} />
-          {report.facts.length === 0 ? (
-            <p className="text-sm text-text-muted">No confirmed facts.</p>
-          ) : (
-            <ul className="space-y-2">
-              {report.facts.map((f) => (
-                <li key={f.slice(0, 64)} className="flex items-start gap-2 text-sm text-text-secondary">
-                  <span className="text-accent-green mt-0.5 shrink-0">✓</span>
-                  {f}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        <div className="rounded-lg border border-border bg-bg-card p-5">
-          <SectionHeader icon={<HelpCircle className="w-4 h-4" />} title="Open Questions" count={report.unknowns.length} />
-          {report.unknowns.length === 0 ? (
-            <p className="text-sm text-text-muted">No open questions.</p>
-          ) : (
-            <ul className="space-y-2">
-              {report.unknowns.map((u) => (
-                <li key={u.slice(0, 64)} className="flex items-start gap-2 text-sm text-text-secondary">
-                  <span className="text-amber-400 mt-0.5 shrink-0">?</span>
-                  {u}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </div>
-
-      {/* Test runs */}
-      <div className="rounded-lg border border-border bg-bg-card p-5">
-        <SectionHeader icon={<FlaskConical className="w-4 h-4" />} title="Test Runs" count={report.test_runs.length} />
-        {report.test_runs.length === 0 ? (
-          <p className="text-sm text-text-muted italic">No tests were run.</p>
-        ) : (
-          <div className="space-y-3">
-            {report.test_runs.map((run) => <TestRunItem key={`${run.command}:${run.started_at ?? ''}`} run={run} />)}
-          </div>
-        )}
-      </div>
-
-      {/* Repository graph */}
-      <div className="rounded-lg border border-border bg-bg-card p-5">
-        <SectionHeader icon={<FileCode2 className="w-4 h-4" />} title="Repository Graph" />
-        <GraphView src={graphifySrc} />
-      </div>
-
-      {/* Limitations — always shown */}
-      <div className="rounded-lg border border-amber-800/40 bg-amber-950/15 p-5">
-        <SectionHeader icon={<ShieldAlert className="w-4 h-4 text-amber-400" />} title="Limitations & Caveats" count={report.limitations.length} />
-        <div className="space-y-2">
-          {report.limitations.length === 0 ? (
-            <p className="text-sm text-amber-300/80">No limitations reported.</p>
-          ) : (
-            report.limitations.map((l) => (
-              <div key={l.slice(0, 64)} className="flex items-start gap-2 text-sm text-amber-200/80">
-                <AlertTriangle className="w-3.5 h-3.5 text-amber-400 mt-0.5 shrink-0" />
-                {l}
-              </div>
-            ))
-          )}
-        </div>
+      {/* Copy button row */}
+      <div className="mt-6">
+        <CopyButton text={reportText} />
       </div>
     </div>
   );

@@ -19,6 +19,7 @@ from psycopg.types.json import Jsonb
 
 from retrieval.config import get_settings
 from retrieval.models import Document
+from shared.errors import BugLensError, ErrorCode
 
 SCHEMA_PATH = Path(__file__).resolve().parents[1] / "database" / "schema.sql"
 
@@ -54,9 +55,21 @@ def connect(timeout: int = 5) -> psycopg.Connection:
 
     ``timeout`` (seconds) bounds the initial connection attempt so callers fail
     fast — and tests skip — instead of hanging when PostgreSQL is unreachable.
+
+    Raises ``BugLensError`` if the DSN is a SQLite URL, since psycopg only
+    supports PostgreSQL. Callers should catch this and report retrieval
+    unavailable honestly.
     """
 
-    conn = psycopg.connect(get_dsn(), connect_timeout=timeout)
+    dsn = get_dsn()
+    if not (dsn.startswith("postgresql://") or dsn.startswith("postgres://")):
+        raise BugLensError(
+            ErrorCode.INTERNAL_ERROR,
+            "Retrieval requires PostgreSQL; the configured DATABASE_URL is not a "
+            "PostgreSQL DSN. Set DATABASE_URL to a postgresql+psycopg:// URL, or "
+            "run without retrieval (history matches will be empty).",
+        )
+    conn = psycopg.connect(dsn, connect_timeout=timeout)
     register_vector(conn)
     return conn
 

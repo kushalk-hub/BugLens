@@ -9,7 +9,6 @@ export interface InvestigationCreateRequest {
   jira_key?: string | null;
   repo_url?: string | null;
   commit_sha?: string | null;
-  sources?: SourceType[] | null;
 }
 
 export interface InvestigationStep {
@@ -39,4 +38,26 @@ export interface InvestigationStatusResponse {
   steps: InvestigationStep[];
   created_at: string;
   updated_at: string;
+}
+
+/** Mirrors shared.api_contracts.models.MetricsResponse. */
+export interface MetricsResponse {
+  total: number;
+  by_status: Record<string, number>;
+  test_outcomes: Record<string, number>;
+  avg_duration_ms: number | null;
+  generated_at: string;
+}
+
+/** Mirrors shared.api_contracts.models.GraphifyMetaResponse. */
+export interface GraphifyMetaResponse {
+  available: boolean;
+  schema_version: string | null;
+  files: number;
+  symbols: number;
+  edges: number;
+  invalid_files: number;
+  truncated: boolean;
+  dropped_symbols: number;
+  dropped_files: number;
 }

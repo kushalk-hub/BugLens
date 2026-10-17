@@ -17,14 +17,13 @@ class Blueprint:
 def register_blueprint(parent, child, url_prefix=None):
     """Register a child blueprint with a parent.
 
-    DEFECT (BL-001): Child blueprint doesn't inherit parent url_prefix.
-    When child.routes has entries, they should include parent prefix.
-    But currently child.routes remain at root level.
+    The child inherits the parent's url_prefix (BL-001 fix): its routes are
+    re-keyed under the combined prefix directly on the parent, so an App that
+    registers the parent sees e.g. ``/shop/items``.
     """
-    # DEFECT: Should combine prefixes but doesn't
     combined_prefix = parent.url_prefix + (url_prefix or "")
-    # BUG: We don't apply combined_prefix to child's registered routes
     child.url_prefix = combined_prefix
     parent.child_blueprints.append(child)
-    # BUG: We don't propagate prefix to child.routes keys
+    for rule, func in child.routes.items():
+        parent.routes[combined_prefix + rule] = func
     return child

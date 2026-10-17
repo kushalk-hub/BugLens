@@ -22,14 +22,19 @@ from shared.api_contracts.models import (
     InvestigationCreateRequest,
     InvestigationPlan,
     InvestigationStatusResponse,
-    InvestigationStep,
     InvestigationSummary,
     ReportBugSummary,
     ReportResponse,
     RetrievalDiagnostics,
     TestRun,
 )
-from shared.enums.status import InvestigationStatus, StepStatus, TestOutcome
+from shared.enums.status import (
+    InvestigationStatus,
+    ReviewDecision,
+    StepStatus,
+    TestOutcome,
+    VerificationStatus,
+)
 from shared.errors import BugLensError, ErrorCode
 
 # Honest, static statements about what this pipeline does and does not do.
@@ -122,21 +127,11 @@ def create_investigation(
         commit_sha=request.commit_sha,
     )
     repository.create(record)
-    repository.save_plan(
-        investigation_id,
-        InvestigationPlan(
-            steps=[
-                InvestigationStep(name=name, status=StepStatus.PENDING)
-                for name in (
-                    "Retrieve historical evidence",
-                    "Localize relevant code",
-                    "Generate code graph",
-                    "Run bounded tests",
-                    "Verify and persist report",
-                )
-            ]
-        ),
-    )
+
+    # Seed the lifecycle plan template (deterministic, no LLM call). The real
+    # planning runs ONCE in the background thread — planning here as well
+    # would double the LLM cost and desync the lifecycle step indices.
+    repository.save_plan(investigation_id, investigation_graph.heuristic_plan(request))
 
     return InvestigationSummary(
         id=record.id,
@@ -152,6 +147,8 @@ def create_investigation(
 def _set_stage(repository: InvestigationRepository, investigation_id: str, plan: InvestigationPlan,
                index: int, status: StepStatus, *, error: str | None = None) -> None:
     now = datetime.now(UTC)
+    if index >= len(plan.steps):
+        return  # planner may supply fewer steps than lifecycle stages; canvas derives stage state from context
     step = plan.steps[index]
     if status is StepStatus.RUNNING:
         step.started_at = now
@@ -165,8 +162,33 @@ def _set_stage(repository: InvestigationRepository, investigation_id: str, plan:
 def run_investigation_background(investigation_id: str, request: InvestigationCreateRequest,
                                  repository: InvestigationRepository) -> None:
     """Execute demo workflow and persist each real stage transition."""
-    plan = repository.get_plan(investigation_id) or InvestigationPlan()
+    plan = repository.get_plan(investigation_id)
+    if plan is None or not plan.steps:
+        plan = investigation_graph.heuristic_plan(request)
     limitations: list[str] = list(REPORT_LIMITATIONS)
+
+    # Watchdog: if the workflow is still RUNNING after 120s, mark it FAILED so
+    # the UI stops polling and the user sees an honest failure instead of a
+    # permanent "running" spinner.
+    def _watchdog() -> None:
+        try:
+            time.sleep(120)
+            rec = repository.get(investigation_id)
+            if rec is not None and rec.status == InvestigationStatus.RUNNING.value:
+                p = repository.get_plan(investigation_id) or plan
+                for step in p.steps:
+                    if step.status is StepStatus.RUNNING:
+                        step.status = StepStatus.FAILED
+                        step.finished_at = datetime.now(UTC)
+                        step.error = "Stage timed out; see server logs."
+                repository.save_limitations(investigation_id, limitations + ["The investigation timed out after 120s."])
+                repository.update_progress(investigation_id, InvestigationStatus.FAILED.value, p)
+                logger.warning("Investigation %s timed out and was marked FAILED.", investigation_id)
+        except Exception:
+            logger.exception("Watchdog failed for %s", investigation_id)
+
+    threading.Thread(target=_watchdog, daemon=True).start()
+
     try:
         _set_stage(repository, investigation_id, plan, 0, StepStatus.RUNNING)
         matches, diagnostics = evidence_service.retrieve_evidence(request)
@@ -258,16 +280,20 @@ def run_investigation_background(investigation_id: str, request: InvestigationCr
 
 
 def _localize_sample_repo(request: InvestigationCreateRequest, matches: list) -> list:
+    """Delegate to the code_intelligence seam, which resolves the repo from
+    SAMPLE_REPO_PATH and degrades to [] (honest localization, never guesses)."""
     try:
         from code_intelligence.localization import localize
 
         return list(localize(request, matches))
-    except (ImportError, TypeError):
+    except Exception:  # noqa: BLE001 - localization must never abort the run
+        logger.exception("Code localization seam unavailable; continuing without locations.")
         return []
 
 
-def _generate_graph(investigation_id: str, locations: list, title: str) -> Path:
-    from html import escape
+def _generate_graph(
+    investigation_id: str, locations: list, title: str, repo_root: str | None = None
+) -> Path:
     target_dir = (_GRAPH_ROOT / investigation_id).resolve()
     if not target_dir.is_relative_to(_GRAPH_ROOT):
         raise ValueError("Invalid graph artifact path")
@@ -280,26 +306,46 @@ def _generate_graph(investigation_id: str, locations: list, title: str) -> Path:
     try:
         if artifact.is_file():
             return artifact
-        nodes = "".join(
-            f"<g><line x1='180' y1='65' x2='420' y2='{65 + i * 100}' stroke='#567'/>"
-            f"<rect x='350' y='{40 + i * 100}' width='360' height='50' rx='8' "
-            f"fill='#172525' stroke='#41645a'/>"
-            f"<text x='370' y='{70 + i * 100}' fill='#d9e8e2'>"
-            f"{escape(item.file_path)} · {escape(item.symbol or 'source')}</text></g>"
-            for i, item in enumerate(locations)
+        root = (repo_root or os.getenv("SAMPLE_REPO_PATH", "")).strip()
+        if not root:
+            raise ValueError("SAMPLE_REPO_PATH is not set")
+        from code_intelligence.graph.builder import build_repo_graph
+
+        from backend.app.services.graphify_render import (
+            graph_stats,
+            render_graphify_html,
+            truncate_graph,
         )
-        html = (
-            "<!doctype html><meta charset='utf-8'><title>Code graph</title>"
-            "<style>body{font:16px system-ui;background:#101818;color:#d9e8e2;"
-            "padding:2rem}svg{width:100%;height:80vh}text{font-size:14px}</style>"
-            "<h1>" + escape(title) + "</h1><svg viewBox='0 0 760 "
-            + str(max(160, 100 + len(locations) * 100))
-            + "'><rect x='20' y='40' width='320' height='50' rx='8' fill='#241c1c' "
-            + "stroke='#a65'/><text x='40' y='70' fill='#fff'>Reported issue</text>"
-            + nodes + "</svg>"
-        )
-        (target_dir / "graph.html").write_text(html, encoding="utf-8")
-        artifact.write_text(html, encoding="utf-8")
+
+        graph = truncate_graph(build_repo_graph(root), 2000)
+        flagged = list(locations or [])
+        html_text = render_graphify_html(graph, flagged, title or "Code graph")
+        artifact.write_text(html_text, encoding="utf-8")
+        import json as _json
+
+        payload = {
+            "schema": "buglens.repo-graph.v1",
+            "nodes": [
+                {
+                    "id": i,
+                    "kind": n.kind,
+                    "file_path": n.file_path,
+                    "symbol": n.symbol,
+                    "start_line": n.start_line,
+                    "end_line": n.end_line,
+                }
+                for i, n in enumerate(graph.nodes)
+            ],
+            "edges": [
+                {"id": k, "kind": e.kind, "src": e.src, "dst": e.dst}
+                for k, e in enumerate(graph.edges)
+            ],
+            "stats": graph_stats(graph),
+            "truncated": graph.truncated,
+            "dropped_symbols": graph.dropped_symbols,
+            "dropped_files": graph.dropped_files,
+        }
+        (target_dir / "graph.json").write_text(_json.dumps(payload, indent=2), encoding="utf-8")
         return artifact
     finally:
         lock.release()
@@ -327,6 +373,34 @@ def graphify_artifact(investigation_id: str, repository: InvestigationRepository
     except Exception as exc:
         _record_graph_failure(repository, investigation_id, str(exc)[:300])
         raise BugLensError(ErrorCode.SANDBOX_ERROR, "Graph is unavailable.") from exc
+
+
+def graphify_meta(investigation_id: str):
+    import json as _json
+
+    from shared.api_contracts.models import GraphifyMetaResponse
+
+    canonical = parse_investigation_id(investigation_id)
+    target = (_GRAPH_ROOT / canonical / "graphify.html").resolve()
+    if not target.is_file():
+        return GraphifyMetaResponse(available=False)
+    meta = GraphifyMetaResponse(available=True, schema_version="buglens.repo-graph.v1")
+    gj = target.parent / "graph.json"
+    if gj.is_file():
+        try:
+            data = _json.loads(gj.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return GraphifyMetaResponse(available=True, schema_version="buglens.repo-graph.v1")
+        stats = data.get("stats") or {}
+        meta.files = int(stats.get("files", 0))
+        meta.symbols = int(stats.get("symbols", 0))
+        meta.edges = int(stats.get("edges", 0))
+        meta.invalid_files = int(stats.get("invalid_files", 0))
+        meta.truncated = bool(data.get("truncated", False))
+        meta.dropped_symbols = int(data.get("dropped_symbols", 0))
+        meta.dropped_files = int(data.get("dropped_files", 0))
+        meta.schema_version = data.get("schema") or meta.schema_version
+    return meta
 
 
 def _record_graph_failure(
@@ -359,6 +433,25 @@ def get_investigation(
 def get_investigation_report(
     investigation_id: str, repository: InvestigationRepository
 ) -> ReportResponse:
+    try:
+        return _get_investigation_report_impl(investigation_id, repository)
+    except BugLensError:
+        # 404 / 409 / validation are documented statuses — do not mask them.
+        raise
+    except Exception as exc:
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.exception(f"Report generation failed for {investigation_id}: {exc}")
+        raise BugLensError(
+            ErrorCode.INTERNAL_ERROR,
+            f"Report generation failed: {type(exc).__name__}: {exc}",
+            details=[{"field": "report", "issue": str(exc)}],
+        )
+
+
+def _get_investigation_report_impl(
+    investigation_id: str, repository: InvestigationRepository
+) -> ReportResponse:
     record = _require_record(investigation_id, repository)
     if record.status in {InvestigationStatus.PENDING.value, InvestigationStatus.RUNNING.value}:
         raise BugLensError(ErrorCode.CONFLICT, "Report not ready; investigation is still running.")
@@ -380,13 +473,14 @@ def get_investigation_report(
     limitations.extend(retrieval_limitations(diagnostics, len(matches)))
     if code_locations:
         limitations = [item for item in limitations if "code localization" not in item.lower()]
-        if not any("test execution" in item.lower() for item in limitations):
-            limitations.append("Test execution is not integrated; no tests are produced.")
-
+    if not test_runs:
+        limitations.append("Test execution was not performed; no test runs were recorded.")
     return ReportResponse(
         investigation_id=record.id,
         bug=ReportBugSummary(title=record.title, description=record.description),
         commit_sha=record.commit_sha,
+        verification_status=record.verification_status or VerificationStatus.NEEDS_REVIEW,
+        review_decision=ReviewDecision.PENDING,
         facts=plan.facts if plan else [],
         hypotheses=plan.hypotheses if plan else [],
         unknowns=plan.unknowns if plan else [],
@@ -396,5 +490,6 @@ def get_investigation_report(
         test_outcome=test_outcome,
         limitations=limitations,
         retrieval=diagnostics,
+        llm_calls=plan.llm_calls if plan else [],
         generated_at=datetime.now(UTC),
     )

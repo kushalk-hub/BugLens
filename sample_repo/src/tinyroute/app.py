@@ -13,14 +13,15 @@ class App:
     _shared_registry = {}
 
     def register_blueprint(self, blueprint):
-        # DEFECT (BL-001): Doesn't propagate prefix to blueprint routes
-        if blueprint.url_prefix:
-            # Should combine with app url_prefix but may not
-            pass
         self.blueprints[blueprint.name] = blueprint
         for rule, func in blueprint.routes.items():
-            # BUG: Should include combined prefix
-            full_path = self.url_prefix + blueprint.url_prefix + rule
+            # register_blueprint(parent, child) merges child routes onto the
+            # parent already keyed by the parent's prefix ("/shop/items"), so
+            # only prepend the prefix to bare rules ("/items").
+            if blueprint.url_prefix and rule.startswith(blueprint.url_prefix + "/"):
+                full_path = self.url_prefix + rule
+            else:
+                full_path = self.url_prefix + blueprint.url_prefix + rule
             self.routes[full_path] = func
 
     def url_for(self, endpoint, **kwargs):

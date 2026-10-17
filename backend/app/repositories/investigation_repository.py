@@ -62,6 +62,9 @@ class InvestigationRepository:
     def get(self, investigation_id: str) -> InvestigationRecord | None:
         raise NotImplementedError
 
+    def list_records(self) -> list[InvestigationRecord]:
+        raise NotImplementedError
+
     def save_plan(self, investigation_id: str, plan: InvestigationPlan) -> None:
         raise NotImplementedError
 
@@ -191,6 +194,43 @@ class PostgresInvestigationRepository(InvestigationRepository):
             source=row[11],
             jira_key=row[12],
         )
+
+    def list_records(self) -> list[InvestigationRecord]:
+        with connection() as conn:
+            try:
+                rows = conn.execute(
+                    """
+                    SELECT i.id::text, i.status, i.verification_status, i.repo_url, i.commit_sha,
+                           i.created_at, i.updated_at,
+                           b.title, b.description, b.repro_steps, b.stack_trace, b.source,
+                           b.jira_key
+                    FROM investigations i
+                    JOIN bug_reports b ON b.investigation_id = i.id
+                    ORDER BY i.created_at DESC
+                    """
+                ).fetchall()
+            except _db_errors() as exc:
+                raise BugLensError(
+                    ErrorCode.INTERNAL_ERROR, "Could not list investigations."
+                ) from exc
+        return [
+            InvestigationRecord(
+                id=row[0],
+                status=row[1],
+                verification_status=row[2],
+                repo_url=row[3],
+                commit_sha=row[4],
+                created_at=row[5],
+                updated_at=row[6],
+                title=row[7],
+                description=row[8],
+                repro_steps=row[9],
+                stack_trace=row[10],
+                source=row[11],
+                jira_key=row[12],
+            )
+            for row in rows
+        ]
 
     def save_plan(self, investigation_id: str, plan: InvestigationPlan) -> None:
         with connection() as conn:
@@ -473,6 +513,9 @@ class InMemoryInvestigationRepository(InvestigationRepository):
 
     def get(self, investigation_id: str) -> InvestigationRecord | None:
         return self._records.get(investigation_id)
+
+    def list_records(self) -> list[InvestigationRecord]:
+        return list(self._records.values())
 
     def save_plan(self, investigation_id: str, plan: InvestigationPlan) -> None:
         self._plans[investigation_id] = plan

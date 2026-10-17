@@ -171,12 +171,25 @@ class Hypothesis(BaseModel):
     confidence: float | None = Field(default=None, ge=0.0, le=1.0)
 
 
+class LLMCallTelemetry(BaseModel):
+    """One LLM invocation recorded during an investigation (honest, from real calls)."""
+
+    provider: str
+    model: str
+    latency_ms: float
+    prompt_tokens: int | None = None
+    completion_tokens: int | None = None
+    succeeded: bool = True
+    error: str | None = None
+
+
 class InvestigationPlan(BaseModel):
     facts: list[str] = Field(default_factory=list)
     hypotheses: list[Hypothesis] = Field(default_factory=list)
     steps: list[InvestigationStep] = Field(default_factory=list)
     unknowns: list[str] = Field(default_factory=list)
     source: Literal["heuristic", "llm", "fallback"] = "heuristic"
+    llm_calls: list[LLMCallTelemetry] = Field(default_factory=list)
 
 
 class TestRun(BaseModel):
@@ -294,12 +307,32 @@ class ReportResponse(BaseModel):
     limitations: list[str] = Field(default_factory=list)
     retrieval: RetrievalDiagnostics | None = None
     policy_version: str = "v1"
+    llm_calls: list[LLMCallTelemetry] = Field(default_factory=list)
     generated_at: datetime
 
 
 # ---------------------------------------------------------------------------
 # Webhooks
 # ---------------------------------------------------------------------------
+
+
+class GraphifyMetaResponse(BaseModel):
+    """Metadata for a generated graphify artifact.
+
+    `available` is False until generation completes (or if it failed);
+    counts are read from the artifact's own ``graph.json`` ``stats`` object
+    so they can never disagree with the rendered graph.
+    """
+
+    available: bool = False
+    schema_version: str | None = None
+    files: int = 0
+    symbols: int = 0
+    edges: int = 0
+    invalid_files: int = 0
+    truncated: bool = False
+    dropped_symbols: int = 0
+    dropped_files: int = 0
 
 
 class WebhookAcceptedResponse(BaseModel):
@@ -318,6 +351,16 @@ class HealthResponse(BaseModel):
     version: str = "0.1.0"
     components: dict[str, str] = Field(default_factory=dict)
     time: datetime
+
+
+class MetricsResponse(BaseModel):
+    """Aggregated counts from real investigations — never fabricated."""
+
+    total: int = 0
+    by_status: dict[str, int] = Field(default_factory=dict)
+    test_outcomes: dict[str, int] = Field(default_factory=dict)
+    avg_duration_ms: int | None = None
+    generated_at: datetime
 
 
 # ---------------------------------------------------------------------------
