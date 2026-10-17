@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import logging
+import threading
 from collections.abc import Callable
 from typing import Any
 
@@ -22,6 +23,30 @@ from shared.errors import BugLensError, ErrorCode
 logger = logging.getLogger("buglens.ai.llm")
 
 Planner = Callable[[object, list, list], "InvestigationPlan | None"]
+
+
+def _complete_with_timeout(provider, prompt, system, temperature, timeout):
+    """Run provider.complete in a worker thread with a hard wall-clock timeout.
+
+    httpx's read timeout resets on every chunk, so a slow-streaming model can
+    run for minutes without tripping it. This enforces a true total deadline.
+    """
+    holder: dict = {}
+
+    def worker():
+        try:
+            holder["result"] = provider.complete(prompt, system=system, temperature=temperature)
+        except BaseException as exc:  # noqa: BLE001 - propagate any failure
+            holder["exc"] = exc
+
+    thread = threading.Thread(target=worker, daemon=True)
+    thread.start()
+    thread.join(timeout)
+    if thread.is_alive():
+        raise TimeoutError(f"LLM call exceeded {timeout}s wall-clock limit")
+    if "exc" in holder:
+        raise holder["exc"]
+    return holder["result"]
 
 
 def parse_json_object(text: str) -> dict[str, Any]:
@@ -60,7 +85,7 @@ def call_llm(
     last_error: Exception | None = None
     for attempt in range(retries + 1):
         try:
-            result = provider.complete(prompt, system=system, temperature=temperature)
+            result = _complete_with_timeout(provider, prompt, system, temperature, provider.timeout if hasattr(provider, "timeout") else 15.0)
         except ProviderError as exc:
             if exc.rate_limited:
                 logger.warning("llm rate limited provider=%s", provider.name)
