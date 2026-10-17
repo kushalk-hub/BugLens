@@ -320,6 +320,16 @@ class HealthResponse(BaseModel):
     time: datetime
 
 
+class MetricsResponse(BaseModel):
+    """Aggregated counts from real investigations — never fabricated."""
+
+    total: int = 0
+    by_status: dict[str, int] = Field(default_factory=dict)
+    test_outcomes: dict[str, int] = Field(default_factory=dict)
+    avg_duration_ms: int | None = None
+    generated_at: datetime
+
+
 # ---------------------------------------------------------------------------
 # Errors
 # ---------------------------------------------------------------------------

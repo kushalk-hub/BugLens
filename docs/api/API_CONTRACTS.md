@@ -432,6 +432,35 @@ Returns `503` with `status: "down"` if the database is unreachable.
 
 ---
 
+## 8b. `GET /api/v1/metrics`
+
+Aggregated counts over **real** investigations. Implemented. An empty database
+returns a zero-valued `200` so the UI can render an honest empty state; no
+metric in this payload is ever extrapolated or fabricated.
+
+### Response — `200 OK`
+
+```json
+{
+  "total": 3,
+  "by_status": { "COMPLETED": 2, "FAILED": 1 },
+  "test_outcomes": { "FAILED": 2 },
+  "avg_duration_ms": 42000,
+  "generated_at": "2026-10-17T09:00:00Z"
+}
+```
+
+- `total`: number of investigations in the store.
+- `by_status`: counts keyed by `InvestigationStatus` values; only observed
+  statuses appear (absent key = zero occurrences).
+- `test_outcomes`: counts keyed by `TestOutcome` values across every recorded
+  test run; only observed outcomes appear.
+- `avg_duration_ms`: mean of `updated_at − created_at` for terminal records
+  (`COMPLETED`/`BLOCKED`/`FAILED`/`NEEDS_REVIEW`), rounded; `null` when no
+  terminal record exists. This is wall-clock run time, not LLM time.
+
+---
+
 ## 9. `POST /api/v1/search`
 
 Query the hybrid retrieval pipeline directly, without creating an
