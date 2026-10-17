@@ -461,6 +461,47 @@ metric in this payload is ever extrapolated or fabricated.
 
 ---
 
+## 8c. `GET /api/v1/investigations/{investigation_id}/graphify/meta`
+
+Metadata for the generated graphify artifact. Returns `200 {available: false}` for an
+existing investigation whose artifact has not been (or could not be) generated; returns
+the standard 404 error envelope for an unknown investigation id. Counts are read from
+the artifact's own `graph.json` `stats` object, so they can never disagree with the
+rendered graph.
+
+### Response — `200 OK` — `GraphifyMetaResponse`
+
+```json
+{
+  "available": true,
+  "schema_version": "buglens.repo-graph.v1",
+  "files": 4,
+  "symbols": 7,
+  "edges": 9,
+  "invalid_files": 0,
+  "truncated": false,
+  "dropped_symbols": 0,
+  "dropped_files": 0
+}
+```
+
+- `available`: `true` iff `graphify.html` exists for this investigation.
+- `schema_version`: graph schema version (`buglens.repo-graph.v1`) when available.
+- `files` / `symbols` / `edges` / `invalid_files`: counts from `graph.json.stats`,
+  computed **after** edge cleanup during truncation. `invalid_files` counts files
+  that failed to read or parse (not truncation drops).
+- `truncated`: `true` when the graph exceeded the 2000-node cap and was truncated.
+- `dropped_symbols` / `dropped_files`: counts of nodes removed by truncation
+  (symbols first, then files). Removed nodes' edges are also removed.
+
+### Errors
+
+| Status | code | Cause |
+|---|---|---|
+| 404 | `VALIDATION_ERROR` | unknown investigation id |
+
+---
+
 ## 9. `POST /api/v1/search`
 
 Query the hybrid retrieval pipeline directly, without creating an
