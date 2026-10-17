@@ -117,7 +117,7 @@ def plan_with_llm(
 
     prompt = build_user_prompt(bug, history_matches, code_locations)
     try:
-        result = call_llm(prompt, provider=provider, system=SYSTEM_PROMPT)
+        result = call_llm(prompt, provider=provider, system=SYSTEM_PROMPT, retries=0)
         data = _normalise_plan_payload(parse_json_object(result.text))
         data["source"] = "llm"
         return InvestigationPlan.model_validate(data)

@@ -239,7 +239,7 @@ def _localize_sample_repo(request: InvestigationCreateRequest, matches: list) ->
     try:
         from code_intelligence.localization import localize
         return list(localize(request, matches))
-    except (ImportError, TypeError):
+    except Exception:  # noqa: BLE001 - localization must never abort the run
         logger.exception("Code localization seam unavailable; continuing without locations.")
         return []
 

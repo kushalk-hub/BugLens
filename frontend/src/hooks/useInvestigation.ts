@@ -9,6 +9,8 @@ export interface UseInvestigationResult {
   error: ApiError | null;
   loading: boolean;
   refresh: () => void;
+  pollCount: number;
+  stalled: boolean;
 }
 
 export function useInvestigation(id: string): UseInvestigationResult {
@@ -18,5 +20,6 @@ export function useInvestigation(id: string): UseInvestigationResult {
     intervalMs: 1500,
     enabled: true,
     stopWhen: (d) => d.status !== 'RUNNING' && d.status !== 'PENDING',
+    maxPolls: 120,
   });
 }
