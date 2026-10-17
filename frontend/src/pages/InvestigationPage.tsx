@@ -6,14 +6,16 @@ import { StatusPill } from '@/components/light/StatusPill';
 import { ErrorPanel, LoadingPanel } from '@/components/light/Panels';
 import { LButton } from '@/components/light/LButton';
 import { MaterialIcon } from '@/components/light/MaterialIcon';
-import { FlowCanvas } from '@/components/canvas/FlowCanvas';
+import { StageProcessView } from '@/components/process/StageProcessView';
 import { cn } from '@/lib/utils';
 import {
   getRememberedInvestigations,
   getReport,
   getGraphifyUrl,
+  getGraphifyMeta,
   probeGraphify,
 } from '@/services/investigations';
+import { buildStepTimeline } from '@/services/reportAggregation';
 import { ApiError } from '@/services/apiClient';
 import {
   mapStepsToStages,
@@ -54,6 +56,11 @@ interface ReportMeta {
   testRuns: number;
   testRunnerError: string | null;
   limitations: string[];
+  locations: number;
+  history: number;
+  graphFiles: number | null;
+  graphSymbols: number | null;
+  graphEdges: number | null;
 }
 
 const INITIAL_META: ReportMeta = {
@@ -62,17 +69,24 @@ const INITIAL_META: ReportMeta = {
   testRuns: 0,
   testRunnerError: null,
   limitations: [],
+  locations: 0,
+  history: 0,
+  graphFiles: null,
+  graphSymbols: null,
+  graphEdges: null,
 };
 
 /** Stitch inspector (code.html:381-447): real step data only. No log stream — the backend exposes none. */
 function StageInspector({
   stage,
   meta,
+  timeline,
   investigationId,
   onClose,
 }: {
   stage: StageState;
   meta: ReportMeta;
+  timeline: ReturnType<typeof buildStepTimeline>;
   investigationId: string;
   onClose: () => void;
 }) {
@@ -83,7 +97,11 @@ function StageInspector({
   if (stage.id === 'submit') {
     evidence = 'Created via POST /investigations (201).';
   } else if (stage.id === 'graph') {
-    evidence = stage.status === 'DONE' ? 'Graphify artifact available.' : (stage.detail ?? 'Graph generation pending.');
+    if (meta.graphFiles !== null) {
+      evidence = `${meta.graphFiles} files · ${meta.graphSymbols} symbols · ${meta.graphEdges} edges (graphify meta).`;
+    } else {
+      evidence = stage.status === 'DONE' ? 'Graphify artifact available.' : (stage.detail ?? 'Graph generation pending.');
+    }
   } else if (stage.id === 'plan') {
     evidence = meta.ready ? `${meta.hypotheses} hypotheses in report.` : 'Hypotheses pending.';
   } else if (stage.id === 'tests') {
@@ -128,7 +146,27 @@ function StageInspector({
           <span className="text-[#555]">Evidence</span>
           <span className="font-bold text-[#0055ff]">{evidence}</span>
         </div>
+        <div className="flex items-center justify-between border-t border-black/10 pt-1.5">
+          <span className="text-[#555]">Evidence total</span>
+          <span className="font-bold text-[#0055ff]">
+            {meta.hypotheses + meta.locations + meta.testRuns + meta.history}
+          </span>
+        </div>
       </div>
+
+      {timeline.length > 0 && (
+        <div className="border-2 border-black bg-white p-3 shadow-brutal-sm">
+          <h3 className="mb-2 font-headline text-xs font-bold uppercase tracking-wider text-black">Step timeline</h3>
+          <ul className="space-y-1 font-mono text-[11px] text-[#555]">
+            {timeline.map((e, i) => (
+              <li key={`${e.at}-${i}`} className="flex gap-2">
+                <span className="shrink-0 text-black">{new Date(e.at).toLocaleTimeString()}</span>
+                <span className={e.kind === 'error' ? 'text-[#e63b2e]' : ''}>{e.label}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {src?.error && (
         <p className="border-2 border-black bg-[#ffdad6] p-2 font-mono text-xs font-bold text-black">{src.error}</p>
@@ -191,6 +229,11 @@ export function InvestigationPage() {
           testRuns: report.test_runs.length,
           testRunnerError: runnerError,
           limitations: report.limitations,
+          locations: report.code_locations.length,
+          history: report.history_matches.length,
+          graphFiles: meta.graphFiles,
+          graphSymbols: meta.graphSymbols,
+          graphEdges: meta.graphEdges,
         });
         const graphLim = report.limitations.find((l) => l.toLowerCase().startsWith('graphify:'));
         if (graphLim) {
@@ -208,6 +251,23 @@ export function InvestigationPage() {
       cancelled = true;
     };
   }, [investigationId, statusKey, isTerminal]);
+
+  useEffect(() => {
+    if (!isTerminal || !investigationId) return;
+    let cancelled = false;
+    getGraphifyMeta(investigationId)
+      .then((m) => {
+        if (cancelled || !mountedRef.current) return;
+        setMeta((prev) => ({
+          ...prev,
+          graphFiles: m.available ? m.files : prev.graphFiles,
+          graphSymbols: m.available ? m.symbols : prev.graphSymbols,
+          graphEdges: m.available ? m.edges : prev.graphEdges,
+        }));
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [isTerminal, investigationId]);
 
   useEffect(() => {
     if (!investigationId) return;
@@ -360,7 +420,7 @@ export function InvestigationPage() {
       {/* Canvas + inspector */}
       <div className="mt-4 space-y-4">
         <h2 className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#555]">Pipeline</h2>
-        <FlowCanvas
+        <StageProcessView
           stages={stages}
           selected={selected}
           onSelect={(stageId) => setSelected((cur) => (cur === stageId ? null : stageId))}
@@ -369,6 +429,7 @@ export function InvestigationPage() {
           <StageInspector
             stage={selectedStage}
             meta={meta}
+            timeline={buildStepTimeline(data.steps)}
             investigationId={data.id}
             onClose={() => setSelected(null)}
           />
