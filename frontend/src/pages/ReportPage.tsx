@@ -169,7 +169,17 @@ export function ReportPage() {
   const [error, setError] = useState<ApiError | null>(null);
   const [loading, setLoading] = useState(true);
   const [retryCount, setRetryCount] = useState(0);
+  const [topologyFull, setTopologyFull] = useState(false);
   const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (!topologyFull) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setTopologyFull(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [topologyFull]);
 
   const fetchReport = useCallback(() => {
     setLoading(true);
@@ -482,19 +492,47 @@ Policy: ${report.policy_version}`;
                 </div>
                 <button
                   type="button"
-                  disabled
-                  className="flex items-center gap-1 font-mono text-[11px] font-bold text-[#555] opacity-60"
-                  title="Toggle is unavailable — no alternate graph source"
+                  onClick={() => setTopologyFull(true)}
+                  disabled={!graphifySrc}
+                  title={graphifySrc ? 'Expand the topology to fullscreen' : 'Topology not generated yet'}
+                  className="flex items-center gap-1 border-2 border-black bg-white px-2.5 py-1 font-mono text-[11px] font-bold text-black shadow-brutal-sm transition-all hover:bg-[#ffcc00] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none disabled:hover:bg-white"
                 >
-                  <MaterialIcon name="toggle_on" className="text-[14px]" />
-                  Toggle unavailable
+                  <MaterialIcon name="open_fullscreen" className="text-[14px]" />
+                  Fullscreen
                 </button>
               </div>
-              <div className="relative flex h-80 w-full items-center justify-center overflow-hidden">
+              <div className="relative flex h-[420px] w-full items-center justify-center overflow-hidden">
                 <GraphView src={graphifySrc} />
               </div>
             </div>
           </section>
+
+          {/* Topology fullscreen overlay */}
+          {topologyFull && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Interactive code topology, fullscreen"
+              className="fixed inset-8 z-50 flex flex-col border-2 border-black bg-white shadow-brutal-lg"
+            >
+              <div className="flex items-center justify-between border-b-2 border-black bg-white px-3 py-2 font-mono text-xs">
+                <span className="font-bold">Interactive Code Topology — fullscreen</span>
+                <button
+                  type="button"
+                  onClick={() => setTopologyFull(false)}
+                  title="Close fullscreen (Esc)"
+                  aria-label="Close fullscreen"
+                  className="flex items-center gap-1 border-2 border-black bg-white px-2.5 py-1 font-bold text-black shadow-brutal-sm transition-all hover:bg-[#ffcc00] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
+                >
+                  <MaterialIcon name="close_fullscreen" className="text-[14px]" />
+                  Close
+                </button>
+              </div>
+              <div className="flex-1 overflow-hidden bg-[#faf9f5]">
+                <GraphView src={graphifySrc} />
+              </div>
+            </div>
+          )}
 
           {/* Test runs */}
           <section className="flex flex-col gap-3 border-2 border-black bg-white p-5 shadow-brutal-lg">
