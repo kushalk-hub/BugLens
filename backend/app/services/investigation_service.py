@@ -148,7 +148,8 @@ def _set_stage(repository: InvestigationRepository, investigation_id: str, plan:
                index: int, status: StepStatus, *, error: str | None = None) -> None:
     now = datetime.now(UTC)
     if index >= len(plan.steps):
-        return  # planner may supply fewer steps than lifecycle stages; canvas derives stage state from context
+        # The canvas derives stage state from context if the planner supplies fewer stages.
+        return
     step = plan.steps[index]
     if status is StepStatus.RUNNING:
         step.started_at = now
@@ -181,9 +182,12 @@ def run_investigation_background(investigation_id: str, request: InvestigationCr
                         step.status = StepStatus.FAILED
                         step.finished_at = datetime.now(UTC)
                         step.error = "Stage timed out; see server logs."
-                repository.save_limitations(investigation_id, limitations + ["The investigation timed out after 120s."])
+                timeout_note = "The investigation timed out after 120s."
+                repository.save_limitations(investigation_id, limitations + [timeout_note])
                 repository.update_progress(investigation_id, InvestigationStatus.FAILED.value, p)
-                logger.warning("Investigation %s timed out and was marked FAILED.", investigation_id)
+                logger.warning(
+                    "Investigation %s timed out and was marked FAILED.", investigation_id
+                )
         except Exception:
             logger.exception("Watchdog failed for %s", investigation_id)
 
@@ -309,13 +313,12 @@ def _generate_graph(
         root = (repo_root or os.getenv("SAMPLE_REPO_PATH", "")).strip()
         if not root:
             raise ValueError("SAMPLE_REPO_PATH is not set")
-        from code_intelligence.graph.builder import build_repo_graph
-
         from backend.app.services.graphify_render import (
             graph_stats,
             render_graphify_html,
             truncate_graph,
         )
+        from code_intelligence.graph.builder import build_repo_graph
 
         graph = truncate_graph(build_repo_graph(root), 2000)
         flagged = list(locations or [])
@@ -446,7 +449,7 @@ def get_investigation_report(
             ErrorCode.INTERNAL_ERROR,
             f"Report generation failed: {type(exc).__name__}: {exc}",
             details=[{"field": "report", "issue": str(exc)}],
-        )
+        ) from exc
 
 
 def _get_investigation_report_impl(

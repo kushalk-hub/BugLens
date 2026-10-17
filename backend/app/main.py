@@ -50,7 +50,8 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
-    for router in (health_router, investigations_router, metrics_router, search_router, webhook_router):
+    routers = (health_router, investigations_router, metrics_router, search_router, webhook_router)
+    for router in routers:
         app.include_router(router, prefix=settings.api_v1_prefix)
 
     @app.exception_handler(BugLensError)

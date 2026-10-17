@@ -10,9 +10,7 @@ from __future__ import annotations
 from collections import Counter
 from datetime import UTC, datetime
 
-from backend.app.core.database import is_reachable
 from backend.app.repositories.investigation_repository import (
-    InvestigationRecord,
     InvestigationRepository,
 )
 from shared.api_contracts.models import MetricsResponse

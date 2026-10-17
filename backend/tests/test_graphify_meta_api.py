@@ -8,8 +8,8 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from backend.app.main import app
-from code_intelligence.graph.builder import build_repo_graph
 from backend.app.services.graphify_render import graph_stats, truncate_graph
+from code_intelligence.graph.builder import build_repo_graph
 from shared.api_contracts.models import GraphifyMetaResponse
 
 FIXTURE = "tests/fixtures/graph_fixture_repo"

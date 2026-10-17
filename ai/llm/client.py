@@ -85,7 +85,8 @@ def call_llm(
     last_error: Exception | None = None
     for attempt in range(retries + 1):
         try:
-            result = _complete_with_timeout(provider, prompt, system, temperature, provider.timeout if hasattr(provider, "timeout") else 15.0)
+            timeout = provider.timeout if hasattr(provider, "timeout") else 15.0
+            result = _complete_with_timeout(provider, prompt, system, temperature, timeout)
         except ProviderError as exc:
             if exc.rate_limited:
                 logger.warning("llm rate limited provider=%s", provider.name)

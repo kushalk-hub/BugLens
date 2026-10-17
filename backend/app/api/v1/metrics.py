@@ -5,8 +5,8 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 
 from backend.app.dependencies.providers import get_repository_dependency
-from backend.app.services.metrics_service import build_metrics
 from backend.app.repositories.investigation_repository import InvestigationRepository
+from backend.app.services.metrics_service import build_metrics
 from shared.api_contracts.models import MetricsResponse
 
 router = APIRouter()

@@ -2,12 +2,12 @@
 
 import os
 
-from code_intelligence.test_runner.runner import run_tests, _parse_pytest_summary
+from code_intelligence.test_runner.runner import _parse_pytest_summary, run_tests
 from shared.api_contracts.models import TestOutcome
 
 
 def test_parse_pytest_summary_all_failed():
-    out = "FF                                                     [100%]\n=== FAILURES ===\n2 failed, 1 warning in 0.42s\n"
+    out = "FF\n=== FAILURES ===\n2 failed, 1 warning in 0.42s\n"
     assert _parse_pytest_summary(out) == (0, 2, 0)
 
 
