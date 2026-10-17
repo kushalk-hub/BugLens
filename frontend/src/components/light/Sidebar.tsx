@@ -23,7 +23,7 @@ export function Sidebar({ active, collapsed = false, onToggle }: SidebarProps) {
     <aside
       data-collapsed={collapsed || undefined}
       className={cn(
-        'flex shrink-0 flex-col justify-between border-r-2 border-black bg-white transition-[width] duration-150 max-md:hidden',
+        'flex shrink-0 flex-col justify-between border-r-2 border-black bg-white transition-[width] duration-150 max-md:hidden sticky top-0 h-screen overflow-y-auto',
         collapsed ? 'w-16' : 'w-64'
       )}
     >

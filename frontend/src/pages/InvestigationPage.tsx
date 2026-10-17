@@ -327,7 +327,7 @@ export function InvestigationPage() {
   const runningCount = data.steps.filter((s) => s.status === 'RUNNING').length;
 
   const graphLimitation = meta.limitations.find((l) => l.toLowerCase().startsWith('graphify:'));
-  const { stages, extras } = mapStepsToStages(data.steps, {
+  const { stages } = mapStepsToStages(data.steps, {
     submitted: true,
     investigationStatus: data.status,
     reportReady: meta.ready,
@@ -338,7 +338,6 @@ export function InvestigationPage() {
     graphifyError: graphifyError ?? graphLimitation ?? null,
   });
   const selectedStage = stages.find((s) => s.id === selected) ?? null;
-  const selectedIndex = stages.findIndex((s) => s.id === selected);
 
   return (
     <div className="mx-auto w-full max-w-6xl flex-1 p-6 md:p-8">
@@ -418,42 +417,30 @@ export function InvestigationPage() {
       )}
 
       {/* Canvas + inspector */}
-      <div className="mt-4 space-y-4">
-        <h2 className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#555]">Pipeline</h2>
-        <StageProcessView
-          stages={stages}
-          selected={selected}
-          onSelect={(stageId) => setSelected((cur) => (cur === stageId ? null : stageId))}
-        />
-        {selectedStage && (
-          <StageInspector
-            stage={selectedStage}
-            meta={meta}
-            timeline={buildStepTimeline(data.steps)}
-            investigationId={data.id}
-            onClose={() => setSelected(null)}
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <div className="lg:col-span-1">
+          <h2 className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#555]">Pipeline</h2>
+          <StageProcessView
+            stages={stages}
+            selected={selected}
+            onSelect={(stageId) => setSelected((cur) => (cur === stageId ? null : stageId))}
           />
-        )}
-        {selectedIndex >= 0 && (
-          <p className="font-mono text-[11px] text-[#555]">
-            Inspecting stage {selectedIndex + 1} of {stages.length}
-          </p>
-        )}
-        {extras.length > 0 && (
-          <div className="border-2 border-black bg-white p-3 shadow-brutal-sm">
-            <h3 className="mb-2 font-headline text-xs font-bold uppercase tracking-wider text-black">
-              Additional backend steps
-            </h3>
-            <ul className="space-y-1">
-              {extras.map((s) => (
-                <li key={s.name} className="flex items-center gap-2 font-mono text-xs text-[#555]">
-                  <span className="border border-black bg-[#f5f0e8] px-1.5 py-0.5 font-bold text-black">{s.status}</span>
-                  <span className="truncate">{s.name}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+        </div>
+        <div className="lg:col-span-2">
+          {selectedStage ? (
+            <StageInspector
+              stage={selectedStage}
+              meta={meta}
+              timeline={buildStepTimeline(data.steps)}
+              investigationId={data.id}
+              onClose={() => setSelected(null)}
+            />
+          ) : (
+            <div className="flex h-full min-h-[200px] items-center justify-center border-2 border-dashed border-black bg-white p-6 text-center font-mono text-xs text-[#555]">
+              Select a stage to inspect it.
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Report link */}

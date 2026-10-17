@@ -438,7 +438,7 @@ Policy: ${report.policy_version}`;
           </section>
 
           {/* Facts vs unknowns */}
-          <section className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          <section className="grid grid-cols-1 gap-5">
             <div className="flex flex-col gap-3 border-2 border-black bg-white p-5 shadow-brutal-lg">
               <div className="flex items-center gap-2 border-b-2 border-black pb-2">
                 <ShieldAlert className="h-5 w-5 text-[#10b981]" />
