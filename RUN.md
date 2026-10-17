@@ -5,6 +5,98 @@ How to run the full BugLens stack (backend API + React frontend) on your machine
 BugLens is a **modular monolith**: a FastAPI backend served at `/api/v1` and a separately-run
 React/Vite frontend. The database is PostgreSQL 16 + pgvector.
 
+## Quick start (Windows PowerShell)
+
+Run the database, backend, and frontend in three separate PowerShell terminals.
+
+### 1. Configure `.env`
+
+From the repository root:
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+For local development, `.env` should include:
+
+```dotenv
+INVESTIGATION_REPOSITORY=postgres
+DATABASE_URL=postgresql+psycopg://buglens:buglens_dev_password@localhost:5432/buglens
+RETRIEVAL_EMBEDDINGS_ENABLED=true
+SAMPLE_REPO_PATH=./sample_repo
+CORS_ALLOW_ORIGINS=http://localhost:5173
+LLM_PROVIDER=heuristic
+```
+
+`.env` is git-ignored. `INSTALL_ML=true` is only needed when building the Docker backend image.
+For local vector retrieval, install the Python `ml` extra and make sure the sentence-transformers
+model is cached. If it is cached and the machine cannot reach Hugging Face, set these in the backend
+terminal before starting it:
+
+```powershell
+$env:HF_HUB_OFFLINE = "1"
+$env:TRANSFORMERS_OFFLINE = "1"
+```
+
+### 2. Start PostgreSQL
+
+In terminal 1, from the repository root:
+
+```powershell
+docker compose up -d postgres
+docker ps --filter "name=buglens-postgres"
+```
+
+Wait for the container status to show `healthy`. An existing Postgres volume keeps its indexed
+corpus; a fresh volume has the schema but no documents. Stop it with `docker compose stop postgres`
+when finished; do not remove the volume.
+
+### 3. Start the backend
+
+In terminal 2, from the repository root:
+
+```powershell
+$env:PYTHONPATH = "."
+.venv\Scripts\python.exe -m uvicorn backend.app.main:app --env-file .env --port 8000
+```
+
+Keep the terminal open. `--env-file .env` makes `SAMPLE_REPO_PATH` available to code localization
+and graph generation. If you do not have the virtual environment yet, create it and install local
+dependencies from the root:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -e ".[db,dev,ml]"
+```
+
+### 4. Start the frontend
+
+In terminal 3:
+
+```powershell
+Set-Location frontend
+npm install
+npm run dev
+```
+
+Open <http://localhost:5173>, submit an investigation, and open its report. The backend is at
+<http://localhost:8000>; Swagger is at <http://localhost:8000/docs>.
+
+### 5. Check the app
+
+Run these commands from any PowerShell terminal:
+
+```powershell
+Invoke-RestMethod http://localhost:8000/health
+Invoke-RestMethod http://localhost:8000/api/v1/metrics
+```
+
+Health should report `database: ok`. Stop the frontend and backend with `Ctrl+C` in their
+terminals. Stop Postgres with `docker compose stop postgres` to preserve its data.
+
+The sections below cover migrations, seed loading, optional LLM setup, Docker mode, tests, and
+troubleshooting.
+
 ---
 
 ## 1. Prerequisites
@@ -52,7 +144,7 @@ existing volume, apply pending migrations instead (see [§4](#4-schema-migration
 ```powershell
 # from the repo root
 .venv\Scripts\python.exe -m pip install -e ".[db,dev]"
-.venv\Scripts\python.exe -m uvicorn backend.app.main:app --reload --port 8000
+.venv\Scripts\python.exe -m uvicorn backend.app.main:app --env-file .env --reload --port 8000
 ```
 
 If you do not have a virtualenv yet:
@@ -62,7 +154,7 @@ python -m venv .venv
 .venv\Scripts\python.exe -m pip install -e ".[db,dev]"
 ```
 
-Add `ml` for embedding-based semantic search: `pip install -e ".[db,dev,ml]"`.
+Add `ml` for embedding-based semantic search: `.venv\Scripts\python.exe -m pip install -e ".[db,dev,ml]"`.
 
 ### 3.3 Run the frontend
 
@@ -207,10 +299,10 @@ npm run lint    # eslint
 |---|---|
 | Frontend (React) | http://localhost:5173 |
 | Backend API | http://localhost:8000/api/v1 |
-| Health probe | http://localhost:8000/api/v1/health |
+| Health probe | http://localhost:8000/health |
 | Swagger / OpenAPI | http://localhost:8000/docs |
 
-`GET /api/v1/health` returns `200` when the database is reachable and `503` (degraded) otherwise.
+`GET /health` returns `200` when the database is reachable and `503` (degraded) otherwise.
 
 ---
 
