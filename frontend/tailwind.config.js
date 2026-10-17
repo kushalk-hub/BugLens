@@ -55,12 +55,17 @@ export default {
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],
         mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
+        headline: ['"Space Grotesk"', 'Inter', 'system-ui', 'sans-serif'],
+        body: ['Inter', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
         'glow-green': '0 0 20px rgba(0,255,136,0.3)',
         'glow-green-sm': '0 0 10px rgba(0,255,136,0.2)',
         'card': '0 1px 3px rgba(0,0,0,0.5)',
         'card-hover': '0 4px 16px rgba(0,0,0,0.6)',
+        'brutal': '4px 4px 0px #000000',
+        'brutal-sm': '2px 2px 0px #000000',
+        'brutal-lg': '6px 6px 0px #000000',
       },
       animation: {
         'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',

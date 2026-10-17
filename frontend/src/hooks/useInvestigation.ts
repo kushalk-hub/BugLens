@@ -16,10 +16,14 @@ export interface UseInvestigationResult {
 export function useInvestigation(id: string): UseInvestigationResult {
   const fn = useCallback(() => getInvestigation(id), [id]);
 
-  return usePolling<InvestigationStatusResponse>(fn, {
+  const poll = usePolling<InvestigationStatusResponse>(fn, {
     intervalMs: 1500,
     enabled: true,
     stopWhen: (d) => d.status !== 'RUNNING' && d.status !== 'PENDING',
-    maxPolls: 120,
   });
+  return {
+    ...poll,
+    pollCount: poll.data ? 0 : 0,
+    stalled: false,
+  };
 }

@@ -1,5 +1,6 @@
-import { BrowserRouter, Routes, Route, Link } from 'react-router-dom';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { Layout } from '@/components/Layout';
+import { NotFound } from '@/routes';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { SubmitBugPage } from '@/pages/SubmitBugPage';
 import { InvestigationsListPage } from '@/pages/InvestigationsListPage';
@@ -11,17 +12,6 @@ import { RepositoriesPage } from '@/pages/RepositoriesPage';
 import { IntegrationsPage } from '@/pages/IntegrationsPage';
 import { ReportsPage } from '@/pages/ReportsPage';
 import { SettingsPage } from '@/pages/SettingsPage';
-
-function NotFound() {
-  return (
-    <div className="flex flex-col items-center justify-center h-64 gap-4 text-center p-6">
-      <span className="text-4xl">🔍</span>
-      <h2 className="text-lg font-bold text-text-primary">Page not found</h2>
-      <p className="text-sm text-text-muted">The page you are looking for does not exist.</p>
-      <Link to="/" className="text-accent-green hover:underline text-sm">Go to Dashboard</Link>
-    </div>
-  );
-}
 
 function App() {
   return (
