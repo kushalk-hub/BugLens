@@ -9,13 +9,42 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
-from code_intelligence.test_runner.allowlist import validate_command
+from code_intelligence.test_runner.allowlist import validate_test_command
 from shared.api_contracts.models import TestRun
 from shared.enums.status import TestOutcome
 
 
+def _parse_pytest_summary(stdout: str) -> tuple[int | None, int | None, int | None]:
+    """Extract ``(passed, failed, skipped)`` counts from a pytest summary line.
+
+    pytest writes ``5 passed, 1 failed, 1 skipped in 0.10s`` — but an all-fail
+    run writes ``2 failed`` with no ``passed`` token at all, so each count is
+    searched independently. A missing summary line yields ``(None, None, None)``.
+    """
+
+    summary = re.search(r"\d+(?: failed| passed)[^\n]*in [\d.]+s", stdout)
+    if not summary:
+        return (None, None, None)
+    line = summary.group(0)
+    passed = re.search(r"(\d+) passed", line)
+    failed = re.search(r"(\d+) failed", line)
+    skipped = re.search(r"(\d+) skipped", line)
+    # pytest omits zero-valued counts from the summary line entirely
+    # ("2 failed, 1 warning" has no passed/skipped token), so a summary that
+    # matched but lacks a token means that count is zero.
+    p = int(passed.group(1)) if passed else 0
+    f = int(failed.group(1)) if failed else 0
+    s = int(skipped.group(1)) if skipped else 0
+    return (p, f, s)
+
+
 def run_tests(repo_root: str | Path, command: str, commit_sha: str = "") -> TestRun:
-    tokens = validate_command(command)
+    allowed, reason = validate_test_command(command)
+    if not allowed:
+        return TestRun(command=command, commit_sha=commit_sha, outcome=TestOutcome.INCONCLUSIVE,
+            error=f"Command not allowed by allowlist: {reason}",
+            started_at=datetime.now(UTC), finished_at=datetime.now(UTC))
+    tokens = command.split()
     root = Path(repo_root).resolve()
     if not root.is_dir() or not (root / "tests" / "test_blueprints.py").is_file():
         raise ValueError("Configured sample repository is unavailable")
@@ -26,10 +55,10 @@ def run_tests(repo_root: str | Path, command: str, commit_sha: str = "") -> Test
             timeout=min(60, max(1, int(os.getenv("TEST_TIMEOUT_SECONDS", "60")))), check=False)
         out = result.stdout[-20000:]
         err = result.stderr[-20000:]
-        counts = re.search(r"(\d+) passed(?:, (\d+) failed)?(?:, (\d+) skipped)?", out)
+        parsed, failed_n, skipped_n = _parse_pytest_summary(out)
         return TestRun(command=command, commit_sha=commit_sha, outcome=TestOutcome.PASSED if result.returncode == 0 else TestOutcome.FAILED,
-            exit_code=result.returncode, passed=int(counts.group(1)) if counts else None,
-            failed=int(counts.group(2) or 0) if counts else None, skipped=int(counts.group(3) or 0) if counts else None,
+            exit_code=result.returncode, passed=parsed,
+            failed=failed_n, skipped=skipped_n,
             duration_ms=int((time.monotonic()-timer)*1000), stdout=out, stderr=err, started_at=started, finished_at=datetime.now(UTC))
     except subprocess.TimeoutExpired as exc:
         return TestRun(command=command, commit_sha=commit_sha, outcome=TestOutcome.INCONCLUSIVE,
