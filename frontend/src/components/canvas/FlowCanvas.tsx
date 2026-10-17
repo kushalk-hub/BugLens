@@ -200,7 +200,7 @@ export function FlowCanvas({ stages, selected, onSelect }: FlowCanvasProps) {
             <MaterialIcon name="remove" className="text-[18px]" />
           </button>
           <div className="mx-0.5 h-5 w-px bg-black" />
-          <button type="button" onClick={reset} title="Fit to view (all stages)" aria-label="Reset zoom" className="px-2 py-1 font-mono text-xs font-bold transition-colors hover:bg-black/5">
+          <button type="button" onClick={reset} title="Fit to view" aria-label="Reset zoom" className="px-2 py-1 font-mono text-xs font-bold transition-colors hover:bg-black/5">
             <MaterialIcon name="fit_screen" className="text-[16px]" /> {pct}%
           </button>
         </div>
