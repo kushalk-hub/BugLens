@@ -168,6 +168,29 @@ def run_investigation_background(investigation_id: str, request: InvestigationCr
     if plan is None or not plan.steps:
         plan = investigation_graph.heuristic_plan(request)
     limitations: list[str] = list(REPORT_LIMITATIONS)
+
+    # Watchdog: if the workflow is still RUNNING after 120s, mark it FAILED so
+    # the UI stops polling and the user sees an honest failure instead of a
+    # permanent "running" spinner.
+    def _watchdog() -> None:
+        try:
+            time.sleep(120)
+            rec = repository.get(investigation_id)
+            if rec is not None and rec.status == InvestigationStatus.RUNNING.value:
+                p = repository.get_plan(investigation_id) or plan
+                for step in p.steps:
+                    if step.status is StepStatus.RUNNING:
+                        step.status = StepStatus.FAILED
+                        step.finished_at = datetime.now(UTC)
+                        step.error = "Stage timed out; see server logs."
+                repository.save_limitations(investigation_id, limitations + ["The investigation timed out after 120s."])
+                repository.update_progress(investigation_id, InvestigationStatus.FAILED.value, p)
+                logger.warning("Investigation %s timed out and was marked FAILED.", investigation_id)
+        except Exception:
+            logger.exception("Watchdog failed for %s", investigation_id)
+
+    threading.Thread(target=_watchdog, daemon=True).start()
+
     try:
         _set_stage(repository, investigation_id, plan, 0, StepStatus.RUNNING)
         matches, diagnostics = evidence_service.retrieve_evidence(request)
