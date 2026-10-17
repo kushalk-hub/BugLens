@@ -27,3 +27,7 @@ class RepoGraph:
     nodes: list[GraphNode] = field(default_factory=list)
     edges: list[GraphEdge] = field(default_factory=list)
     skipped_files: int = 0
+    # Truncation metadata (populated by graphify_render.truncate_graph).
+    truncated: bool = False
+    dropped_symbols: int = 0
+    dropped_files: int = 0
