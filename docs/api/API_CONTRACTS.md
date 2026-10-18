@@ -536,6 +536,25 @@ The report never presents one as the other: when `buglens` produced the page, a
 
 ---
 
+## 8d. `GET /api/v1/investigations/{investigation_id}/graphify/report`
+
+Graphify-Labs' own `GRAPH_REPORT.md` for an investigation, as `text/markdown`.
+
+Returned verbatim rather than re-rendered as cards: it is Graphify's report, not a
+BugLens structure, and restyling it would imply we produced those insights.
+
+### Errors
+
+| Status | code | Cause |
+|---|---|---|
+| 404 | `VALIDATION_ERROR` | unknown investigation id |
+| 404 | `NOT_FOUND` | no Graphify-Labs report exists — the built-in renderer writes none, so an investigation whose page is the fallback has no report |
+
+The two 404 causes share a `code`; the `message` says which. The frontend treats
+"no report" as an explicit state and says so, rather than rendering an empty panel.
+
+---
+
 ## 9. `POST /api/v1/search`
 
 Query the hybrid retrieval pipeline directly, without creating an

@@ -22,6 +22,7 @@ vi.mock('@/services/investigations', async (importOriginal) => {
       dropped_symbols: 0,
       dropped_files: 0,
     }),
+    getGraphifyReport: vi.fn().mockResolvedValue(undefined),
   };
 });
 
@@ -88,6 +89,63 @@ describe('ReportPage', () => {
     expect(screen.getByText('May involve blueprints.py')).toBeInTheDocument();
     expect(screen.getByText('Root cause unverified')).toBeInTheDocument();
     expect(screen.getByText('register_blueprint')).toBeInTheDocument();
+  });
+
+  it('names the model that produced the hypotheses', async () => {
+    vi.mocked(investigations.getReport).mockResolvedValue({
+      ...baseReport,
+      llm_calls: [
+        {
+          provider: 'openrouter',
+          model: 'nvidia/nemotron-3:free',
+          latency_ms: 23904.9,
+          prompt_tokens: 508,
+          completion_tokens: 1447,
+          succeeded: true,
+          error: null,
+        },
+      ],
+    });
+    renderReport();
+
+    await waitFor(() => {
+      expect(screen.getByText(/REASONED BY nvidia\/nemotron-3:free/)).toBeInTheDocument();
+    });
+    expect(screen.getByText(/23\.9s/)).toBeInTheDocument();
+    expect(screen.queryByText(/deterministic investigation template/i)).toBeNull();
+  });
+
+  it('says the hypotheses are the template when the model call was discarded', async () => {
+    vi.mocked(investigations.getReport).mockResolvedValue({
+      ...baseReport,
+      llm_calls: [
+        {
+          provider: 'openrouter',
+          model: 'openrouter/free',
+          latency_ms: 812,
+          prompt_tokens: 0,
+          completion_tokens: 0,
+          succeeded: false,
+          error: 'TimeoutError: LLM call exceeded 60.0s wall-clock limit',
+        },
+      ],
+    });
+    renderReport();
+
+    await waitFor(() => {
+      expect(screen.getByText('DETERMINISTIC TEMPLATE — NO LLM PLAN')).toBeInTheDocument();
+    });
+    expect(screen.getByText(/deterministic investigation template/i)).toBeInTheDocument();
+  });
+
+  it('says no LLM call was recorded when the report has none', async () => {
+    vi.mocked(investigations.getReport).mockResolvedValue(baseReport);
+    renderReport();
+
+    await waitFor(() => {
+      expect(screen.getByText('DETERMINISTIC TEMPLATE — NO LLM PLAN')).toBeInTheDocument();
+    });
+    expect(screen.getByText(/No LLM call was recorded/i)).toBeInTheDocument();
   });
 
   it('shows the SYNTHETIC tag for synthetic history matches', async () => {

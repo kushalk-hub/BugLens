@@ -140,3 +140,37 @@ def test_real_graphify_page_is_served_and_counted(monkeypatch):
     # and Graphify writes nothing into the analysed repository
     assert not (Path(FIXTURE) / "graphify-out").exists()
 
+
+def test_graphify_report_route_serves_the_graphify_highlights(monkeypatch):
+    """The highlights panel shows Graphify's own report, not a BugLens restatement."""
+    monkeypatch.setenv("SAMPLE_REPO_PATH", FIXTURE)
+    with TestClient(app) as client:
+        created = client.post("/api/v1/investigations", json=BUG)
+        assert created.status_code == 201
+        inv_id = created.json()["id"]
+        meta = client.get(f"/api/v1/investigations/{inv_id}/graphify/meta").json()
+        r = client.get(f"/api/v1/investigations/{inv_id}/graphify/report")
+
+    assert meta["origin"] == "graphify-labs"
+    assert r.status_code == 200
+    assert "text/markdown" in r.headers["content-type"]
+    assert "Graph Report" in r.text
+
+
+def test_graphify_report_route_says_so_when_there_is_no_graphify_report(monkeypatch):
+    """The built-in renderer writes no GRAPH_REPORT.md: 404, never an empty panel."""
+    monkeypatch.setenv("SAMPLE_REPO_PATH", FIXTURE)
+    monkeypatch.setattr(
+        investigation_service,
+        "_export_real_graphify",
+        lambda *_a, **_k: GraphifyResult(success=False, error="graphify exploded"),
+    )
+    with TestClient(app) as client:
+        created = client.post("/api/v1/investigations", json=BUG)
+        assert created.status_code == 201
+        inv_id = created.json()["id"]
+        r = client.get(f"/api/v1/investigations/{inv_id}/graphify/report")
+
+    assert r.status_code == 404
+    assert r.json()["error"]["code"] == "NOT_FOUND"
+

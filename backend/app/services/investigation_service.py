@@ -660,6 +660,24 @@ def graphify_meta(investigation_id: str):
     return meta
 
 
+def graphify_report(investigation_id: str, repository: InvestigationRepository) -> str | None:
+    """Graphify-Labs' own `GRAPH_REPORT.md` for an investigation, if it exists.
+
+    ``None`` when no report was written — which is the case for investigations whose
+    page came from the built-in renderer — so callers can say so instead of showing
+    an empty panel and letting the reader wonder.
+    """
+
+    canonical = parse_investigation_id(investigation_id)
+    _require_record(canonical, repository)
+    path = (_GRAPH_ROOT / canonical / "GRAPH_REPORT.md").resolve()
+    if not path.is_relative_to(_GRAPH_ROOT):
+        raise BugLensError(ErrorCode.VALIDATION_ERROR, "Invalid investigation id.")
+    if not path.is_file():
+        return None
+    return path.read_text(encoding="utf-8")
+
+
 def _record_graph_failure(repository: InvestigationRepository, investigation_id: str, reason: str) -> None:
     limitations = repository.get_limitations(investigation_id) or list(REPORT_LIMITATIONS)
     prefix = "graphify: "

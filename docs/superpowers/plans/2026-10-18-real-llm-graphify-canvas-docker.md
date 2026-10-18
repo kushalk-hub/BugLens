@@ -402,66 +402,42 @@ git commit -m "feat(backend,frontend): pipeline canvas reports the stage that re
 ### Task 5: The report shows where its hypotheses came from
 
 **Files:**
-- Modify: `frontend/src/pages/ReportPage.tsx` (hypotheses card header; graphify card)
-- Modify: `frontend/src/components/GraphView.tsx` (restyle to the light tokens; larger frame; open-in-new-tab)
-- Test: `frontend/src/tests/ReportPage.test.tsx`, `frontend/src/tests/GraphView.test.tsx`
+- Modify: `frontend/src/services/reportAggregation.ts` (`describeReasoningSource` added
+  alongside the existing `aggregateTestOutcome` / `durationLabel` / `buildStepTimeline`)
+- Modify: `frontend/src/pages/ReportPage.tsx` (hypotheses card header + notice, graphify card, Graphify report panel)
+- Modify: `frontend/src/components/GraphView.tsx` (light tokens, taller frame, caveat)
+- Modify: `backend/app/api/v1/investigations.py` + `backend/app/services/investigation_service.py` (new §8d route)
+- Test: `frontend/src/tests/reportAggregation.test.ts` (new), `ReportPage.test.tsx`, `GraphView.test.tsx`, `backend/tests/test_graphify_meta_api.py`
 
 **Interfaces:**
-- Consumes: `report.llm_calls: LLMCallTelemetry[]` (already typed), `report.hypotheses`, `getGraphifyUrl(id)`, `getGraphifyMeta(id)`.
-- Produces: pure helpers `describeReasoningSource(llmCalls: LLMCallTelemetry[]): { label: string; tone: 'llm' | 'heuristic'; detail: string }` in `frontend/src/services/reportAggregation.ts`, exported for testing.
+- Consumes: `report.llm_calls: LLMCallTelemetry[]` (already typed), `report.hypotheses`, `getGraphifyUrl(id)`, `getGraphifyMeta(id)`, and a new `getGraphifyReport(id): Promise<string>`.
+- Produces: `describeReasoningSource(llmCalls: LLMCallTelemetry[]): { label, tone: 'llm' | 'heuristic', detail }` in `frontend/src/services/reportAggregation.ts`, exported for testing. Labels: `REASONED BY <model>` for a successful plan; `DETERMINISTIC TEMPLATE — NO LLM PLAN` otherwise, with `detail` carrying the reason (or "No LLM call was recorded…" when there is no telemetry at all).
 
-- [ ] **Step 1: Write the failing helper test**
+- [x] **Step 1: Write the failing helper test** — 4 tests in a new `reportAggregation.test.ts` (model named + latency formatted; template label + reason; no-telemetry case; rate limit named distinctly). RED: the module had no such export.
+- [x] **Step 2: Run it to confirm it fails** — 4 failed as expected.
+- [x] **Step 3: Implement the helper and render it on the hypotheses card**
+  - Helper added. `tone` distinguishes a real model plan from the template; `detail` carries provider/model/latency/tokens, or the failure reason. `RATE_LIMITED` and `UPSTREAM_ERROR` are named as distinct causes.
+  - `ReportPage.tsx`: the `{n} CANDIDATES PROBED` chip now sits next to a provenance label (green `REASONED BY <model>` / amber `DETERMINISTIC TEMPLATE — NO LLM PLAN`), with `detail` underneath and, when the template was used, a bordered notice: "These statements are the deterministic investigation template, not model output."
+  - Graphify card: the fake `Code Graph (Active)` / `AST Tree View` tabs are gone (the shipped `graph.html` has its own controls). Replaced with **Open in new tab** and **Fullscreen**. The subtitle now states which renderer drew the page and that the Graphify page loads its layout engine from `unpkg.com`.
+  - New **Graphify Report** panel: fetches `GET …/graphify/report` and shows Graphify's `GRAPH_REPORT.md` as plain text in a `<pre>`, with three explicit states (loading / empty / present) and an honest note when none exists.
+- [x] **Step 4: Restyle `GraphView` and raise the frame height**
+  - Stale dark-theme tokens (`border-border`, `bg-bg-base`, `text-text-muted`, amber-950, `bauhaus/BrutalButton`) replaced with the light tokens used across the report. Frame 480 → 560 px. `sandbox="allow-scripts"` kept, with a comment on why that is the right least-privilege value. The unpkg.com caveat renders under the frame.
+- [x] **Step 5: New backend route for the highlights** — `GET /api/v1/investigations/{id}/graphify/report` returns `text/markdown` (FastAPI's `TextResponse` is not re-exported; `PlainTextResponse` is). 404 with a message that says *why* there is no report, so the frontend can distinguish "none exists" from "not fetched yet". Documented as §8d in `API_CONTRACTS.md`.
+- [x] **Step 6: Run the frontend tests and build** — `vitest` green (the 4 touched files: 24 tests); `npm run build` clean. `pytest backend/tests/test_graphify_meta_api.py -q` → 7 passed.
 
-In `frontend/src/tests/reportAggregation.test.ts`:
-
-```ts
-it('labels a successful LLM plan with model and latency', () => {
-  const r = describeReasoningSource([
-    { provider: 'openrouter', model: 'nvidia/nemotron-3.5-super-vl:free', latency_ms: 23904.9, succeeded: true },
-  ]);
-  expect(r.tone).toBe('llm');
-  expect(r.label).toBe('REASONED BY nvidia/nemotron-3.5-super-vl:free');
-  expect(r.detail).toContain('23.9s');
-});
-
-it('labels a fallback with the reason so templates are never shown as reasoning', () => {
-  const r = describeReasoningSource([
-    { provider: 'openrouter', model: 'openrouter/free', latency_ms: 812.0, succeeded: false, error: 'TimeoutError: LLM call exceeded 90.0s wall-clock limit' },
-  ]);
-  expect(r.tone).toBe('heuristic');
-  expect(r.label).toBe('DETERMINISTIC TEMPLATE — NO LLM PLAN');
-  expect(r.detail).toContain('TimeoutError');
-});
-
-it('handles the no-telemetry case (legacy records)', () => {
-  expect(describeReasoningSource([]).tone).toBe('heuristic');
-  expect(describeReasoningSource([]).detail).toMatch(/no llm call/i);
-});
-```
-
-- [ ] **Step 2: Run it to confirm it fails**
-
-Run: `cd frontend && npx vitest run src/tests/reportAggregation.test.ts`
-Expected: FAIL — `describeReasoningSource` is not exported.
-
-- [ ] **Step 3: Implement the helper and render it on the hypotheses card**
-
-Add the helper to `reportAggregation.ts`. In `ReportPage.tsx`, replace the static "`{n} CANDIDATES PROBED`" chip in the Root-Cause Hypotheses header with the helper's label plus a second line showing `detail`; when `tone === 'heuristic'`, also add a bordered notice above the hypothesis list reading "These statements are the deterministic template, not model output." On the graphify card, replace the fake "Code Graph (Active)" / "AST Tree View" buttons (the shipped `graph.html` has its own controls) with "Open in new tab" (`target="_blank" rel="noreferrer"`) and keep Fullscreen, and add a `GRAPH_REPORT.md` highlights panel — God Nodes and Suggested Questions — fetched from a new `GET /api/v1/investigations/{id}/graphify/report` route returning `text/markdown`, rendered as plain text, with an honest "not available" state. When the highlight route is unavailable, the panel states that rather than showing nothing.
-
-- [ ] **Step 4: Restyle `GraphView` and raise the frame height**
-
-Replace the stale `border-border bg-bg-base bg-bg-card text-text-muted` classes with the light tokens used across the report (`border-2 border-black`, `bg-[#faf9f5]`, `text-[#555]`, `shadow-brutal-sm`). Raise the iframe to `height: 560`. Keep `sandbox="allow-scripts"`. Render a visible caveat under the frame: "This page is rendered by Graphify-Labs and loads its layout engine from unpkg.com; it needs internet access." Add a test asserting the iframe keeps `sandbox="allow-scripts"` and the caveat text is present when the graph is ready.
-
-- [ ] **Step 5: Run the frontend tests and build**
-
-Run: `cd frontend && npx vitest run && npm run build`
-Expected: PASS, zero TS errors.
-
-- [ ] **Step 6: Commit**
+> **Process note (worth remembering):** `reportAggregation.ts` already existed with
+> `aggregateTestOutcome`, `durationLabel` and `buildStepTimeline`. The first draft of
+> Step 3 wrote over it and deleted those exports; `npm run build` caught it
+> immediately (`ReportPage.tsx` imports `aggregateTestOutcome`). The file was restored
+> from `HEAD` and the new helper appended. A new file would have been the safer first
+> move — prefer extending an existing module over replacing it, and let `tsc` be the
+> check.
 
 ```bash
 git add frontend/src/services/reportAggregation.ts frontend/src/pages/ReportPage.tsx frontend/src/components/GraphView.tsx \
-        frontend/src/tests/reportAggregation.test.ts frontend/src/tests/ReportPage.test.tsx frontend/src/tests/GraphView.test.tsx
+        frontend/src/tests/reportAggregation.test.ts frontend/src/tests/ReportPage.test.tsx frontend/src/tests/GraphView.test.tsx \
+        backend/app/api/v1/investigations.py backend/app/services/investigation_service.py backend/tests/test_graphify_meta_api.py \
+        docs/api/API_CONTRACTS.md
 git commit -m "feat(frontend): report names its reasoning source and embeds the real graphify page"
 ```
 

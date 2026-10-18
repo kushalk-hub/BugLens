@@ -12,8 +12,8 @@ import {
   Lightbulb,
   ShieldAlert,
 } from 'lucide-react';
-import { getReport, getGraphifyUrl, getGraphifyMeta } from '@/services/investigations';
-import { aggregateTestOutcome } from '@/services/reportAggregation';
+import { getReport, getGraphifyUrl, getGraphifyMeta, getGraphifyReport } from '@/services/investigations';
+import { aggregateTestOutcome, describeReasoningSource } from '@/services/reportAggregation';
 import { ApiError } from '@/services/apiClient';
 import { StatusPill } from '@/components/light/StatusPill';
 import { ErrorPanel } from '@/components/light/Panels';
@@ -189,6 +189,10 @@ export function ReportPage() {
   const [retryCount, setRetryCount] = useState(0);
   const [topologyFull, setTopologyFull] = useState(false);
   const [graphifyMeta, setGraphifyMeta] = useState<GraphifyMetaResponse | null>(null);
+  // Graphify-Labs' own highlights: null = not fetched yet, undefined = none exists,
+  // string = the report text. Three states, because "no report" and "not asked yet"
+  // must not read as the same thing.
+  const [graphifyReport, setGraphifyReport] = useState<string | null | undefined>(null);
   const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -203,12 +207,16 @@ export function ReportPage() {
   const fetchReport = useCallback(() => {
     setLoading(true);
     setError(null);
+    setGraphifyReport(null);
     getReport(investigationId)
       .then((r) => {
         setReport(r);
         getGraphifyMeta(r.investigation_id)
           .then(setGraphifyMeta)
           .catch(() => setGraphifyMeta(null));
+        getGraphifyReport(r.investigation_id)
+          .then(setGraphifyReport)
+          .catch(() => setGraphifyReport(undefined));
       })
       .catch((err: ApiError) => setError(err))
       .finally(() => setLoading(false));
@@ -278,6 +286,9 @@ export function ReportPage() {
   if (!report) return null;
 
   const graphifySrc = getGraphifyUrl(report.investigation_id);
+  // Where the hypotheses came from. A model plan and the deterministic template
+  // must never look the same, so the provenance is stated on the card itself.
+  const reasoning = describeReasoningSource(report.llm_calls ?? []);
 
   const reportText = `BugLens Investigation Report
 Investigation ID: ${report.investigation_id}
@@ -362,10 +373,29 @@ Policy: ${report.policy_version}`;
                 <Lightbulb className="h-5 w-5 text-black" />
                 <h2 className="font-headline text-lg font-bold text-black">Root-Cause Hypotheses</h2>
               </div>
-              <span className="border border-black bg-[#f5f0e8] px-2 py-0.5 font-mono text-xs font-bold">
-                {report.hypotheses.length} CANDIDATES PROBED
-              </span>
+              <div className="flex items-center gap-2">
+                <span
+                  className={cn(
+                    'border-2 px-2 py-0.5 font-mono text-xs font-bold shadow-brutal-sm',
+                    reasoning.tone === 'llm'
+                      ? 'border-black bg-[#10b981] text-white'
+                      : 'border-black bg-[#ffcc00] text-black',
+                  )}
+                >
+                  {reasoning.label}
+                </span>
+                <span className="border border-black bg-[#f5f0e8] px-2 py-0.5 font-mono text-xs font-bold">
+                  {report.hypotheses.length} CANDIDATES PROBED
+                </span>
+              </div>
             </div>
+            <p className="font-body text-xs text-[#4a4a4a]">{reasoning.detail}</p>
+            {reasoning.tone === 'heuristic' && (
+              <p className="border-2 border-black bg-[#f5f0e8] p-2.5 font-body text-xs text-black shadow-brutal-sm">
+                These statements are the deterministic investigation template, not model
+                output. No LLM call produced them for this investigation.
+              </p>
+            )}
             {report.hypotheses.length === 0 ? (
               <p className="font-body text-sm italic text-[#555]">No hypotheses were generated.</p>
             ) : (
@@ -504,25 +534,27 @@ Policy: ${report.policy_version}`;
                     : 'GRAPH UNAVAILABLE'}
                 </span>
               </div>
-              <p className="font-body text-xs text-[#4a4a4a]">Live AST cluster and call graph dependency visualisation</p>
+              {/* Who drew the page, and what it needs. The real Graphify-Labs page has
+                  its own controls; the built-in fallback has different ones. */}
+              <p className="font-body text-xs text-[#4a4a4a]">
+                {graphifyMeta?.origin === 'graphify-labs'
+                  ? 'Rendered by Graphify-Labs; its layout engine loads from unpkg.com, so this page needs internet access.'
+                  : graphifyMeta?.origin === 'buglens'
+                    ? 'Rendered by the built-in fallback renderer because Graphify-Labs was unavailable.'
+                    : 'Repository graph, embedded from the investigation artifact.'}
+              </p>
             </div>
             <div id="repository-graph" className="overflow-hidden border-2 border-black bg-[#faf9f5] shadow-brutal-sm scroll-mt-20">
               <div className="flex items-center justify-between border-b-2 border-black bg-white px-3 py-2 font-mono text-xs">
-                <div className="flex items-center gap-1.5">
-                  <button type="button" className="border border-black bg-black px-2.5 py-1 font-bold text-white">
-                    Code Graph (Active)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const iframe = document.querySelector<HTMLIFrameElement>('#repository-graph iframe');
-                      if (iframe) iframe.src = `${getGraphifyUrl(report.investigation_id)}#tree`;
-                    }}
-                    className="border border-black bg-white px-2.5 py-1 font-bold text-black hover:bg-[#f5f0e8]"
-                  >
-                    AST Tree View
-                  </button>
-                </div>
+                <a
+                  href={graphifySrc}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-1 border-2 border-black bg-black px-2.5 py-1 font-bold text-white shadow-brutal-sm transition-all hover:bg-[#333] active:translate-x-[1px] active:translate-y-[1px]"
+                >
+                  <MaterialIcon name="open_in_new" className="text-[14px]" />
+                  Open in new tab
+                </a>
                 <button
                   type="button"
                   onClick={() => setTopologyFull(true)}
@@ -534,10 +566,37 @@ Policy: ${report.policy_version}`;
                   Fullscreen
                 </button>
               </div>
-              <div className="relative flex h-[420px] w-full items-center justify-center overflow-hidden">
+              <div className="relative flex h-[560px] w-full items-center justify-center overflow-hidden">
                 <GraphView src={graphifySrc} />
               </div>
             </div>
+          </section>
+
+          {/* Graphify-Labs highlights: its own report, shown as-is. */}
+          <section className="flex flex-col gap-3 border-2 border-black bg-white p-5 shadow-brutal-lg">
+            <div className="flex items-center gap-2 border-b-2 border-black pb-3">
+              <BookOpen className="h-5 w-5 text-black" />
+              <h2 className="font-headline text-lg font-bold text-black">Graphify Report</h2>
+            </div>
+            {graphifyReport === null ? (
+              <p className="font-body text-sm italic text-[#555]">Graphify report loading…</p>
+            ) : graphifyReport === '' ? (
+              <p className="font-body text-sm italic text-[#555]">
+                Graphify-Labs produced no highlights for this repository.
+              </p>
+            ) : (
+              <pre className="max-h-72 overflow-auto border-2 border-black bg-[#faf9f5] p-3 font-mono text-[11px] leading-relaxed text-[#333] shadow-brutal-sm">
+                {graphifyReport}
+              </pre>
+            )}
+            {!graphifyReport && (
+              <p className="font-body text-xs italic text-[#555]">
+                No Graphify-Labs report exists for this investigation
+                {graphifyMeta?.origin === 'graphify-labs'
+                  ? ' — the endpoint returned none.'
+                  : ' — the page above was rendered by the built-in renderer, which writes none.'}
+              </p>
+            )}
           </section>
 
           {/* Topology fullscreen overlay */}

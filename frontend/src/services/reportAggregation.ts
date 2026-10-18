@@ -1,3 +1,5 @@
+import type { LLMCallTelemetry } from '@/types';
+
 /**
  * Deterministic reporting helpers shared by the report page and the
  * investigation process view. Every value shown in the UI must come from
@@ -103,4 +105,72 @@ export function buildStepTimeline(steps: ReadonlyArray<TimelineStepInput>): Time
       return timeDiff !== 0 ? timeDiff : a.order - b.order;
     })
     .map(({ at, label, kind }) => ({ at, label, kind }));
+}
+
+/**
+ * Where the report's hypotheses came from.
+ *
+ * A report's hypotheses are either model output or the deterministic template, and
+ * the two are not interchangeable: presenting template text as analysis is the one
+ * thing this system must never do. The hypotheses card is prefixed with this
+ * label, and when no model call was recorded the reason is stated rather than
+ * left for the reader to guess.
+ */
+
+export type ReasoningTone = 'llm' | 'heuristic';
+
+export interface ReasoningSource {
+  tone: ReasoningTone;
+  /** Short provenance label for the hypotheses card header. */
+  label: string;
+  /** Longer one-line explanation, including the reason a model plan was not used. */
+  detail: string;
+}
+
+const LABEL_LLM = 'REASONED BY';
+const LABEL_HEURISTIC = 'DETERMINISTIC TEMPLATE — NO LLM PLAN';
+
+function formatLatency(ms: number): string {
+  return ms >= 1000 ? `${(ms / 1000).toFixed(1)}s` : `${Math.round(ms)}ms`;
+}
+
+export function describeReasoningSource(llmCalls: ReadonlyArray<LLMCallTelemetry>): ReasoningSource {
+  const calls = llmCalls ?? [];
+  const last = calls[calls.length - 1];
+
+  if (last === undefined) {
+    return {
+      tone: 'heuristic',
+      label: LABEL_HEURISTIC,
+      detail: 'No LLM call was recorded for this investigation, so the hypotheses are the deterministic template.',
+    };
+  }
+
+  if (last.succeeded) {
+    return {
+      tone: 'llm',
+      label: `${LABEL_LLM} ${last.model}`,
+      detail: `${last.provider}/${last.model} · ${formatLatency(last.latency_ms)} · ${
+        last.prompt_tokens ?? 0
+      }/${last.completion_tokens ?? 0} tokens`,
+    };
+  }
+
+  // A discarded model call still has something to say: *why* it was discarded.
+  // Rate limits and upstream failures are different problems, so name which.
+  const code = (last.error || '').split(':')[0].trim();
+  const cause =
+    code === 'RATE_LIMITED'
+      ? 'the provider rate limit was hit'
+      : code === 'UPSTREAM_ERROR'
+        ? 'the provider failed'
+        : 'the model returned unusable output';
+
+  return {
+    tone: 'heuristic',
+    label: LABEL_HEURISTIC,
+    detail: `${cause}${
+      last.error ? `: ${last.error}` : ''
+    }. The hypotheses below are the deterministic template, not model output.`,
+  };
 }

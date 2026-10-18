@@ -1,60 +1,126 @@
-import { useState } from 'react';
-import { Network, AlertTriangle, ExternalLink } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Network, AlertTriangle, RotateCcw } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface GraphViewProps {
-  /** Full URL of the graphify.html artifact (agreed with backend, e.g. /api/v1/investigations/{id}/graphify) */
+  /** Full URL of the graphify.html artifact (e.g. /api/v1/investigations/{id}/graphify) */
   src?: string | null;
   className?: string;
+  /** Probe timeout ms; aligned with 120s server cap + margin (handover §3). */
+  probeTimeoutMs?: number;
 }
 
-export function GraphView({ src, className }: GraphViewProps) {
+type ProbeState = 'idle' | 'probing' | 'ready' | 'unavailable';
+
+/** Stated next to the frame: the real Graphify-Labs page is not self-contained. */
+const CAVEAT =
+  'This page is rendered by Graphify-Labs and loads its layout engine from unpkg.com; it needs internet access.';
+
+export function GraphView({ src, className, probeTimeoutMs = 150_000 }: GraphViewProps) {
   const [loaded, setLoaded] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [probe, setProbe] = useState<ProbeState>(src ? 'probing' : 'idle');
+  const [attempt, setAttempt] = useState(0);
+  const abortRef = useRef<AbortController | null>(null);
+
+  const runProbe = useCallback(async () => {
+    if (!src) {
+      setProbe('idle');
+      return;
+    }
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const timer = setTimeout(() => controller.abort(), probeTimeoutMs);
+    setProbe('probing');
+    try {
+      const res = await fetch(src, { signal: controller.signal });
+      const contentType = res.headers.get('content-type') ?? '';
+      if (res.ok && contentType.includes('text/html')) {
+        setProbe('ready');
+      } else {
+        setProbe('unavailable');
+      }
+    } catch {
+      setProbe('unavailable');
+    } finally {
+      clearTimeout(timer);
+    }
+  }, [src, probeTimeoutMs]);
+
+  useEffect(() => {
+    setLoaded(false);
+    void runProbe();
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, [runProbe, attempt]);
 
   if (!src) {
     return (
-      <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-bg-base px-4 py-10 text-center">
-        <Network className="w-6 h-6 text-text-muted opacity-50" />
-        <p className="text-sm text-text-muted">Repository graph not available for this investigation.</p>
-        <p className="text-xs text-text-muted/70">Graphify did not produce an artifact, or the backend has not attached one yet.</p>
+      <div className="flex flex-col items-center justify-center gap-2 border-2 border-dashed border-black/30 bg-[#f5f0e8] px-4 py-10 text-center">
+        <Network className="h-6 w-6 text-[#555] opacity-50" />
+        <p className="font-body text-sm text-[#555]">Repository graph not available for this investigation.</p>
+        <p className="font-body text-xs text-[#555]/80">
+          Graphify did not produce an artifact, or the backend has not attached one yet.
+        </p>
       </div>
     );
   }
 
-  if (failed) {
+  if (probe === 'unavailable') {
     return (
-      <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-red-900/40 bg-red-950/20 px-4 py-10 text-center" role="alert">
-        <AlertTriangle className="w-6 h-6 text-red-400" />
-        <p className="text-sm text-red-300">Could not load the repository graph.</p>
-        <a
-          href={src}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-1 text-xs text-text-muted hover:text-text-primary transition-colors"
+      <div className="flex flex-col items-center justify-center gap-2 border-2 border-black bg-[#fff4d6] px-4 py-10 text-center shadow-brutal-sm" role="alert">
+        <AlertTriangle className="h-6 w-6 text-[#b45309]" />
+        <p className="font-body text-sm text-[#7c2d12]">Repository graph unavailable.</p>
+        <p className="font-body text-xs text-[#555]">
+          Graphify did not return viewable HTML for this investigation. The report below is complete as returned.
+        </p>
+        <button
+          type="button"
+          onClick={() => setAttempt((a) => a + 1)}
+          className="mt-1 flex items-center gap-1 border-2 border-black bg-white px-2.5 py-1 font-mono text-xs font-bold text-black shadow-brutal-sm transition-all hover:bg-[#ffcc00] active:translate-x-[1px] active:translate-y-[1px]"
         >
-          <ExternalLink className="w-3 h-3" /> Open graph in a new tab
-        </a>
+          <RotateCcw className="h-3 w-3" /> Retry
+        </button>
+      </div>
+    );
+  }
+
+  if (probe !== 'ready') {
+    return (
+      <div className="flex items-center justify-center gap-2 border-2 border-black bg-[#faf9f5] px-4 py-10 font-body text-sm text-[#555]">
+        <span
+          className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-black border-t-transparent"
+          aria-hidden
+        />
+        Loading repository graph…
       </div>
     );
   }
 
   return (
-    <div className={className}>
+    <div className={cn('flex w-full flex-col gap-2', className)}>
       {!loaded && (
-        <div className="flex items-center justify-center gap-2 rounded-lg border border-border bg-bg-base px-4 py-10 text-sm text-text-muted">
-          <span className="inline-block w-4 h-4 rounded-full border-2 border-border-bright border-t-accent-green animate-spin" aria-hidden />
+        <div className="flex items-center justify-center gap-2 border-2 border-black bg-[#faf9f5] px-4 py-10 font-body text-sm text-[#555]">
+          <span
+            className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-black border-t-transparent"
+            aria-hidden
+          />
           Loading repository graph…
         </div>
       )}
       <iframe
         src={src}
         title="Repository graph"
-        className="w-full rounded-lg border border-border bg-white"
-        style={{ height: 480, display: loaded ? 'block' : 'none' }}
+        className="w-full border-2 border-black bg-white shadow-brutal-sm"
+        style={{ height: 560, display: loaded ? 'block' : 'none' }}
         onLoad={() => setLoaded(true)}
-        onError={() => setFailed(true)}
-        sandbox="allow-scripts allow-same-origin"
+        // Least privilege: the artifact is third-party HTML. It may run scripts
+        // (it is an interactive graph) but must not navigate, submit forms, or
+        // open popups.
+        sandbox="allow-scripts"
       />
+      <p className="px-1 font-body text-[11px] leading-snug text-[#555]">{CAVEAT}</p>
     </div>
   );
 }
