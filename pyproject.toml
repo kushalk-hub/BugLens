@@ -54,6 +54,7 @@ testpaths = [
     "ai/tests",
     "retrieval/tests",
     "code_intelligence/tests",
+    "database/tests",
     "tests",
 ]
 pythonpath = ["."]
