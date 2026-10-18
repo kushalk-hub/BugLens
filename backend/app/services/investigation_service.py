@@ -96,6 +96,49 @@ def retrieval_limitations(
     return limitations
 
 
+# The investigation lifecycle, owned by the backend. Order is the order they run in;
+# the canvas renders these labels, and execution addresses stages by key so a renamed
+# or reordered planner step can never shift work onto the wrong label.
+STAGE_KEYS: tuple[str, ...] = (
+    "submit",
+    "retrieve",
+    "localize",
+    "plan",
+    "graph",
+    "tests",
+    "report",
+)
+LIFECYCLE_STAGE_NAMES: dict[str, str] = {
+    "submit": "Submit Bug",
+    "retrieve": "Retrieve History",
+    "localize": "Localize Code",
+    "plan": "Plan Hypotheses",
+    "graph": "Code Graph",
+    "tests": "Run Tests",
+    "report": "Evidence Report",
+}
+
+
+def _seed_lifecycle_steps(created_at: datetime) -> list[InvestigationStep]:
+    """The seven real stages, with ``submit`` already done.
+
+    The backend owns lifecycle naming — ``ai/`` must stay free of HTTP concerns, and
+    the planner's own steps are a template for hypotheses, not a progress bar.
+    """
+
+    steps = [
+        InvestigationStep(
+            key=key, name=LIFECYCLE_STAGE_NAMES[key], status=StepStatus.PENDING
+        )
+        for key in STAGE_KEYS
+    ]
+    steps[0].status = StepStatus.DONE
+    steps[0].started_at = created_at
+    steps[0].finished_at = created_at
+    steps[0].summary = "Created via POST /investigations (201)."
+    return steps
+
+
 def parse_investigation_id(value: str) -> str:
     """Normalise and validate an investigation id, raising ``VALIDATION_ERROR``."""
 
@@ -139,10 +182,13 @@ def create_investigation(
     )
     repository.create(record)
 
-    # Seed the lifecycle plan template (deterministic, no LLM call). The real
-    # planning runs ONCE in the background thread — planning here as well
-    # would double the LLM cost and desync the lifecycle step indices.
-    repository.save_plan(investigation_id, investigation_graph.heuristic_plan(request))
+    # Seed the lifecycle stages (deterministic, no LLM call) plus the offline
+    # template's facts/unknowns. The real planning runs ONCE in the background
+    # thread — planning here as well would double the LLM cost. Steps are seeded by
+    # the backend so the canvas shows real stage names from the first poll.
+    seed = investigation_graph.heuristic_plan(request)
+    seed.steps = _seed_lifecycle_steps(now)
+    repository.save_plan(investigation_id, seed)
 
     return InvestigationSummary(
         id=record.id,
@@ -155,19 +201,90 @@ def create_investigation(
     )
 
 
-def _set_stage(repository: InvestigationRepository, investigation_id: str, plan: InvestigationPlan,
-               index: int, status: StepStatus, *, error: str | None = None) -> None:
+def _set_stage(
+    repository: InvestigationRepository,
+    investigation_id: str,
+    plan: InvestigationPlan,
+    key: str,
+    status: StepStatus,
+    *,
+    summary: str | None = None,
+    error: str | None = None,
+) -> None:
+    """Move one lifecycle stage, addressed by *key*.
+
+    Addressing by key (never by position) is what stops execution progress from
+    landing on the wrong label; the steps are the backend's own, so a stage is
+    always present.
+    """
+
     now = datetime.now(UTC)
+    index = STAGE_KEYS.index(key)
     if index >= len(plan.steps):
-        return  # planner may supply fewer steps than lifecycle stages; canvas derives stage state from context
+        return
     step = plan.steps[index]
     if status is StepStatus.RUNNING:
         step.started_at = now
     else:
         step.finished_at = now
     step.status = status
+    if summary is not None:
+        step.summary = summary
     step.error = error
     repository.update_progress(investigation_id, InvestigationStatus.RUNNING.value, plan)
+
+
+def _short(text: str, limit: int = 160) -> str:
+    text = " ".join(text.split())
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+def _retrieve_summary(matches: list, diagnostics: RetrievalDiagnostics | None) -> str:
+    if not matches:
+        return "No historical matches found."
+    backend = f" · {diagnostics.reranker}" if diagnostics is not None and diagnostics.reranker else ""
+    return f"{len(matches)} historical matches · top score {matches[0].score:.2f}{backend}"
+
+
+def _localize_summary(locations: list) -> str:
+    if not locations:
+        return "No code locations matched."
+    files = {location.file_path for location in locations}
+    return f"{len(locations)} code locations across {len(files)} files"
+
+
+def _graph_summary(investigation_id: str) -> str:
+    meta = graphify_meta(investigation_id)
+    if not meta.available:
+        return "Graph generation produced no artifact."
+    rendered_by = "Graphify-Labs" if meta.origin == "graphify-labs" else f"{meta.origin} renderer"
+    return (
+        f"{meta.files} files · {meta.symbols} symbols · {meta.edges} edges · {rendered_by}"
+    )
+
+
+def _plan_summary(plan: InvestigationPlan) -> str:
+    calls = list(plan.llm_calls)
+    last = calls[-1] if calls else None
+    if plan.source == "llm" and last is not None and last.succeeded:
+        return f"source=llm · {last.model} · {last.latency_ms / 1000:.1f}s"
+    reason = (last.error if last is not None and last.error else "no LLM call recorded")
+    return f"deterministic template · {_short(reason, 120)}"
+
+
+def _tests_summary(test_runs: list[TestRun], skip_reason: str | None) -> str:
+    if not test_runs:
+        return skip_reason or "No test run was recorded."
+    run = test_runs[0]
+    exit_code = "" if run.exit_code is None else f" · exit {run.exit_code}"
+    return f"{run.command} · {run.outcome.value}{exit_code}"
+
+
+def _report_summary(plan: InvestigationPlan) -> str:
+    return (
+        f"{len(plan.facts)} facts · {len(plan.hypotheses)} hypotheses · "
+        f"{len(plan.unknowns)} unknowns"
+    )
 
 
 def run_investigation_background(investigation_id: str, request: InvestigationCreateRequest,
@@ -205,15 +322,20 @@ def run_investigation_background(investigation_id: str, request: InvestigationCr
     threading.Thread(target=_watchdog, daemon=True).start()
 
     try:
-        _set_stage(repository, investigation_id, plan, 0, StepStatus.RUNNING)
+        _set_stage(repository, investigation_id, plan, "retrieve", StepStatus.RUNNING)
         matches, diagnostics = evidence_service.retrieve_evidence(request)
         repository.save_history_matches(investigation_id, matches)
         repository.save_retrieval_diagnostics(investigation_id, diagnostics)
-        _set_stage(repository, investigation_id, plan, 0, StepStatus.DONE)
+        _set_stage(repository, investigation_id, plan, "retrieve", StepStatus.DONE,
+                   summary=_retrieve_summary(matches, diagnostics))
 
-        _set_stage(repository, investigation_id, plan, 1, StepStatus.RUNNING)
+        _set_stage(repository, investigation_id, plan, "localize", StepStatus.RUNNING)
         locations = _localize_sample_repo(request, matches)
         repository.save_code_locations(investigation_id, locations)
+        _set_stage(repository, investigation_id, plan, "localize", StepStatus.DONE,
+                   summary=_localize_summary(locations))
+
+        _set_stage(repository, investigation_id, plan, "plan", StepStatus.RUNNING)
         planner = get_fallback_planner(get_settings())
         plan = investigation_graph.run_investigation(request, history_matches=matches,
             code_locations=locations, planner=planner)
@@ -221,21 +343,26 @@ def run_investigation_background(investigation_id: str, request: InvestigationCr
         lifecycle = repository.get_plan(investigation_id)
         if lifecycle:
             plan.steps = lifecycle.steps
-        _set_stage(repository, investigation_id, plan, 1, StepStatus.DONE)
+        _set_stage(repository, investigation_id, plan, "plan", StepStatus.DONE,
+                   summary=_plan_summary(plan))
 
-        _set_stage(repository, investigation_id, plan, 2, StepStatus.RUNNING)
+        _set_stage(repository, investigation_id, plan, "graph", StepStatus.RUNNING)
         try:
-            artifact = _generate_graph(investigation_id, locations, request.title)
-            graph_reason = _graph_origin_reason(artifact.parent)
+            _generate_graph(investigation_id, locations, request.title)
+            graph_reason = _graph_origin_reason(_GRAPH_ROOT / investigation_id)
             if graph_reason is not None:
                 limitations.append(f"graphify: {graph_reason}")
-            _set_stage(repository, investigation_id, plan, 2, StepStatus.DONE)
+            _set_stage(repository, investigation_id, plan, "graph", StepStatus.DONE,
+                       summary=_graph_summary(investigation_id))
         except Exception as exc:  # graph failures must not fail the investigation
-            limitations.append(f"graphify: unavailable ({str(exc)[:300]})")
-            _set_stage(repository, investigation_id, plan, 2, StepStatus.SKIPPED, error="Graph unavailable")
+            reason = f"unavailable ({str(exc)[:300]})"
+            limitations.append(f"graphify: {reason}")
+            _set_stage(repository, investigation_id, plan, "graph", StepStatus.SKIPPED,
+                       summary=f"Graph unavailable: {_short(str(exc))}", error="Graph unavailable")
 
-        _set_stage(repository, investigation_id, plan, 3, StepStatus.RUNNING)
+        _set_stage(repository, investigation_id, plan, "tests", StepStatus.RUNNING)
         test_runs: list[TestRun] = []
+        skip_reason: str | None = None
         repo_root = os.getenv("SAMPLE_REPO_PATH", "").strip()
         if repo_root and Path(repo_root).is_dir():
             try:
@@ -247,15 +374,19 @@ def run_investigation_background(investigation_id: str, request: InvestigationCr
                     outcome=TestOutcome.INCONCLUSIVE, error=str(exc)[:500], started_at=now, finished_at=now)]
                 limitations.append("Test execution was inconclusive because the runner failed.")
         else:
+            skip_reason = "Skipped: SAMPLE_REPO_PATH is unset or unavailable."
             limitations.append("Test execution was skipped because SAMPLE_REPO_PATH is unset or unavailable.")
         repository.save_test_runs(investigation_id, test_runs)
-        _set_stage(repository, investigation_id, plan, 3, StepStatus.DONE if test_runs else StepStatus.SKIPPED,
-                   error=None if test_runs else "SAMPLE_REPO_PATH is unset or unavailable")
+        _set_stage(repository, investigation_id, plan, "tests",
+                   StepStatus.DONE if test_runs else StepStatus.SKIPPED,
+                   summary=_tests_summary(test_runs, skip_reason),
+                   error=None if test_runs else skip_reason)
 
-        _set_stage(repository, investigation_id, plan, 4, StepStatus.RUNNING)
+        _set_stage(repository, investigation_id, plan, "report", StepStatus.RUNNING)
         repository.save_plan(investigation_id, plan)
         repository.save_limitations(investigation_id, limitations)
-        _set_stage(repository, investigation_id, plan, 4, StepStatus.DONE)
+        _set_stage(repository, investigation_id, plan, "report", StepStatus.DONE,
+                   summary=_report_summary(plan))
         repository.update_progress(investigation_id, InvestigationStatus.COMPLETED.value, plan)
     except Exception:
         logger.exception("Investigation workflow failed: %s", investigation_id)

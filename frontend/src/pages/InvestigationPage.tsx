@@ -93,8 +93,12 @@ function StageInspector({
   const src = stage.sourceStep;
   const duration = formatDuration(src?.started_at ?? null, src?.finished_at ?? null);
 
+  // The stage's own summary (set by the backend with what it actually produced) is
+  // more specific than any report-level count, so it wins when present.
   let evidence: string;
-  if (stage.id === 'submit') {
+  if (stage.detail) {
+    evidence = stage.detail;
+  } else if (stage.id === 'submit') {
     evidence = 'Created via POST /investigations (201).';
   } else if (stage.id === 'graph') {
     if (meta.graphFiles !== null) {

@@ -206,6 +206,10 @@ analysis and test execution have not run. History retrieval *is* integrated: the
 
 Retrieve status, step progress, and summary results. Used for polling.
 
+`steps` are the **backend's own lifecycle stages**, not the planner's step list.
+They are addressed by `key` in the order the stages actually run, and each carries
+a `summary` of what it produced.
+
 ### Path params
 
 | Param | Type | Validation |
@@ -222,16 +226,30 @@ Retrieve status, step progress, and summary results. Used for polling.
   "repo_url": "https://github.com/example/shop",
   "commit_sha": "a1b2c3d",
   "steps": [
-    { "name": "Retrieval",         "status": "DONE",    "started_at": "2026-10-12T09:30:01Z", "finished_at": "2026-10-12T09:30:04Z", "error": null },
-    { "name": "Code analysis",     "status": "DONE",    "started_at": "2026-10-12T09:30:04Z", "finished_at": "2026-10-12T09:30:06Z", "error": null },
-    { "name": "AI planning",       "status": "RUNNING", "started_at": "2026-10-12T09:30:06Z", "finished_at": null, "error": null },
-    { "name": "Test execution",    "status": "PENDING", "started_at": null, "finished_at": null, "error": null },
-    { "name": "Verification",      "status": "PENDING", "started_at": null, "finished_at": null, "error": null }
+    { "key": "submit",    "name": "Submit Bug",       "status": "DONE",    "summary": "Created via POST /investigations (201).", "started_at": "2026-10-12T09:30:00Z", "finished_at": "2026-10-12T09:30:00Z", "error": null },
+    { "key": "retrieve",  "name": "Retrieve History",  "status": "DONE",    "summary": "3 historical matches · top score 0.91", "started_at": "2026-10-12T09:30:01Z", "finished_at": "2026-10-12T09:30:03Z", "error": null },
+    { "key": "localize",  "name": "Localize Code",     "status": "DONE",    "summary": "2 code locations across 1 file", "started_at": "2026-10-12T09:30:03Z", "finished_at": "2026-10-12T09:30:04Z", "error": null },
+    { "key": "plan",      "name": "Plan Hypotheses",   "status": "DONE",    "summary": "source=llm · nvidia/nemotron-3:free · 2.4s", "started_at": "2026-10-12T09:30:04Z", "finished_at": "2026-10-12T09:30:07Z", "error": null },
+    { "key": "graph",     "name": "Code Graph",        "status": "DONE",    "summary": "21 files · 118 symbols · 184 edges · Graphify-Labs", "started_at": "2026-10-12T09:30:07Z", "finished_at": "2026-10-12T09:30:10Z", "error": null },
+    { "key": "tests",     "name": "Run Tests",         "status": "SKIPPED", "summary": "Skipped: SAMPLE_REPO_PATH is unset or unavailable.", "started_at": "2026-10-12T09:30:10Z", "finished_at": "2026-10-12T09:30:10Z", "error": "SAMPLE_REPO_PATH is unset or unavailable" },
+    { "key": "report",    "name": "Evidence Report",   "status": "RUNNING", "summary": null, "started_at": "2026-10-12T09:30:10Z", "finished_at": null, "error": null }
   ],
   "created_at": "2026-10-12T09:30:00Z",
-  "updated_at": "2026-10-12T09:30:06Z"
+  "updated_at": "2026-10-12T09:30:10Z"
 }
 ```
+
+| Field | Notes |
+|---|---|
+| `key` | One of `submit`, `retrieve`, `localize`, `plan`, `graph`, `tests`, `report`. Execution addresses stages by key, so a planner's step list can never shift progress onto the wrong label. |
+| `name` | The canvas's stage label. |
+| `status` | `PENDING` / `RUNNING` / `DONE` / `SKIPPED` / `FAILED`. |
+| `summary` | What the stage produced, in the reader's words (`null` until it finishes). |
+| `started_at` / `finished_at` | Wall-clock stage timings, not LLM timings. |
+| `error` | Set when the stage was skipped or failed; `null` otherwise. |
+
+Records created before `key`/`summary` existed return steps without them; readers
+then fall back to name matching, so old investigations stay renderable.
 
 ### Errors
 

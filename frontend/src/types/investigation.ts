@@ -14,6 +14,10 @@ export interface InvestigationCreateRequest {
 export interface InvestigationStep {
   name: string;
   status: StepStatus;
+  /** Lifecycle stage key: 'submit' | 'retrieve' | 'localize' | 'plan' | 'graph' | 'tests' | 'report'. */
+  key?: string | null;
+  /** What the stage actually produced, in the reader's words. */
+  summary?: string | null;
   started_at: string | null;
   finished_at: string | null;
   error: string | null;

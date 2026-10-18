@@ -95,8 +95,20 @@ class InvestigationCreateRequest(_StrictModel):
 
 
 class InvestigationStep(BaseModel):
+    """One stage of the investigation lifecycle.
+
+    ``key`` identifies the stage (``submit``, ``retrieve``, ``localize``, ``graph``,
+    ``plan``, ``tests``, ``report``) and is what execution addresses, so a stage can
+    never be updated through another stage's position. ``summary`` is what the stage
+    actually produced, in the reader's words ("3 historical matches · top score
+    1.00"). Both are ``None`` on records created before they existed, and readers
+    then fall back to name matching.
+    """
+
     name: str
     status: StepStatus
+    key: str | None = None
+    summary: str | None = None
     started_at: datetime | None = None
     finished_at: datetime | None = None
     error: str | None = None

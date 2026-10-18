@@ -333,81 +333,67 @@ While here: the report previously **dropped** every limitation persisted during 
 - Consumes: `StepStatus`, `InvestigationStep`.
 - Produces:
   - `InvestigationStep.key: str | None = None` and `InvestigationStep.summary: str | None = None`.
-  - `STAGE_KEYS = ("submit", "retrieve", "localize", "graph", "plan", "tests", "report")` in `backend/app/services/investigation_service.py`, with `LIFECYCLE_STAGE_NAMES` mapping each key to the label the canvas already uses ("Submit Bug", "Retrieve History", "Localize Code", "Code Graph", "Plan Hypotheses", "Run Tests", "Evidence Report").
+  - `STAGE_KEYS = ("submit", "retrieve", "localize", "plan", "graph", "tests", "report")` in `backend/app/services/investigation_service.py`, with `LIFECYCLE_STAGE_NAMES` mapping each key to the label the canvas already uses ("Submit Bug", "Retrieve History", "Localize Code", "Plan Hypotheses", "Code Graph", "Run Tests", "Evidence Report").
   - `mapStepsToStages` binds by `step.key` when present, and falls back to today's regex mapping when `key` is absent (old records stay renderable).
 
-- [ ] **Step 1: Write the failing backend test**
+> **Deviation:** `STAGE_KEYS` orders `plan` before `graph`. The planner runs
+> before the graph is generated, so this is the order the stages actually happen in;
+> the canvas lights up left-to-right instead of jumping. The frontend stage array
+> was reordered to match.
 
-In `backend/tests/test_investigations.py`:
+- [x] **Step 1: Write the failing backend test**
 
-```python
-def test_steps_carry_the_real_lifecycle_keys_and_summaries(client):
-    created = client.post("/api/v1/investigations", json=_bug_payload()).json()
-    body = _await_terminal(client, created["id"])
-    keys = [s.get("key") for s in body["steps"]]
-    assert keys[:7] == ["submit", "retrieve", "localize", "graph", "plan", "tests", "report"]
-    by_key = {s["key"]: s for s in body["steps"]}
-    assert by_key["retrieve"]["status"] == "DONE"
-    assert by_key["retrieve"]["summary"]          # non-empty, real evidence summary
-    assert by_key["graph"]["summary"]
-    assert by_key["submit"]["started_at"] and by_key["submit"]["finished_at"]
-```
+Two tests in `backend/tests/test_investigations.py`: `test_steps_carry_the_real_lifecycle_keys_and_summaries`
+(every stage keyed, labelled, and summarised) and `test_stage_updates_follow_the_key_not_the_position`
+(a planner returning two unrelated steps must not shift execution onto them).
 
-`_await_terminal` polls `GET /api/v1/investigations/{id}` (mirror the existing test helper in that module).
+- [x] **Step 2: Run it to confirm it fails**
 
-- [ ] **Step 2: Run it to confirm it fails**
+Both failed. The second one printed the planner's own step names as the canvas
+content — the defect in one line.
 
-Run: `pytest backend/tests/test_investigations.py -q -k lifecycle_keys`
-Expected: FAIL — steps have no `key`, and the order/names are the planner's.
+- [x] **Step 3: Add the fields to the contract and seed the real stages**
 
-- [ ] **Step 3: Add the fields to the contract and seed the real stages**
+- `InvestigationStep`: added `key: str | None = None`, `summary: str | None = None`.
+- `create_investigation` seeds `_seed_lifecycle_steps(created_at)`: seven steps with
+  `key`, the canvas label as `name`, `summary=None`, and `submit` already DONE with
+  real timestamps and "Created via POST /investigations (201).". The offline
+  template's facts/unknowns are kept by seeding `heuristic_plan(request)` and then
+  replacing only its `steps`, so the background run still has something to replace.
+- `run_investigation_background` addresses stages by key (`_set_stage(..., key, ...)` →
+  `STAGE_KEYS.index(key)`); position arithmetic is gone.
+- Summaries are filled from values already in hand by `_retrieve_summary`,
+  `_localize_summary`, `_graph_summary`, `_plan_summary`, `_tests_summary`,
+  `_report_summary`.
 
-- `InvestigationStep`: add `key: str | None = None`, `summary: str | None = None`.
-- In `investigation_service.py`, replace the `investigation_graph.heuristic_plan(request)` seeding in `create_investigation` with a `_seed_lifecycle_steps()` helper returning the seven steps with `key`, the canvas label as `name`, `StepStatus.PENDING`, and `summary=None`. Record the submit stage as DONE with real `started_at`/`finished_at` from the record's `created_at` and the evidence "Created via POST /investigations (201)." This keeps `ai/` free of HTTP concerns and makes the backend the single owner of lifecycle naming.
-- Replace the index arithmetic in `run_investigation_background` with `_set_stage(..., key, ...)` addressing `STAGE_KEYS.index(key)`, so a reordered or renamed planner step can never shift execution onto the wrong label again.
-- Fill `summary` at each stage transition with the real values already in hand: retrieve ⇒ `"{n} historical matches · top score {score:.2f} · {backend}"` or "No historical matches found."; localize ⇒ `"{n} code locations across {m} files"` or "No code locations matched."; graph ⇒ `"{files} files · {symbols} symbols · {edges} edges"` or the failure reason; plan ⇒ `"source=llm · {model} · {latency_ms/1000:.1f}s"` or `"heuristic plan · {reason}"`; tests ⇒ `"{command} · {passed} passed · {failed} failed"` or the skip reason; report ⇒ `"{facts} facts · {hypotheses} hypotheses · {unknowns} unknowns"`.
+- [x] **Step 4: Write the failing frontend test**
 
-- [ ] **Step 4: Write the failing frontend test**
+Three tests in `frontend/src/tests/stageMapping.test.ts`: key-bound stages show
+their summaries, a keyed `graph` step beats the context fallback, and a keyless step
+stays visible in `extras`.
 
-In `frontend/src/tests/stageMapping.test.ts`:
+- [x] **Step 5: Run it, implement the mapping, re-run**
 
-```ts
-it('binds stages by step key when the backend provides one', () => {
-  const steps: InvestigationStep[] = [
-    { key: 'submit', name: 'Submit Bug', status: 'DONE', summary: 'Created via POST /investigations (201).' },
-    { key: 'retrieve', name: 'Retrieve History', status: 'DONE', summary: '3 historical matches · top score 1.00' },
-    { key: 'graph', name: 'Code Graph', status: 'DONE', summary: '18 files · 60 symbols · 78 edges' },
-  ];
-  const { stages } = mapStepsToStages(steps, ctx());
-  expect(stages.find(s => s.id === 'retrieve')!.detail).toBe('3 historical matches · top score 1.00');
-  expect(stages.find(s => s.id === 'graph')!.status).toBe('DONE');
-});
+`mapStepsToStages` now indexes keyed steps first (`keyed` map + `stageFromStep`,
+which prefers `summary`, then `error`, then the context value) and falls back to the
+name regexes only for steps with no key. 8 tests pass; the 5 pre-existing ones are
+unchanged. Contract change: `key`/`summary` documented in `API_CONTRACTS.md` §4.
 
-it('still maps keyless legacy steps by name', () => {
-  const { stages } = mapStepsToStages([{ name: 'Search available history for similar reports', status: 'DONE' }], ctx());
-  expect(stages.find(s => s.id === 'retrieve')!.status).toBe('DONE');
-});
-```
+- [x] **Step 6: Show the summary in the canvas and inspector**
 
-- [ ] **Step 5: Run it, implement the mapping, re-run**
+`StageProcessView.tsx` already renders `stage.detail`, which is now the stage's own
+summary. `InvestigationPage.tsx`'s `StageInspector` prefers `stage.detail` over its
+previous report-derived counts, so a node reads "source=llm · nvidia/nemotron-3:free ·
+2.4s" rather than "1 hypotheses in report.".
 
-Run: `npx vitest run src/tests/stageMapping.test.ts`
-Expected: FAIL, then PASS after binding by `key` first, and only falling back to the existing regexes when no step carries a `key`.
+- [x] **Step 7: Update `docs/api/API_CONTRACTS.md`, run everything, commit**
 
-- [ ] **Step 6: Show the summary in the canvas and inspector**
-
-`StageProcessView.tsx` renders `stage.detail` already; make sure `detail` comes from the step's `summary` so each node reads e.g. "18 files · 60 symbols · 78 edges" instead of "No details available yet." `InvestigationPage.tsx`'s `StageInspector` keeps its report-derived evidence line but prefers `stage.sourceStep.summary` when present.
-
-- [ ] **Step 7: Update `docs/api/API_CONTRACTS.md`, run everything, commit**
-
-Document `key` and `summary` on `InvestigationStep` (both nullable, both absent on records created before this change).
-
-Run: `pytest backend/tests ai/tests -q && cd frontend && npx vitest run && npm run build`
+`pytest` → **207 passed, 5 skipped**. Frontend `vitest` → **72 passed**; `npm run build` clean.
 
 ```bash
 git add shared/api_contracts/models.py backend/app/services/investigation_service.py backend/tests/test_investigations.py \
         frontend/src/services/stageMapping.ts frontend/src/types/investigation.ts frontend/src/tests/stageMapping.test.ts \
-        frontend/src/components/process/StageProcessView.tsx frontend/src/pages/InvestigationPage.tsx docs/api/API_CONTRACTS.md
+        frontend/src/pages/InvestigationPage.tsx docs/api/API_CONTRACTS.md
 git commit -m "feat(backend,frontend): pipeline canvas reports the stage that really ran, with its evidence"
 ```
 
