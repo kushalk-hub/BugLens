@@ -11,7 +11,7 @@ import threading
 import time
 from uuid import UUID, uuid4
 
-from ai.llm import client as llm_client
+from ai.llm.fallback import get_fallback_planner
 from ai.workflows import investigation_graph
 from backend.app.core.config import get_settings
 from backend.app.repositories.investigation_repository import (
@@ -48,6 +48,13 @@ logger = logging.getLogger(__name__)
 _graph_locks: dict[str, threading.Lock] = {}
 _graph_locks_guard = threading.Lock()
 _GRAPH_ROOT = Path(os.getenv("BUGLENS_GRAPHIFY_DIR", ".buglens/graphify")).resolve()
+
+# Wall-clock budget for one background run. A real LLM plan may take
+# ``LLM_REQUEST_TIMEOUT_SECONDS`` per attempt (with ``LLM_MAX_RETRIES`` attempts),
+# so this must clear the planner's own bound plus retrieval, graph generation and
+# test execution. A run that exceeds it is marked FAILED rather than left
+# spinning forever.
+WORKFLOW_DEADLINE_SECONDS = 300
 
 
 def retrieval_limitations(
@@ -169,12 +176,12 @@ def run_investigation_background(investigation_id: str, request: InvestigationCr
         plan = investigation_graph.heuristic_plan(request)
     limitations: list[str] = list(REPORT_LIMITATIONS)
 
-    # Watchdog: if the workflow is still RUNNING after 120s, mark it FAILED so
-    # the UI stops polling and the user sees an honest failure instead of a
-    # permanent "running" spinner.
+    # Watchdog: if the workflow is still RUNNING after the deadline, mark it
+    # FAILED so the UI stops polling and the user sees an honest failure instead
+    # of a permanent "running" spinner.
     def _watchdog() -> None:
         try:
-            time.sleep(120)
+            time.sleep(WORKFLOW_DEADLINE_SECONDS)
             rec = repository.get(investigation_id)
             if rec is not None and rec.status == InvestigationStatus.RUNNING.value:
                 p = repository.get_plan(investigation_id) or plan
@@ -183,7 +190,11 @@ def run_investigation_background(investigation_id: str, request: InvestigationCr
                         step.status = StepStatus.FAILED
                         step.finished_at = datetime.now(UTC)
                         step.error = "Stage timed out; see server logs."
-                repository.save_limitations(investigation_id, limitations + ["The investigation timed out after 120s."])
+                repository.save_limitations(
+                    investigation_id,
+                    limitations
+                    + [f"The investigation timed out after {WORKFLOW_DEADLINE_SECONDS}s."],
+                )
                 repository.update_progress(investigation_id, InvestigationStatus.FAILED.value, p)
                 logger.warning("Investigation %s timed out and was marked FAILED.", investigation_id)
         except Exception:
@@ -201,7 +212,7 @@ def run_investigation_background(investigation_id: str, request: InvestigationCr
         _set_stage(repository, investigation_id, plan, 1, StepStatus.RUNNING)
         locations = _localize_sample_repo(request, matches)
         repository.save_code_locations(investigation_id, locations)
-        planner = llm_client.get_planner(get_settings())
+        planner = get_fallback_planner(get_settings())
         plan = investigation_graph.run_investigation(request, history_matches=matches,
             code_locations=locations, planner=planner)
         # retain lifecycle steps alongside planner facts/hypotheses

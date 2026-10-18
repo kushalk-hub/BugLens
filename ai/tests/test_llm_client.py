@@ -129,17 +129,6 @@ def test_plan_with_llm_validates_and_falls_back() -> None:
     )
 
 
-def test_get_planner_none_for_heuristic_and_callable_otherwise() -> None:
-    assert llm_client.get_planner(_settings(llm_provider="heuristic")) is None
-    planner = llm_client.get_planner(
-        _settings(llm_provider="openrouter", openrouter_api_key="sk-test")
-    )
-    assert callable(planner)
-
-
-# --------------------------------------------------------------------------- graph integration
-
-
 def test_run_investigation_falls_back_when_planner_absent_raises_or_empty() -> None:
     heuristic = run_investigation(_bug())
     assert run_investigation(_bug(), planner=None).source == "heuristic"
@@ -164,3 +153,104 @@ def test_run_investigation_prefers_llm_plan() -> None:
 
 def test_fallback_plan_is_the_heuristic_plan() -> None:
     assert fallback.fallback_plan(_bug(), [], []).source == "heuristic"
+
+
+# --------------------------------------------------------------------------- provenance
+
+
+def test_detailed_planner_reports_success_telemetry() -> None:
+    plan, call = llm_client.plan_with_llm_detailed(
+        _bug(), [], [], provider=FakeProvider(text=VALID_PLAN_JSON)
+    )
+
+    assert plan is not None
+    assert plan.source == "llm"
+    assert call.succeeded is True
+    assert call.provider == "fake"
+    assert call.model == "fake-model"
+    assert call.latency_ms == 1.0
+    assert call.error is None
+
+
+def test_detailed_planner_names_the_reason_when_output_is_unusable() -> None:
+    plan, call = llm_client.plan_with_llm_detailed(
+        _bug(), [], [], provider=FakeProvider(text="I am afraid I cannot do that.")
+    )
+
+    assert plan is None
+    assert call.succeeded is False
+    assert call.provider == "fake"
+    assert call.model == "fake-model"
+    assert call.latency_ms >= 0.0
+    assert call.error and "JSON" in call.error
+
+
+def test_detailed_planner_names_the_reason_when_the_provider_fails() -> None:
+    plan, call = llm_client.plan_with_llm_detailed(
+        _bug(),
+        [],
+        [],
+        provider=FakeProvider(errors=[ProviderError("x"), ProviderError("y")]),
+    )
+
+    assert plan is None
+    assert call.succeeded is False
+    assert call.error and "failed" in call.error.lower()
+
+
+def test_detailed_planner_propagates_a_rate_limit_reason() -> None:
+    plan, call = llm_client.plan_with_llm_detailed(
+        _bug(), [], [], provider=FakeProvider(errors=[ProviderError("429", rate_limited=True)])
+    )
+
+    assert plan is None
+    assert call.succeeded is False
+    assert call.error and ErrorCode.RATE_LIMITED.value in call.error
+
+
+def test_plan_with_llm_still_returns_only_the_plan() -> None:
+    """The original signature is kept: callers that only want the plan are unaffected."""
+
+    plan = llm_client.plan_with_llm(_bug(), [], [], provider=FakeProvider(text=VALID_PLAN_JSON))
+    assert plan is not None and plan.source == "llm"
+    assert llm_client.plan_with_llm(_bug(), [], [], provider=FakeProvider(text="junk")) is None
+
+
+def test_fallback_planner_marks_heuristic_and_keeps_the_reason() -> None:
+    """A discarded model call must never look like model reasoning."""
+
+    planner = fallback.get_fallback_planner(None, provider=FakeProvider(text="not json"))
+    assert planner is not None
+
+    plan = planner(_bug(), [], [])
+
+    assert plan.source == "heuristic"
+    assert len(plan.llm_calls) == 1
+    assert plan.llm_calls[0].succeeded is False
+    assert plan.llm_calls[0].error
+
+
+def test_fallback_planner_returns_the_llm_plan_when_the_call_works() -> None:
+    planner = fallback.get_fallback_planner(None, provider=FakeProvider(text=VALID_PLAN_JSON))
+    assert planner is not None
+
+    plan = planner(_bug(), [], [])
+
+    assert plan.source == "llm"
+    assert plan.facts == ["f"]
+    assert plan.llm_calls[0].succeeded is True
+
+
+def test_fallback_planner_is_absent_when_no_provider_is_configured() -> None:
+    assert fallback.get_fallback_planner(_settings(llm_provider="heuristic")) is None
+    assert fallback.get_fallback_planner(_settings(llm_provider="openrouter")) is None
+
+
+def test_run_investigation_keeps_the_fallback_reason_on_the_plan() -> None:
+    """End to end: the report can tell a template apart from real model output."""
+
+    planner = fallback.get_fallback_planner(None, provider=FakeProvider(text="not json"))
+    plan = run_investigation(_bug(), [], [], planner=planner)
+
+    assert plan.source == "heuristic"
+    assert plan.llm_calls and plan.llm_calls[0].succeeded is False

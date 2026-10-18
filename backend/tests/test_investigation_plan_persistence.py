@@ -84,3 +84,62 @@ def test_plan_without_telemetry_reads_back_as_empty_list_not_null():
 
     assert loaded is not None
     assert loaded.llm_calls == []
+
+
+def test_report_says_why_a_model_plan_was_not_used(client, monkeypatch):
+    """End to end: a discarded model call is visible in the report API.
+
+    This is the regression test for templated hypotheses being presented with no
+    indication that no model produced them.
+    """
+
+    from ai.workflows.investigation_graph import heuristic_plan
+    from backend.app.services import investigation_service
+
+    def stub_planner(bug, history_matches, code_locations):
+        plan = heuristic_plan(bug, history_matches, code_locations)
+        plan.llm_calls = [
+            LLMCallTelemetry(
+                provider="openrouter",
+                model="openrouter/free",
+                latency_ms=812.0,
+                succeeded=False,
+                error="TimeoutError: LLM call exceeded 60.0s wall-clock limit",
+            )
+        ]
+        return plan
+
+    monkeypatch.setattr(
+        investigation_service, "get_fallback_planner", lambda *_a, **_k: stub_planner
+    )
+
+    created = client.post(
+        "/api/v1/investigations",
+        json={"title": "Totals wrong", "description": "The coupon is applied twice."},
+    )
+    assert created.status_code == 201
+
+    report = client.get(f"/api/v1/investigations/{created.json()['id']}/report").json()
+
+    assert report["facts"], "the deterministic plan must still be produced"
+    assert len(report["llm_calls"]) == 1
+    assert report["llm_calls"][0]["succeeded"] is False
+    assert report["llm_calls"][0]["model"] == "openrouter/free"
+    assert "TimeoutError" in report["llm_calls"][0]["error"]
+
+
+def test_report_is_silent_about_models_when_no_provider_is_configured(client, monkeypatch):
+    """``LLM_PROVIDER=heuristic`` must not invent telemetry it does not have."""
+
+    from backend.app.services import investigation_service
+
+    monkeypatch.setattr(investigation_service, "get_fallback_planner", lambda *_a, **_k: None)
+
+    created = client.post(
+        "/api/v1/investigations",
+        json={"title": "Totals wrong", "description": "The coupon is applied twice."},
+    )
+
+    report = client.get(f"/api/v1/investigations/{created.json()['id']}/report").json()
+
+    assert report["llm_calls"] == []

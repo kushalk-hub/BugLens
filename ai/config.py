@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 
-from pydantic import ConfigDict
+from pydantic import AliasChoices, ConfigDict, Field
 from pydantic_settings import BaseSettings
 
 
@@ -27,7 +27,17 @@ class Settings(BaseSettings):
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "llama3.1"
-    llm_timeout_seconds: float = 30.0
+    # Must match ``backend/app/core/config.py``: the same environment variables
+    # drive both paths, including the names documented in ``.env.example``.
+    llm_timeout_seconds: float = Field(
+        60.0,
+        validation_alias=AliasChoices(
+            "LLM_REQUEST_TIMEOUT_SECONDS", "LLM_TIMEOUT_SECONDS", "llm_timeout_seconds"
+        ),
+    )
+    llm_max_retries: int = Field(
+        1, validation_alias=AliasChoices("LLM_MAX_RETRIES", "llm_max_retries")
+    )
 
 
 @lru_cache(maxsize=1)
