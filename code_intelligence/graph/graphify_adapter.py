@@ -1,11 +1,27 @@
-"""Optional Graphify-Labs integration for demo visualization.
+"""Real Graphify-Labs integration (`graphifyy`, https://github.com/Graphify-Labs/graphify).
 
-Runs `graphify` CLI on a repository and returns paths to the 3 artifact files:
-- graph.html: interactive browser visualization
-- GRAPH_REPORT.md: highlights, key concepts, suggested questions
-- graph.json: full graph for LLM querying
+Runs the ``graphify`` CLI over a repository and returns the three artifacts it
+produces:
 
-Gracefully falls back if Graphify-Labs is not installed or fails.
+* ``graph.html`` — interactive browser visualization (embedded in the report)
+* ``GRAPH_REPORT.md`` — corpus summary, god nodes, suggested questions
+* ``graph.json`` — the full graph, for structured querying
+
+The command contract below was verified against ``graphifyy`` 0.9.91. Note there
+is no ``export html <dir>`` form: ``cluster-only`` already regenerates
+``graph.html``, so a third step is redundant.
+
+``--no-label`` is deliberate. Without it, ``cluster-only`` calls
+``generate_community_labels``, which consults ``GEMINI_API_KEY``/``OPENAI_API_KEY``/
+``ANTHROPIC_API_KEY``/``DEEPSEEK_API_KEY``/``MOONSHOT_API_KEY``/``OLLAMA_API_KEY``
+and will spend real quota if any is present. With it, the whole pipeline is
+offline and deterministic — ``--code-only`` extraction is local AST only — which
+is what a demo needs. The cost is community names reading ``Community 0``
+instead of a hub-derived name; the visualization is unaffected.
+
+Every failure (CLI absent, non-zero exit, timeout, missing artifact) is returned
+as ``GraphifyResult(success=False, error=...)`` and never raised: a graph is a
+nice-to-have and must not take down an investigation.
 """
 
 from __future__ import annotations
@@ -13,10 +29,14 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
-import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
+# Verified timings on the sample repository: extract ~3.2s, cluster ~1-3s.
+# These bounds are generous so a cold cache or a large repo still completes.
+EXTRACT_TIMEOUT_SECONDS = 300
+CLUSTER_TIMEOUT_SECONDS = 180
 
 
 @dataclass
@@ -32,157 +52,150 @@ class GraphifyResult:
 
 
 def _graphify_available() -> bool:
-    """Check if Graphify-Labs CLI is available."""
+    """Check if the Graphify-Labs CLI is available on PATH."""
     return shutil.which("graphify") is not None
 
 
-def _run_graphify(repo_path: Path, output_dir: Path) -> GraphifyResult:
-    """Run Graphify-Labs on the repository."""
+def _failed(error: str, transcript: list[str]) -> GraphifyResult:
+    return GraphifyResult(
+        success=False, error=error, raw_output="\n".join(transcript) or None
+    )
+
+
+def _run_step(
+    label: str, argv: list[str], timeout: int, transcript: list[str]
+) -> GraphifyResult | None:
+    """Run one subcommand. Return ``None`` on success, a failure result otherwise."""
+
     try:
-        # Run graphify extract with output directory
-        # Graphify creates a graphify-out/ subdirectory in the output directory
-        result = subprocess.run(
-            ["graphify", "extract", str(repo_path), "--output", str(output_dir), "--code-only"],
-            capture_output=True,
-            text=True,
-            timeout=180,  # 3-minute timeout for extraction
+        completed = subprocess.run(
+            argv, capture_output=True, text=True, timeout=timeout, check=False
         )
-
-        if result.returncode != 0:
-            return GraphifyResult(
-                success=False,
-                error=f"Graphify exited with code {result.returncode}: {result.stderr}",
-                raw_output=result.stdout + result.stderr,
-            )
-
-        # Graphify creates a graphify-out/ subdirectory
-        graphify_out = output_dir / "graphify-out"
-        
-        # Run cluster-only to generate report
-        cluster_result = subprocess.run(
-            ["graphify", "cluster-only", str(output_dir)],
-            capture_output=True,
-            text=True,
-            timeout=120,
-        )
-        if cluster_result.returncode != 0:
-            return GraphifyResult(
-                success=False,
-                error=f"Graphify cluster-only failed: {cluster_result.stderr}",
-                raw_output=cluster_result.stdout + cluster_result.stderr,
-            )
-
-        # Export HTML - must run from output_dir
-        export_result = subprocess.run(
-            ["graphify", "export", "html", str(output_dir)],
-            capture_output=True,
-            text=True,
-            timeout=60,
-            cwd=str(output_dir),  # Run from output_dir so graph.html is created there
-        )
-        if export_result.returncode != 0:
-            return GraphifyResult(
-                success=False,
-                error=f"Graphify export html failed: {export_result.stderr}",
-                raw_output=export_result.stdout + export_result.stderr,
-            )
-
-        # Graphify creates files in graphify-out/ subdirectory
-        graphify_out = output_dir / "graphify-out"
-        
-        # Verify expected output files exist
-        html_path = output_dir / "graph.html"  # Export creates in output_dir when run from there
-        if not html_path.exists():
-            # Fallback: check graphify-out/
-            html_path = graphify_out / "graph.html"
-        report_path = graphify_out / "GRAPH_REPORT.md"
-        json_path = graphify_out / "graph.json"
-
-        missing = []
-        for p, name in [(html_path, "graph.html"), (report_path, "GRAPH_REPORT.md"), (json_path, "graph.json")]:
-            if not p.exists():
-                missing.append(name)
-
-        if missing:
-            return GraphifyResult(
-                success=False,
-                error=f"Graphify completed but missing output files: {', '.join(missing)}",
-                raw_output=result.stdout,
-            )
-
-        return GraphifyResult(
-            success=True,
-            html_path=str(html_path),
-            report_path=str(report_path),
-            json_path=str(json_path),
-            raw_output=result.stdout,
-        )
-
     except subprocess.TimeoutExpired:
-        return GraphifyResult(
-            success=False,
-            error="Graphify timed out after 120 seconds",
-            raw_output=None,
-        )
+        return _failed(f"graphify {label} timed out after {timeout}s", transcript)
     except FileNotFoundError:
-        return GraphifyResult(
-            success=False,
-            error="Graphify-Labs CLI not found (not installed or not in PATH)",
-            raw_output=None,
+        return _failed(
+            "Graphify-Labs CLI not installed: the 'graphify' executable was not found "
+            "in PATH.",
+            transcript,
         )
-    except Exception as e:
-        return GraphifyResult(
-            success=False,
-            error=f"Unexpected error running Graphify: {type(e).__name__}: {e}",
-            raw_output=None,
+    except OSError as exc:
+        return _failed(f"graphify {label} could not start: {exc}", transcript)
+
+    transcript.append(f"$ {' '.join(argv)}\n{completed.stdout or ''}{completed.stderr or ''}")
+    if completed.returncode != 0:
+        detail = (completed.stderr or completed.stdout or "").strip()
+        return _failed(
+            f"graphify {label} failed with exit {completed.returncode}: {detail[-500:]}",
+            transcript,
         )
+    return None
+
+
+def _run_graphify(repo_path: Path, output_dir: Path) -> GraphifyResult:
+    """Run extraction then clustering, and verify the three artifacts."""
+
+    out_root = output_dir / "graphify-out"
+    html_path = out_root / "graph.html"
+    report_path = out_root / "GRAPH_REPORT.md"
+    json_path = out_root / "graph.json"
+
+    transcript: list[str] = []
+    steps = [
+        (
+            "extract",
+            [
+                "graphify",
+                "extract",
+                str(repo_path),
+                "--code-only",  # local AST only: no API key, no LLM
+                "--no-cluster",  # clustering happens in the dedicated step
+                "--out",
+                str(output_dir),
+            ],
+            EXTRACT_TIMEOUT_SECONDS,
+        ),
+        (
+            "cluster-only",
+            [
+                "graphify",
+                "cluster-only",
+                str(output_dir),
+                "--no-label",  # deterministic, and never spends LLM quota
+            ],
+            CLUSTER_TIMEOUT_SECONDS,
+        ),
+    ]
+
+    for label, argv, timeout in steps:
+        failure = _run_step(label, argv, timeout, transcript)
+        if failure is not None:
+            return failure
+
+    missing = [
+        name
+        for name, path in (
+            ("graph.json", json_path),
+            ("GRAPH_REPORT.md", report_path),
+            ("graph.html", html_path),
+        )
+        if not path.is_file()
+    ]
+    if missing:
+        return _failed(
+            "graphify reported success but produced no "
+            + ", ".join(missing)
+            + f" in {out_root}.",
+            transcript,
+        )
+
+    return GraphifyResult(
+        success=True,
+        html_path=str(html_path),
+        report_path=str(report_path),
+        json_path=str(json_path),
+        raw_output="\n".join(transcript),
+    )
 
 
 def export_graphify_artifacts(
     repo_path: str | Path,
     output_dir: str | Path = "graphify-out",
 ) -> GraphifyResult:
-    """
-    Run Graphify-Labs on a repository and return paths to the 3 artifact files.
+    """Run Graphify-Labs on a repository and return paths to the 3 artifact files.
 
     Args:
-        repo_path: Path to the repository to analyze
-        output_dir: Directory where Graphify outputs will be written (created if needed)
+        repo_path: Path to the repository to analyze.
+        output_dir: Directory Graphify writes into (created if needed). Graphify
+            always nests its own ``graphify-out/`` inside it, and nothing is
+            written into ``repo_path``.
 
     Returns:
-        GraphifyResult with success flag and paths to artifacts, or error info.
+        ``GraphifyResult`` with ``success`` and artifact paths, or ``error``.
 
-    The result can be used by:
-    - Frontend: embed `html_path` in an iframe for interactive visualization
-    - LLM agent: read `json_path` for structured graph querying
-    - Human: read `report_path` for highlights and suggested questions
-
-    Falls back gracefully if Graphify-Labs is not installed or fails.
+    Consumers: the report embeds ``html_path`` in an iframe, an agent can read
+    ``json_path`` for structured queries, and ``report_path`` holds the highlights.
     """
-    repo_path = Path(repo_path).resolve()
-    output_dir = Path(output_dir).resolve()
 
-    # Validate repo path exists
+    repo_path = Path(repo_path)
+    output_dir = Path(output_dir)
+
     if not repo_path.exists():
         return GraphifyResult(
-            success=False,
-            error=f"Repository path does not exist: {repo_path}",
+            success=False, error=f"Repository path does not exist: {repo_path}"
         )
-
     if not repo_path.is_dir():
         return GraphifyResult(
-            success=False,
-            error=f"Repository path is not a directory: {repo_path}",
+            success=False, error=f"Repository path is not a directory: {repo_path}"
         )
-
-    # Check if graphify is available
     if not _graphify_available():
         return GraphifyResult(
             success=False,
-            error="Graphify-Labs not installed. Install with: pip install graphify",
+            error="Graphify-Labs not installed. Install with: pip install graphifyy",
         )
 
-    # Create output directory
+    repo_path = repo_path.resolve()
+    output_dir = output_dir.resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
 
     return _run_graphify(repo_path, output_dir)
@@ -191,9 +204,9 @@ def export_graphify_artifacts(
 def load_graphify_json(json_path: str | Path) -> dict[str, Any] | None:
     """Load and parse the Graphify JSON output for LLM consumption."""
     try:
-        with open(json_path, "r", encoding="utf-8") as f:
-            return json.load(f)
-    except Exception:
+        with open(json_path, encoding="utf-8") as handle:
+            return json.load(handle)
+    except (OSError, ValueError):
         return None
 
 
