@@ -553,116 +553,92 @@ Policy: ${report.policy_version}`;
             </div>
           </section>
 
-        {/* Right column (5 cols) */}
-        <div className="flex flex-col gap-6 xl:col-span-5">
-          {/* Graphify topology (probe + iframe) */}
-          <section className="flex flex-col gap-3 border-2 border-black bg-white p-5 shadow-brutal-lg">
-            <div className="flex flex-col gap-1 border-b-2 border-black pb-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <FileCode2 className="h-5 w-5 text-black" />
-                  <h2 className="font-headline text-lg font-bold text-black">Interactive Code Topology</h2>
-                </div>
-                <span className="border border-black bg-[#f5f0e8] px-2 py-0.5 font-mono text-xs font-bold">
-                  {graphifyMeta
-                    ? (graphifyMeta.available
-                      ? `${graphifyMeta.files} FILES · ${graphifyMeta.symbols} SYMBOLS · ${graphifyMeta.edges} EDGES`
-                      : 'GRAPH UNAVAILABLE')
-                    : 'GRAPH UNAVAILABLE'}
-                </span>
+        {/* Interactive Code Topology — full report width, like Flagged Source
+            Locations and the facts/unknowns row above. */}
+        <section className="flex flex-col gap-3 border-2 border-black bg-white p-5 shadow-brutal-lg xl:col-span-12">
+          <div className="flex flex-col gap-1 border-b-2 border-black pb-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <FileCode2 className="h-5 w-5 text-black" />
+                <h2 className="font-headline text-lg font-bold text-black">Interactive Code Topology</h2>
               </div>
-              {/* Who drew the page, and what it needs. The real Graphify-Labs page has
-                  its own controls; the built-in fallback has different ones. */}
-              <p className="font-body text-xs text-[#4a4a4a]">
-                {graphifyMeta?.origin === 'graphify-labs'
-                  ? 'Rendered by Graphify-Labs; its layout engine loads from unpkg.com, so this page needs internet access.'
-                  : graphifyMeta?.origin === 'buglens'
-                    ? 'Rendered by the built-in fallback renderer because Graphify-Labs was unavailable.'
-                    : 'Repository graph, embedded from the investigation artifact.'}
-              </p>
+              <span className="border border-black bg-[#f5f0e8] px-2 py-0.5 font-mono text-xs font-bold">
+                {graphifyMeta
+                  ? (graphifyMeta.available
+                    ? `${graphifyMeta.files} FILES · ${graphifyMeta.symbols} SYMBOLS · ${graphifyMeta.edges} EDGES`
+                    : 'GRAPH UNAVAILABLE')
+                  : 'GRAPH UNAVAILABLE'}
+              </span>
             </div>
-            <div id="repository-graph" className="overflow-hidden border-2 border-black bg-[#faf9f5] shadow-brutal-sm scroll-mt-20">
-              <div className="flex items-center justify-between border-b-2 border-black bg-white px-3 py-2 font-mono text-xs">
-                <a
-                  href={graphifySrc}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center gap-1 border-2 border-black bg-black px-2.5 py-1 font-bold text-white shadow-brutal-sm transition-all hover:bg-[#333] active:translate-x-[1px] active:translate-y-[1px]"
-                >
-                  <MaterialIcon name="open_in_new" className="text-[14px]" />
-                  Open in new tab
-                </a>
-                <button
-                  type="button"
-                  onClick={() => setTopologyFull(true)}
-                  disabled={!graphifySrc}
-                  title={graphifySrc ? 'Expand the topology to fullscreen' : 'Topology not generated yet'}
-                  className="flex items-center gap-1 border-2 border-black bg-white px-2.5 py-1 font-mono text-[11px] font-bold text-black shadow-brutal-sm transition-all hover:bg-[#ffcc00] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none disabled:hover:bg-white"
-                >
-                  <MaterialIcon name="open_fullscreen" className="text-[14px]" />
-                  Fullscreen
-                </button>
-              </div>
-              <div className="relative flex h-[560px] w-full items-center justify-center overflow-hidden">
-                <GraphView src={graphifySrc} />
-              </div>
+            {/* Who drew the page, and what it needs. The real Graphify-Labs page has
+                its own controls; the built-in fallback has different ones. */}
+            <p className="font-body text-xs text-[#4a4a4a]">
+              {graphifyMeta?.origin === 'graphify-labs'
+                ? 'Rendered by Graphify-Labs; its layout engine loads from unpkg.com, so this page needs internet access.'
+                : graphifyMeta?.origin === 'buglens'
+                  ? 'Rendered by the built-in fallback renderer because Graphify-Labs was unavailable.'
+                  : 'Repository graph, embedded from the investigation artifact.'}
+            </p>
+          </div>
+          <div id="repository-graph" className="overflow-hidden border-2 border-black bg-[#faf9f5] shadow-brutal-sm scroll-mt-20">
+            <div className="flex items-center justify-between border-b-2 border-black bg-white px-3 py-2 font-mono text-xs">
+              <a
+                href={graphifySrc}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-1 border-2 border-black bg-black px-2.5 py-1 font-bold text-white shadow-brutal-sm transition-all hover:bg-[#333] active:translate-x-[1px] active:translate-y-[1px]"
+              >
+                <MaterialIcon name="open_in_new" className="text-[14px]" />
+                Open in new tab
+              </a>
+              <button
+                type="button"
+                onClick={() => setTopologyFull(true)}
+                disabled={!graphifySrc}
+                title={graphifySrc ? 'Expand the topology to fullscreen' : 'Topology not generated yet'}
+                className="flex items-center gap-1 border-2 border-black bg-white px-2.5 py-1 font-mono text-[11px] font-bold text-black shadow-brutal-sm transition-all hover:bg-[#ffcc00] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none disabled:hover:bg-white"
+              >
+                <MaterialIcon name="open_fullscreen" className="text-[14px]" />
+                Fullscreen
+              </button>
             </div>
-          </section>
+            <div className="relative flex h-[560px] w-full items-center justify-center overflow-hidden">
+              <GraphView src={graphifySrc} />
+            </div>
+          </div>
+        </section>
 
-          {/* Graphify-Labs highlights: its own report, shown as-is. */}
-          <section className="flex flex-col gap-3 border-2 border-black bg-white p-5 shadow-brutal-lg">
-            <div className="flex items-center gap-2 border-b-2 border-black pb-3">
-              <BookOpen className="h-5 w-5 text-black" />
-              <h2 className="font-headline text-lg font-bold text-black">Graphify Report</h2>
-            </div>
-            {graphifyReport === null ? (
-              <p className="font-body text-sm italic text-[#555]">Graphify report loading…</p>
-            ) : graphifyReport === '' ? (
-              <p className="font-body text-sm italic text-[#555]">
-                Graphify-Labs produced no highlights for this repository.
-              </p>
-            ) : (
-              <pre className="max-h-72 overflow-auto border-2 border-black bg-[#faf9f5] p-3 font-mono text-[11px] leading-relaxed text-[#333] shadow-brutal-sm">
-                {graphifyReport}
-              </pre>
-            )}
-            {!graphifyReport && (
-              <p className="font-body text-xs italic text-[#555]">
-                No Graphify-Labs report exists for this investigation
-                {graphifyMeta?.origin === 'graphify-labs'
-                  ? ' — the endpoint returned none.'
-                  : ' — the page above was rendered by the built-in renderer, which writes none.'}
-              </p>
-            )}
-          </section>
-
-          {/* Topology fullscreen overlay */}
-          {topologyFull && (
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-label="Interactive code topology, fullscreen"
-              className="fixed inset-8 z-50 flex flex-col border-2 border-black bg-white shadow-brutal-lg"
-            >
-              <div className="flex items-center justify-between border-b-2 border-black bg-white px-3 py-2 font-mono text-xs">
-                <span className="font-bold">Interactive Code Topology — fullscreen</span>
-                <button
-                  type="button"
-                  onClick={() => setTopologyFull(false)}
-                  title="Close fullscreen (Esc)"
-                  aria-label="Close fullscreen"
-                  className="flex items-center gap-1 border-2 border-black bg-white px-2.5 py-1 font-bold text-black shadow-brutal-sm transition-all hover:bg-[#ffcc00] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
-                >
-                  <MaterialIcon name="close_fullscreen" className="text-[14px]" />
-                  Close
-                </button>
-              </div>
-              <div className="flex-1 overflow-hidden bg-[#faf9f5]">
-                <GraphView src={graphifySrc} />
-              </div>
-            </div>
+        {/* Graphify-Labs highlights: its own report, shown as-is. */}
+        <section className="flex flex-col gap-3 border-2 border-black bg-white p-5 shadow-brutal-lg xl:col-span-12">
+          <div className="flex items-center gap-2 border-b-2 border-black pb-3">
+            <BookOpen className="h-5 w-5 text-black" />
+            <h2 className="font-headline text-lg font-bold text-black">Graphify Report</h2>
+          </div>
+          {graphifyReport === null ? (
+            <p className="font-body text-sm italic text-[#555]">Graphify report loading…</p>
+          ) : graphifyReport === '' ? (
+            <p className="font-body text-sm italic text-[#555]">
+              Graphify-Labs produced no highlights for this repository.
+            </p>
+          ) : (
+            <pre className="max-h-72 overflow-auto border-2 border-black bg-[#faf9f5] p-3 font-mono text-[11px] leading-relaxed text-[#333] shadow-brutal-sm">
+              {graphifyReport}
+            </pre>
           )}
+          {!graphifyReport && (
+            <p className="font-body text-xs italic text-[#555]">
+              No Graphify-Labs report exists for this investigation
+              {graphifyMeta?.origin === 'graphify-labs'
+                ? ' — the endpoint returned none.'
+                : ' — the page above was rendered by the built-in renderer, which writes none.'}
+            </p>
+          )}
+        </section>
 
+        {/* Right column (5 cols): Test Runs and Limitations sit beside the
+            hypotheses, so the Interactive Code Topology card below can span the
+            full report width instead of sharing a 5/12 column. */}
+        <div className="flex flex-col gap-6 xl:col-span-5">
           {/* Test runs */}
           <section className="flex flex-col gap-3 border-2 border-black bg-white p-5 shadow-brutal-lg">
             <SectionHeader icon={<FlaskConical className="h-5 w-5" />} title="Test Runs" count={report.test_runs.length} />
@@ -692,6 +668,34 @@ Policy: ${report.policy_version}`;
             </div>
           </div>
         </div>
+
+          {/* Topology fullscreen overlay */}
+          {topologyFull && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Interactive code topology, fullscreen"
+              className="fixed inset-8 z-50 flex flex-col border-2 border-black bg-white shadow-brutal-lg"
+            >
+              <div className="flex items-center justify-between border-b-2 border-black bg-white px-3 py-2 font-mono text-xs">
+                <span className="font-bold">Interactive Code Topology — fullscreen</span>
+                <button
+                  type="button"
+                  onClick={() => setTopologyFull(false)}
+                  title="Close fullscreen (Esc)"
+                  aria-label="Close fullscreen"
+                  className="flex items-center gap-1 border-2 border-black bg-white px-2.5 py-1 font-bold text-black shadow-brutal-sm transition-all hover:bg-[#ffcc00] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
+                >
+                  <MaterialIcon name="close_fullscreen" className="text-[14px]" />
+                  Close
+                </button>
+              </div>
+              <div className="flex-1 overflow-hidden bg-[#faf9f5]">
+                <GraphView src={graphifySrc} />
+              </div>
+            </div>
+          )}
+
       </div>
 
       {/* Historical evidence (full width, attached at bottom) */}
