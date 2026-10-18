@@ -447,6 +447,40 @@ Policy: ${report.policy_version}`;
 
         </div>
 
+        {/* Right column (5 cols): Test Runs and Limitations sit beside the
+            hypotheses, so the Interactive Code Topology card below can span the
+            full report width instead of sharing a 5/12 column. */}
+        <div className="flex flex-col gap-6 xl:col-span-5">
+          {/* Test runs */}
+          <section className="flex flex-col gap-3 border-2 border-black bg-white p-5 shadow-brutal-lg">
+            <SectionHeader icon={<FlaskConical className="h-5 w-5" />} title="Test Runs" count={report.test_runs.length} />
+            {report.test_runs.length === 0 ? (
+              <p className="font-body text-xs italic text-[#555]">No tests were run.</p>
+            ) : (
+              <div className="space-y-3">
+                {report.test_runs.map((run) => <TestRunItem key={`${run.command}:${run.started_at ?? ''}`} run={run} />)}
+              </div>
+            )}
+          </section>
+
+          {/* Limitations — always visible */}
+          <div className="border-2 border-black bg-[#ffdad6] p-5 shadow-brutal">
+            <SectionHeader icon={<ShieldAlert className="h-4 w-4 text-[#e63b2e]" />} title="Limitations & Caveats" count={report.limitations.length} />
+            <div className="space-y-2">
+              {report.limitations.length === 0 ? (
+                <p className="font-body text-sm text-[#555]">No limitations reported.</p>
+              ) : (
+                report.limitations.map((l) => (
+                  <div key={l.slice(0, 64)} className="flex items-start gap-2 font-body text-sm text-black">
+                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#e63b2e]" />
+                    {l}
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+
         {/* Code locations table — spans the report width, like the hero and the
             historical evidence section, instead of sharing a 7/12 column. */}
         <section className="flex flex-col gap-4 border-2 border-black bg-white p-5 shadow-brutal-lg xl:col-span-12">
@@ -635,39 +669,6 @@ Policy: ${report.policy_version}`;
           )}
         </section>
 
-        {/* Right column (5 cols): Test Runs and Limitations sit beside the
-            hypotheses, so the Interactive Code Topology card below can span the
-            full report width instead of sharing a 5/12 column. */}
-        <div className="flex flex-col gap-6 xl:col-span-5">
-          {/* Test runs */}
-          <section className="flex flex-col gap-3 border-2 border-black bg-white p-5 shadow-brutal-lg">
-            <SectionHeader icon={<FlaskConical className="h-5 w-5" />} title="Test Runs" count={report.test_runs.length} />
-            {report.test_runs.length === 0 ? (
-              <p className="font-body text-xs italic text-[#555]">No tests were run.</p>
-            ) : (
-              <div className="space-y-3">
-                {report.test_runs.map((run) => <TestRunItem key={`${run.command}:${run.started_at ?? ''}`} run={run} />)}
-              </div>
-            )}
-          </section>
-
-          {/* Limitations — always visible */}
-          <div className="border-2 border-black bg-[#ffdad6] p-5 shadow-brutal">
-            <SectionHeader icon={<ShieldAlert className="h-4 w-4 text-[#e63b2e]" />} title="Limitations & Caveats" count={report.limitations.length} />
-            <div className="space-y-2">
-              {report.limitations.length === 0 ? (
-                <p className="font-body text-sm text-[#555]">No limitations reported.</p>
-              ) : (
-                report.limitations.map((l) => (
-                  <div key={l.slice(0, 64)} className="flex items-start gap-2 font-body text-sm text-black">
-                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#e63b2e]" />
-                    {l}
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        </div>
 
           {/* Topology fullscreen overlay */}
           {topologyFull && (
