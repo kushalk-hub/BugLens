@@ -12,7 +12,8 @@ vi.mock('@/services/investigations', async (importOriginal) => {
     getReport: vi.fn(),
     getGraphifyMeta: vi.fn().mockResolvedValue({
       available: true,
-      schema_version: 'buglens.repo-graph.v1',
+      origin: 'graphify-labs',
+      schema_version: 'graphify-labs',
       files: 6,
       symbols: 12,
       edges: 9,

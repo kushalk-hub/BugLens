@@ -52,6 +52,8 @@ export interface MetricsResponse {
 /** Mirrors shared.api_contracts.models.GraphifyMetaResponse. */
 export interface GraphifyMetaResponse {
   available: boolean;
+  /** Which renderer produced the page: 'graphify-labs' | 'buglens' | 'unknown'. */
+  origin: string;
   schema_version: string | null;
   files: number;
   symbols: number;

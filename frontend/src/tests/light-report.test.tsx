@@ -6,7 +6,7 @@ import { GraphView } from '@/components/GraphView';
 
 vi.mock('@/services/investigations', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/investigations')>();
-  return { ...actual, getReport: vi.fn(), getGraphifyUrl: (id: string) => `http://x/graphify/${id}`, getGraphifyMeta: vi.fn().mockResolvedValue({ available: true, schema_version: 'buglens.repo-graph.v1', files: 6, symbols: 12, edges: 9, invalid_files: 0, truncated: false, dropped_symbols: 0, dropped_files: 0 }) };
+  return { ...actual, getReport: vi.fn(), getGraphifyUrl: (id: string) => `http://x/graphify/${id}`, getGraphifyMeta: vi.fn().mockResolvedValue({ available: true, origin: 'graphify-labs', schema_version: 'graphify-labs', files: 6, symbols: 12, edges: 9, invalid_files: 0, truncated: false, dropped_symbols: 0, dropped_files: 0 }) };
 });
 
 function renderReport() {
