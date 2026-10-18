@@ -148,6 +148,45 @@ describe('ReportPage', () => {
     expect(screen.getByText(/No LLM call was recorded/i)).toBeInTheDocument();
   });
 
+  it('renders flagged source locations at the full report width', async () => {
+    vi.mocked(investigations.getReport).mockResolvedValue(baseReport);
+    renderReport();
+
+    await waitFor(() => {
+      expect(screen.getByText('register_blueprint')).toBeInTheDocument();
+    });
+    const flagged = screen.getByRole('heading', { name: /flagged source locations/i })
+      ?.closest('section');
+    expect(flagged).not.toBeNull();
+    // It must not be trapped in a 7/12 column any more.
+    expect(flagged!.className).not.toMatch(/xl:col-span-7|xl:col-span-5/);
+    expect(flagged!.className).toContain('xl:col-span-12');
+
+    const factsRow = screen.getByRole('heading', { name: /verified facts/i })
+      ?.closest('div[class*="border-2"]')
+      ?.parentElement;
+    const unknownsRow = screen.getByRole('heading', { name: /remaining unknowns/i })
+      ?.closest('div[class*="border-2"]')
+      ?.parentElement;
+    expect(factsRow).not.toBeNull();
+    expect(unknownsRow).not.toBeNull();
+    // Facts and unknowns sit side by side on wide screens, so their shared row is
+    // the same width as the table above them.
+    expect(factsRow!.className).toContain('xl:grid-cols-2');
+    expect(factsRow!.className).toContain('xl:col-span-12');
+  });
+
+  it('offers a working action instead of a dead diff button', async () => {
+    vi.mocked(investigations.getReport).mockResolvedValue(baseReport);
+    renderReport();
+
+    await waitFor(() => {
+      expect(screen.getByText('register_blueprint')).toBeInTheDocument();
+    });
+    expect(screen.queryByRole('button', { name: /view diff/i })).not.toBeInTheDocument();
+    expect(screen.queryAllByRole('button', { name: /copy path/i }).length).toBeGreaterThan(0);
+  });
+
   it('shows the SYNTHETIC tag for synthetic history matches', async () => {
     const { ApiError } = await import('@/services/apiClient');
     void ApiError;

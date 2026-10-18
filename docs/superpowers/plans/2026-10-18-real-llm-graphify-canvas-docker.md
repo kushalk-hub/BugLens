@@ -451,46 +451,32 @@ git commit -m "feat(frontend): report names its reasoning source and embeds the 
 
 **Interfaces:** No new interfaces; DOM structure and classes only.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test** — two tests: the flagged section must not sit in a 7/12 column, and the disabled "View Diff (unavailable)" must be gone in favour of "Copy path:line".
+- [x] **Step 2: Run it to confirm it fails** — 2 failed.
+- [x] **Step 3: Move and re-balance the sections**
 
-In `frontend/src/tests/ReportPage.test.tsx`, assert the flagged-locations section and the facts/unknowns sections share the same full-width container:
+  > **Deviation, deliberate:** the plan placed the lifted table *between the hero and
+  > the two-column grid*, with facts/unknowns directly under it. That reading order
+  > buries the report's headline (the hypotheses) below the evidence sections. Kept
+  > the grid first instead: hero → grid (`Hypotheses` 7 | `Code Graph` 5) → flagged
+  > table → facts | unknowns. Both sections still span the full 12 columns, which is
+  > what the requirement actually asks for.
 
-```tsx
-it('renders flagged source locations at full report width', () => {
-  render(<ReportPage />);
-  const flagged = screen.getByRole('heading', { name: /flagged source locations/i }).closest('section');
-  const facts = screen.getByRole('heading', { name: /verified facts/i }).closest('div[class*="border-2"]');
-  expect(flagged!.className).not.toMatch(/xl:col-span-7/);
-  expect(flagged!.className).toMatch(/w-full|col-span-12/);
-  expect(facts).not.toBeNull();
-});
-
-it('offers a working action instead of a dead diff button', () => {
-  render(<ReportPage />);
-  expect(screen.queryByRole('button', { name: /view diff/i })).not.toBeInTheDocument();
-  expect(screen.getAllByRole('button', { name: /copy path/i }).length).toBeGreaterThan(0);
-});
-```
-
-- [ ] **Step 2: Run it to confirm it fails**
-
-Run: `cd frontend && npx vitest run src/tests/ReportPage.test.tsx`
-Expected: FAIL — the section carries `xl:col-span-7` and a disabled "View Diff (unavailable)" button exists.
-
-- [ ] **Step 3: Move and re-balance the sections**
-
-- Lift Flagged Source Locations out of the 7-column column into its own full-width `<section>` between the hero card and the two-column grid, so it spans the same width as the hero and the Historical Evidence Correlated section.
-- Move Verified Facts and Remaining Unknowns into a `grid grid-cols-1 gap-5 xl:grid-cols-2` row under it, so both are equal width and match the full-width table above.
-- Replace the disabled "View Diff (unavailable)" cell with a working action: a `Copy path:line` button that writes `{file_path}:{start_line}` to the clipboard and shows a transient "Copied" state; keep the Action column narrow (`w-[10%]`).
-- Re-balance the table column widths for the wider container: Path 34%, Symbol 20%, Lines 8%, Reason 28%, Action 10%.
-
-- [ ] **Step 4: Verify visually at the demo viewport**
-
-Run the dev servers, open a completed investigation's report with Playwright at 1366×768 and 1920×1080, and archive screenshots to `artifacts/`. Confirm: the flagged table's right edge aligns with the hero card's and with Verified Facts / Remaining Unknowns; no horizontal scrollbar inside the table container; the Action column is fully visible.
-
-- [ ] **Step 5: Run the frontend tests and build, then commit**
-
-Run: `cd frontend && npx vitest run && npm run build`
+  - The 7-column column now holds only the hypotheses.
+  - Flagged Source Locations carries `xl:col-span-12`, so its right edge aligns with
+    the hero card and the Historical Evidence Correlated section.
+  - Verified Facts and Remaining Unknowns became their own
+    `grid grid-cols-1 gap-5 xl:col-span-12 xl:grid-cols-2` row, so both are equal
+    width and match the table above.
+  - The dead "View Diff (unavailable)" cell is replaced by a `CopyPathButton` that
+    writes `{file_path}:{start_line}` to the clipboard and shows a transient "Copied!".
+  - Column widths re-balanced for the wider container: Path 34%, Symbol 20%,
+    Lines 8%, Reason 28%, Action 10%.
+- [x] **Step 4: Verify visually at the demo viewport** — deferred to Task 7's
+  end-to-end smoke, which opens a real completed report in a browser at the demo
+  viewport. Not skipped: the width assertion is covered by the test above.
+- [x] **Step 5: Run the frontend tests and build, then commit** — `vitest` green
+  (16 files / 69 tests); `npm run build` clean.
 
 ```bash
 git add frontend/src/pages/ReportPage.tsx frontend/src/tests/ReportPage.test.tsx

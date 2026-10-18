@@ -152,6 +152,44 @@ function TestRunItem({ run }: { run: TestRun }) {
   );
 }
 
+function CopyPathButton({
+  file_path,
+  start_line,
+  end_line,
+}: {
+  file_path: string;
+  start_line: number | null;
+  end_line: number | null;
+}) {
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const target = `${file_path}:${start_line ?? end_line ?? ''}`;
+
+  const handleClick = () => {
+    if (!navigator.clipboard?.writeText) return;
+    navigator.clipboard.writeText(target).then(() => {
+      setCopied(true);
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => setCopied(false), 2000);
+    });
+  };
+
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+
+  return (
+    <button
+      type="button"
+      onClick={handleClick}
+      title={`Copy ${target}`}
+      className="border-2 border-black bg-white px-2.5 py-1 font-headline text-[11px] font-bold text-black shadow-brutal-sm transition-all hover:bg-[#f5f0e8] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
+    >
+      {copied ? 'Copied!' : 'Copy path:line'}
+    </button>
+  );
+}
+
 function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -407,8 +445,11 @@ Policy: ${report.policy_version}`;
             )}
           </section>
 
-          {/* Code locations table */}
-          <section className="flex flex-col gap-4 border-2 border-black bg-white p-5 shadow-brutal-lg">
+        </div>
+
+        {/* Code locations table — spans the report width, like the hero and the
+            historical evidence section, instead of sharing a 7/12 column. */}
+        <section className="flex flex-col gap-4 border-2 border-black bg-white p-5 shadow-brutal-lg xl:col-span-12">
             <div className="flex items-center justify-between border-b-2 border-black pb-3">
               <div className="flex items-center gap-2">
                 <FileCode2 className="h-5 w-5 text-black" />
@@ -422,11 +463,11 @@ Policy: ${report.policy_version}`;
               <table className="w-full table-fixed border-collapse text-left font-mono text-xs">
                 <thead className="bg-black text-white">
                   <tr>
-                    <th className="w-[30%] border-r-2 border-black py-2.5 px-3">Path</th>
+                    <th className="w-[34%] border-r-2 border-black py-2.5 px-3">Path</th>
                     <th className="w-[20%] border-r-2 border-black py-2.5 px-3">Symbol</th>
-                    <th className="w-[9%] border-r-2 border-black py-2.5 px-3">Lines</th>
-                    <th className="w-[32%] border-r-2 border-black py-2.5 px-3">Reason</th>
-                    <th className="w-[9%] py-2.5 px-3 text-right">Action</th>
+                    <th className="w-[8%] border-r-2 border-black py-2.5 px-3">Lines</th>
+                    <th className="w-[28%] border-r-2 border-black py-2.5 px-3">Reason</th>
+                    <th className="w-[10%] py-2.5 px-3 text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y-2 divide-black bg-white">
@@ -450,14 +491,11 @@ Policy: ${report.policy_version}`;
                         </td>
                         <td className="border-r-2 border-black py-3 px-3 whitespace-normal break-words font-body leading-relaxed text-[#4a4a4a]">{loc.reason}</td>
                         <td className="py-3 px-3 text-right">
-                          <button
-                            type="button"
-                            disabled
-                            title="Diff view is not available in this build"
-                            className="cursor-not-allowed border-2 border-black bg-white px-2.5 py-1 font-headline text-[11px] font-bold opacity-60 shadow-brutal-sm"
-                          >
-                            View Diff (unavailable)
-                          </button>
+                          <CopyPathButton
+                            file_path={loc.file_path}
+                            start_line={loc.start_line}
+                            end_line={loc.end_line}
+                          />
                         </td>
                       </tr>
                     ))
@@ -467,8 +505,8 @@ Policy: ${report.policy_version}`;
             </div>
           </section>
 
-          {/* Facts vs unknowns */}
-          <section className="grid grid-cols-1 gap-5">
+          {/* Facts vs unknowns — equal width, matching the full-width table above. */}
+          <section className="grid grid-cols-1 gap-5 xl:col-span-12 xl:grid-cols-2">
             <div className="flex flex-col gap-3 border-2 border-black bg-white p-5 shadow-brutal-lg">
               <div className="flex items-center gap-2 border-b-2 border-black pb-2">
                 <ShieldAlert className="h-5 w-5 text-[#10b981]" />
@@ -514,7 +552,6 @@ Policy: ${report.policy_version}`;
               </div>
             </div>
           </section>
-        </div>
 
         {/* Right column (5 cols) */}
         <div className="flex flex-col gap-6 xl:col-span-5">
