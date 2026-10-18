@@ -466,18 +466,29 @@ metric in this payload is ever extrapolated or fabricated.
 Metadata for the generated graphify artifact. Returns `200 {available: false}` for an
 existing investigation whose artifact has not been (or could not be) generated; returns
 the standard 404 error envelope for an unknown investigation id. Counts are read from
-the artifact's own `graph.json` `stats` object, so they can never disagree with the
-rendered graph.
+the artifact's own `graph.json`, so they can never disagree with the rendered page.
+
+Two renderers can produce the page, and `origin` says which one did:
+
+| `origin` | Artifact | Counts read from |
+|---|---|---|
+| `graphify-labs` | the real Graphify-Labs CLI output | `nodes` (symbols), `links` (edges), distinct `nodes[].source_file` (files) |
+| `buglens` | the built-in fallback renderer | `stats` object, `truncated`, `dropped_symbols`, `dropped_files` |
+| `unknown` | an artifact written before `origin` existed | whichever shape the file has |
+
+The report never presents one as the other: when `buglens` produced the page, a
+`graphify: ...` limitation naming the reason for the fallback is present in the report.
 
 ### Response — `200 OK` — `GraphifyMetaResponse`
 
 ```json
 {
   "available": true,
-  "schema_version": "buglens.repo-graph.v1",
-  "files": 4,
-  "symbols": 7,
-  "edges": 9,
+  "origin": "graphify-labs",
+  "schema_version": "graphify-labs",
+  "files": 21,
+  "symbols": 118,
+  "edges": 184,
   "invalid_files": 0,
   "truncated": false,
   "dropped_symbols": 0,
@@ -486,11 +497,16 @@ rendered graph.
 ```
 
 - `available`: `true` iff `graphify.html` exists for this investigation.
-- `schema_version`: graph schema version (`buglens.repo-graph.v1`) when available.
-- `files` / `symbols` / `edges` / `invalid_files`: counts from `graph.json.stats`,
-  computed **after** edge cleanup during truncation. `invalid_files` counts files
-  that failed to read or parse (not truncation drops).
-- `truncated`: `true` when the graph exceeded the 2000-node cap and was truncated.
+- `origin`: which renderer produced the page (see the table above).
+- `schema_version`: `graphify-labs` for the real CLI artifact, `buglens.repo-graph.v1`
+  for the fallback renderer (taken from the artifact's own `schema` field when present).
+- `files` / `symbols` / `edges` / `invalid_files`: counts from the artifact. For the
+  fallback renderer these come from `graph.json.stats`, computed **after** edge cleanup
+  during truncation; `invalid_files` counts files that failed to read or parse (not
+  truncation drops). The real Graphify artifact reports `invalid_files: 0` because it
+  records no equivalent field.
+- `truncated`: `true` when the graph exceeded the 2000-node cap and was truncated
+  (fallback renderer only; the real Graphify artifact is untruncated).
 - `dropped_symbols` / `dropped_files`: counts of nodes removed by truncation
   (symbols first, then files). Removed nodes' edges are also removed.
 

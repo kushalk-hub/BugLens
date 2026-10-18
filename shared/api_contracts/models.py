@@ -319,12 +319,22 @@ class ReportResponse(BaseModel):
 class GraphifyMetaResponse(BaseModel):
     """Metadata for a generated graphify artifact.
 
-    `available` is False until generation completes (or if it failed);
-    counts are read from the artifact's own ``graph.json`` ``stats`` object
-    so they can never disagree with the rendered graph.
+    `available` is False until generation completes (or if it failed). Counts are
+    always read from the artifact's own ``graph.json``, so they can never disagree
+    with the rendered page.
+
+    `origin` says which renderer produced the page, because the two are not
+    interchangeable and the UI must not present one as the other:
+
+    * ``graphify-labs`` — the real Graphify-Labs CLI output (``nodes``/``links``,
+      counted by ``source_file``/``nodes``/``links``).
+    * ``buglens`` — the built-in fallback renderer, used when Graphify is absent
+      or failed (``stats`` object; the reason is recorded as a report limitation).
+    * ``unknown`` — an artifact written before this field existed.
     """
 
     available: bool = False
+    origin: str = "unknown"
     schema_version: str | None = None
     files: int = 0
     symbols: int = 0

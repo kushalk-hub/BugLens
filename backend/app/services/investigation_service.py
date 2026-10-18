@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+import json
 import logging
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import threading
 import time
@@ -223,7 +225,10 @@ def run_investigation_background(investigation_id: str, request: InvestigationCr
 
         _set_stage(repository, investigation_id, plan, 2, StepStatus.RUNNING)
         try:
-            _generate_graph(investigation_id, locations, request.title)
+            artifact = _generate_graph(investigation_id, locations, request.title)
+            graph_reason = _graph_origin_reason(artifact.parent)
+            if graph_reason is not None:
+                limitations.append(f"graphify: {graph_reason}")
             _set_stage(repository, investigation_id, plan, 2, StepStatus.DONE)
         except Exception as exc:  # graph failures must not fail the investigation
             limitations.append(f"graphify: unavailable ({str(exc)[:300]})")
@@ -278,8 +283,141 @@ def _localize_sample_repo(request: InvestigationCreateRequest, matches: list) ->
         return []
 
 
-def _generate_graph(investigation_id: str, locations: list, title: str, repo_root: str | None = None) -> Path:
-    from html import escape
+_GRAPH_SOURCE_FILE = "graphify-source.json"
+
+
+def _export_real_graphify(repo_root: str, output_dir: Path):
+    """Seam for tests: invoke the real Graphify-Labs CLI, never raising here."""
+    from code_intelligence.graph.graphify_adapter import export_graphify_artifacts
+
+    return export_graphify_artifacts(repo_root, output_dir)
+
+
+def _render_builtin_graph(
+    target_dir: Path, artifact: Path, root: str, locations: list, title: str
+) -> None:
+    """Fallback renderer, used only when the real Graphify page is unavailable."""
+
+    from code_intelligence.graph.builder import build_repo_graph
+
+    from backend.app.services.graphify_render import (
+        graph_stats,
+        render_graphify_html,
+        truncate_graph,
+    )
+
+    graph = truncate_graph(build_repo_graph(root), 2000)
+    artifact.write_text(
+        render_graphify_html(graph, list(locations or []), title or "Code graph"),
+        encoding="utf-8",
+    )
+    payload = {
+        "schema": "buglens.repo-graph.v1",
+        "nodes": [
+            {
+                "id": i,
+                "kind": n.kind,
+                "file_path": n.file_path,
+                "symbol": n.symbol,
+                "start_line": n.start_line,
+                "end_line": n.end_line,
+            }
+            for i, n in enumerate(graph.nodes)
+        ],
+        "edges": [
+            {"id": k, "kind": e.kind, "src": e.src, "dst": e.dst}
+            for k, e in enumerate(graph.edges)
+        ],
+        "stats": graph_stats(graph),
+        "truncated": graph.truncated,
+        "dropped_symbols": graph.dropped_symbols,
+        "dropped_files": graph.dropped_files,
+    }
+    (target_dir / "graph.json").write_text(json.dumps(payload, indent=2), encoding="utf-8")
+
+
+def _try_real_graphify(repo_root: str, target_dir: Path) -> str | None:
+    """Copy the real Graphify artifacts into ``target_dir``.
+
+    Returns ``None`` on success, or a one-line reason the caller must not hide.
+    """
+
+    try:
+        result = _export_real_graphify(repo_root, target_dir)
+    except Exception as exc:  # noqa: BLE001 - a graph must never abort an investigation
+        logger.exception("Graphify adapter raised for %s", repo_root)
+        return f"{type(exc).__name__}: {exc}"
+
+    if not result.success:
+        return result.error or "graphify produced no artifacts"
+
+    html = Path(result.html_path or "")
+    if not html.is_file():
+        return f"graphify reported success but {html} is missing"
+
+    shutil.copyfile(html, target_dir / "graphify.html")
+    report = Path(result.report_path) if result.report_path else None
+    if report is not None and report.is_file():
+        shutil.copyfile(report, target_dir / "GRAPH_REPORT.md")
+    graph_json = Path(result.json_path) if result.json_path else None
+    if graph_json is not None and graph_json.is_file():
+        shutil.copyfile(graph_json, target_dir / "graph.json")
+    return None
+
+
+def _write_graph_source(target_dir: Path, origin: str, note: str | None) -> None:
+    payload = {"origin": origin, "note": note}
+    (target_dir / _GRAPH_SOURCE_FILE).write_text(
+        json.dumps(payload, indent=2), encoding="utf-8"
+    )
+
+
+def _graph_source(target_dir: Path) -> dict:
+    """Which renderer produced the page in ``target_dir``, and any caveat."""
+
+    path = target_dir / _GRAPH_SOURCE_FILE
+    if path.is_file():
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            data = None
+        if isinstance(data, dict) and data.get("origin"):
+            return data
+
+    # Artifacts written before graphify-source.json existed: infer from the shape.
+    graph_json = target_dir / "graph.json"
+    if graph_json.is_file():
+        try:
+            data = json.loads(graph_json.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            data = {}
+        return {"origin": "buglens" if "stats" in data else "graphify-labs", "note": None}
+    return {"origin": "unknown", "note": None}
+
+
+def _graph_origin_reason(target_dir: Path) -> str | None:
+    """Why the page is *not* Graphify's, when it is not. ``None`` when it is."""
+
+    source = _graph_source(target_dir)
+    if source.get("origin") != "buglens":
+        return None
+    return (
+        "Graphify-Labs could not render this repository "
+        f"({source.get('note')}); the built-in renderer was used instead."
+    )
+
+
+def _generate_graph(
+    investigation_id: str, locations: list, title: str, repo_root: str | None = None
+) -> Path:
+    """Write ``graphify.html`` for an investigation.
+
+    The real Graphify-Labs page is preferred. If Graphify is unavailable or fails,
+    the built-in renderer is used and the reason is recorded in
+    ``graphify-source.json`` so the report can say which page it is showing —
+    a page must never be presented as Graphify output when it is not.
+    """
+
     target_dir = (_GRAPH_ROOT / investigation_id).resolve()
     if not target_dir.is_relative_to(_GRAPH_ROOT):
         raise ValueError("Invalid graph artifact path")
@@ -295,40 +433,20 @@ def _generate_graph(investigation_id: str, locations: list, title: str, repo_roo
         root = (repo_root or os.getenv("SAMPLE_REPO_PATH", "")).strip()
         if not root:
             raise ValueError("SAMPLE_REPO_PATH is not set")
-        from code_intelligence.graph.builder import build_repo_graph
 
-        from backend.app.services.graphify_render import (
-            graph_stats,
-            render_graphify_html,
-            truncate_graph,
+        reason = _try_real_graphify(root, target_dir)
+        if reason is None:
+            _write_graph_source(target_dir, "graphify-labs", None)
+            logger.info("Investigation %s graph rendered by Graphify-Labs.", investigation_id)
+            return artifact
+
+        logger.warning(
+            "Graphify-Labs unavailable for %s (%s); using built-in renderer.",
+            investigation_id,
+            reason,
         )
-
-        graph = truncate_graph(build_repo_graph(root), 2000)
-        flagged = list(locations or [])
-        html_text = render_graphify_html(graph, flagged, title or "Code graph")
-        artifact.write_text(html_text, encoding="utf-8")
-        import json as _json
-
-        payload = {
-            "schema": "buglens.repo-graph.v1",
-            "nodes": [
-                {
-                    "id": i,
-                    "kind": n.kind,
-                    "file_path": n.file_path,
-                    "symbol": n.symbol,
-                    "start_line": n.start_line,
-                    "end_line": n.end_line,
-                }
-                for i, n in enumerate(graph.nodes)
-            ],
-            "edges": [{"id": k, "kind": e.kind, "src": e.src, "dst": e.dst} for k, e in enumerate(graph.edges)],
-            "stats": graph_stats(graph),
-            "truncated": graph.truncated,
-            "dropped_symbols": graph.dropped_symbols,
-            "dropped_files": graph.dropped_files,
-        }
-        (target_dir / "graph.json").write_text(_json.dumps(payload, indent=2), encoding="utf-8")
+        _render_builtin_graph(target_dir, artifact, root, locations, title)
+        _write_graph_source(target_dir, "buglens", reason)
         return artifact
     finally:
         lock.release()
@@ -343,36 +461,50 @@ def graphify_artifact(investigation_id: str, repository: InvestigationRepository
     record = _require_record(investigation_id, repository)
     started = time.monotonic()
     try:
-        artifact = _generate_graph(investigation_id, repository.get_code_locations(investigation_id), record.title)
+        artifact = _generate_graph(
+            investigation_id, repository.get_code_locations(investigation_id), record.title
+        )
         if time.monotonic() - started > 120:
             raise TimeoutError("generation timed out")
-        return artifact
     except TimeoutError as exc:
-        reason = "generation timed out"
-        _record_graph_failure(repository, investigation_id, reason)
+        _record_graph_failure(repository, investigation_id, "generation timed out")
         raise BugLensError(ErrorCode.SANDBOX_ERROR, "Graph generation timed out.") from exc
     except Exception as exc:
         _record_graph_failure(repository, investigation_id, str(exc)[:300])
         raise BugLensError(ErrorCode.SANDBOX_ERROR, "Graph is unavailable.") from exc
 
+    # Degraded but working: the page shown is the built-in renderer's, not Graphify's.
+    reason = _graph_origin_reason(artifact.parent)
+    if reason is not None:
+        _record_graph_failure(repository, investigation_id, reason)
+    return artifact
+
 
 def graphify_meta(investigation_id: str):
-    import json as _json
-
     from shared.api_contracts.models import GraphifyMetaResponse
 
     canonical = parse_investigation_id(investigation_id)
-    target = (_GRAPH_ROOT / canonical / "graphify.html").resolve()
+    target_dir = (_GRAPH_ROOT / canonical).resolve()
+    target = target_dir / "graphify.html"
     if not target.is_file():
         return GraphifyMetaResponse(available=False)
-    meta = GraphifyMetaResponse(available=True, schema_version="buglens.repo-graph.v1")
-    gj = target.parent / "graph.json"
-    if gj.is_file():
-        try:
-            data = _json.loads(gj.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return GraphifyMetaResponse(available=True, schema_version="buglens.repo-graph.v1")
-        stats = data.get("stats") or {}
+
+    source = _graph_source(target_dir)
+    meta = GraphifyMetaResponse(
+        available=True, origin=str(source.get("origin") or "unknown")
+    )
+
+    graph_json = target_dir / "graph.json"
+    if not graph_json.is_file():
+        return meta
+    try:
+        data = json.loads(graph_json.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return meta
+
+    stats = data.get("stats") or {}
+    if stats:
+        # Built-in renderer artifact: it records its own counts.
         meta.files = int(stats.get("files", 0))
         meta.symbols = int(stats.get("symbols", 0))
         meta.edges = int(stats.get("edges", 0))
@@ -380,7 +512,20 @@ def graphify_meta(investigation_id: str):
         meta.truncated = bool(data.get("truncated", False))
         meta.dropped_symbols = int(data.get("dropped_symbols", 0))
         meta.dropped_files = int(data.get("dropped_files", 0))
-        meta.schema_version = data.get("schema") or meta.schema_version
+        meta.schema_version = data.get("schema") or "buglens.repo-graph.v1"
+        return meta
+
+    # Graphify-Labs artifact: `nodes`/`links`, files counted from `source_file`.
+    nodes = [node for node in (data.get("nodes") or []) if isinstance(node, dict)]
+    links = data.get("links")
+    if links is None:
+        links = data.get("edges") or []
+    meta.files = len(
+        {node.get("source_file") for node in nodes if node.get("source_file")}
+    )
+    meta.symbols = len(nodes)
+    meta.edges = len(links)
+    meta.schema_version = data.get("schema") or "graphify-labs"
     return meta
 
 
@@ -447,6 +592,12 @@ def _get_investigation_report_impl(
         limitations = [item for item in limitations if "code localization" not in item.lower()]
     if not test_runs:
         limitations.append("Test execution was not performed; no test runs were recorded.")
+    # Reasons recorded while the run executed (a graph that could not be rendered by
+    # Graphify, a watchdog timeout) must reach the report: a limitation the reader
+    # cannot see is indistinguishable from one that never happened.
+    for item in repository.get_limitations(investigation_id) or []:
+        if item not in limitations:
+            limitations.append(item)
     return ReportResponse(
         investigation_id=record.id,
         bug=ReportBugSummary(title=record.title, description=record.description),
