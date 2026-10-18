@@ -193,6 +193,7 @@ CREATE TABLE IF NOT EXISTS investigation_plans (
     source           text NOT NULL DEFAULT 'heuristic'
                      CHECK (source IN ('heuristic','llm','fallback')),
     retrieval        jsonb,
+    llm_calls        jsonb NOT NULL DEFAULT '[]',
     created_at       timestamptz NOT NULL DEFAULT now(),
     updated_at       timestamptz NOT NULL DEFAULT now()
 );
@@ -302,6 +303,13 @@ ALTER TABLE document_chunks ADD COLUMN IF NOT EXISTS embedding_status text NOT N
 -- Additive columns (migration 0004). Retrieval diagnostics for the report.
 -- ---------------------------------------------------------------------------
 ALTER TABLE investigation_plans ADD COLUMN IF NOT EXISTS retrieval jsonb;
+
+-- ---------------------------------------------------------------------------
+-- Additive columns (migration 0005). LLM call provenance for the report, so a
+-- hypothesis can be attributed to a real model invocation (or to the
+-- deterministic fallback, carrying the reason it was used).
+-- ---------------------------------------------------------------------------
+ALTER TABLE investigation_plans ADD COLUMN IF NOT EXISTS llm_calls jsonb NOT NULL DEFAULT '[]';
 
 -- ============================================================================
 -- End of schema

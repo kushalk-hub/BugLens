@@ -238,14 +238,15 @@ class PostgresInvestigationRepository(InvestigationRepository):
                 conn.execute(
                     """
                     INSERT INTO investigation_plans
-                        (investigation_id, facts, hypotheses, steps, unknowns, source)
-                    VALUES (%s, %s::jsonb, %s::jsonb, %s::jsonb, %s::jsonb, %s)
+                        (investigation_id, facts, hypotheses, steps, unknowns, source, llm_calls)
+                    VALUES (%s, %s::jsonb, %s::jsonb, %s::jsonb, %s::jsonb, %s, %s::jsonb)
                     ON CONFLICT (investigation_id) DO UPDATE SET
                         facts = EXCLUDED.facts,
                         hypotheses = EXCLUDED.hypotheses,
                         steps = EXCLUDED.steps,
                         unknowns = EXCLUDED.unknowns,
                         source = EXCLUDED.source,
+                        llm_calls = EXCLUDED.llm_calls,
                         updated_at = now()
                     """,
                     (
@@ -255,6 +256,7 @@ class PostgresInvestigationRepository(InvestigationRepository):
                         json.dumps([item.model_dump(mode="json") for item in plan.steps]),
                         json.dumps(plan.unknowns),
                         plan.source,
+                        json.dumps([call.model_dump(mode="json") for call in plan.llm_calls]),
                     ),
                 )
                 conn.commit()
@@ -269,7 +271,7 @@ class PostgresInvestigationRepository(InvestigationRepository):
             try:
                 row = conn.execute(
                     """
-                    SELECT facts, hypotheses, steps, unknowns, source
+                    SELECT facts, hypotheses, steps, unknowns, source, llm_calls
                     FROM investigation_plans
                     WHERE investigation_id = %s
                     """,
@@ -287,6 +289,7 @@ class PostgresInvestigationRepository(InvestigationRepository):
             steps=row[2],
             unknowns=row[3],
             source=row[4],
+            llm_calls=row[5] or [],
         )
 
     def save_history_matches(self, investigation_id: str, matches: list[HistoryMatch]) -> None:
