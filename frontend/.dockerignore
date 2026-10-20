@@ -1,0 +1,11 @@
+# Keep the frontend build context small (build stage runs npm ci itself).
+node_modules
+dist
+.vite
+test-results
+playwright_output.txt
+tsconfig.tsbuildinfo
+.env
+.env.*
+*.md
+tests

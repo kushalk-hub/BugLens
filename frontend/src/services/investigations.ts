@@ -73,6 +73,13 @@ export function getGraphifyUrl(id: string): string {
   return `${BASE_URL}/investigations/${id}/graphify`;
 }
 
+export const getGraphifyReport = (id: string): Promise<string> =>
+  fetch(`${BASE_URL}/investigations/${id}/graphify/report`)
+    .then((res) => {
+      if (!res.ok) throw new Error(`Graphify report unavailable (HTTP ${res.status}).`);
+      return res.text();
+    });
+
 export async function probeGraphify(url: string, timeoutMs = 150_000): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);

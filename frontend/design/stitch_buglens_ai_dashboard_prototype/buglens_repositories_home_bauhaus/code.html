@@ -1,0 +1,843 @@
+<!DOCTYPE html><html class="light" lang="en" style=""><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>BugLens - Repositories</title>
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "on-secondary-container": "#1a1a1a",
+            "inverse-surface": "#1a1a1a",
+            "primary-fixed": "#ffcc00",
+            "surface-container-lowest": "#ffffff",
+            "background": "#f5f0e8",
+            "secondary-container": "#ffdad6",
+            "on-secondary-fixed": "#1a1a1a",
+            "on-tertiary": "#ffffff",
+            "surface-container": "#eee9e0",
+            "primary-container": "#ffcc00",
+            "inverse-primary": "#f5f0e8",
+            "on-tertiary-fixed-variant": "#1a1a1a",
+            "outline": "#1a1a1a",
+            "error": "#cc0000",
+            "surface": "#f5f0e8",
+            "surface-container-high": "#e8e3da",
+            "on-secondary": "#1a1a1a",
+            "tertiary-container": "#d6e3ff",
+            "surface-bright": "#faf7f2",
+            "on-primary-fixed-variant": "#1a1a1a",
+            "on-error-container": "#93000a",
+            "on-secondary-fixed-variant": "#1a1a1a",
+            "primary-fixed-dim": "#e6b800",
+            "inverse-on-surface": "#f5f0e8",
+            "surface-tint": "#1a1a1a",
+            "surface-container-highest": "#e2ddd4",
+            "error-container": "#ffdad6",
+            "tertiary-fixed-dim": "#a8c6ff",
+            "on-background": "#1a1a1a",
+            "on-surface": "#1a1a1a",
+            "tertiary-fixed": "#d6e3ff",
+            "secondary": "#e63b2e",
+            "on-tertiary-container": "#1a1a1a",
+            "on-error": "#ffffff",
+            "surface-container-low": "#f2ede5",
+            "surface-variant": "#e8e3da",
+            "primary": "#1a1a1a",
+            "on-surface-variant": "#4a4a4a",
+            "secondary-fixed-dim": "#ffb3ab",
+            "on-primary": "#ffffff",
+            "on-tertiary-fixed": "#1a1a1a",
+            "on-primary-container": "#1a1a1a",
+            "secondary-fixed": "#ffdad6",
+            "outline-variant": "#d0cbc3",
+            "surface-dim": "#d6d1c9",
+            "on-primary-fixed": "#1a1a1a",
+            "tertiary": "#0055ff",
+            // Bauhaus specific accent palette
+            "bauhaus-yellow": "#ffde59",
+            "bauhaus-red": "#e63b2e",
+            "bauhaus-blue": "#0055ff",
+            "bauhaus-green": "#10b981",
+            "bauhaus-bg": "#f4f3ef",
+          },
+          borderRadius: {
+            "DEFAULT": "0px",
+            "sm": "2px",
+            "md": "4px",
+            "lg": "4px",
+            "xl": "6px",
+            "full": "9999px"
+          },
+          fontFamily: {
+            "headline": ["Space Grotesk", "sans-serif"],
+            "display": ["Space Grotesk", "sans-serif"],
+            "body": ["Inter", "sans-serif"],
+            "mono": ["JetBrains Mono", "monospace"]
+          },
+          boxShadow: {
+            "brutal-sm": "2px 2px 0px #000000",
+            "brutal": "3px 3px 0px #000000",
+            "brutal-lg": "5px 5px 0px #000000",
+            "brutal-xl": "6px 6px 0px #000000",
+          }
+        }
+      }
+    };
+  </script>
+<style>
+    @layer base {
+      html, body {
+        margin: 0;
+        padding: 0;
+        background-color: #f4f3ef;
+        color: #1a1a1a;
+      }
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f4f3ef;
+      border-left: 1px solid #000000;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #000000;
+    }
+  </style>
+</head>
+<body class="bg-bauhaus-bg text-on-surface font-body antialiased min-h-screen flex selection:bg-bauhaus-yellow selection:text-black">
+<!-- LEFT SIDEBAR: Bauhaus Navigation Chrome -->
+<aside class="w-64 shrink-0 bg-white border-r-2 border-black flex flex-col justify-between fixed top-0 bottom-0 left-0 z-30">
+<div class="flex flex-col">
+<!-- Logo & App Header -->
+<div class="h-16 px-5 border-b-2 border-black flex items-center justify-between bg-bauhaus-bg">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 bg-black flex items-center justify-center text-white font-headline font-bold text-lg border border-black shadow-[2px_2px_0px_#000000]">
+            B
+          </div>
+<span class="font-headline font-bold text-xl tracking-tight text-black">BugLens</span>
+</div>
+<span class="font-mono text-[11px] font-bold px-2 py-0.5 bg-bauhaus-yellow border-2 border-black shadow-[1.5px_1.5px_0px_#000000]">v2.4</span>
+</div>
+<!-- Navigation Menu -->
+<nav aria-label="Main Navigation" class="p-4 flex flex-col gap-1.5">
+<!-- Active Nav: Repositories -->
+<a class="flex items-center justify-between px-3.5 py-2.5 bg-bauhaus-yellow border-2 border-black shadow-brutal font-headline font-bold text-sm text-black transition-all" href="#repositories">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px]">folder_copy</span>
+<span>Repositories</span>
+</div>
+<span class="w-2 h-2 rounded-full bg-black"></span>
+</a>
+<!-- Canvas -->
+<a class="flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-black/5 border-2 border-transparent hover:border-black font-headline font-semibold text-sm text-[#4a4a4a] hover:text-black transition-all" href="#canvas">
+<span class="material-symbols-outlined text-[18px]">hub</span>
+<span>Investigation Canvas</span>
+</a>
+<!-- Evidence Reports -->
+<a class="flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-black/5 border-2 border-transparent hover:border-black font-headline font-semibold text-sm text-[#4a4a4a] hover:text-black transition-all" href="#reports">
+<span class="material-symbols-outlined text-[18px]">assignment</span>
+<span>Evidence Reports</span>
+</a>
+<!-- Metrics -->
+<a class="flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-black/5 border-2 border-transparent hover:border-black font-headline font-semibold text-sm text-[#4a4a4a] hover:text-black transition-all" href="#metrics">
+<span class="material-symbols-outlined text-[18px]">analytics</span>
+<span>Metrics</span>
+</a>
+<!-- Settings -->
+<a class="flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-black/5 border-2 border-transparent hover:border-black font-headline font-semibold text-sm text-[#4a4a4a] hover:text-black transition-all" href="#settings">
+<span class="material-symbols-outlined text-[18px]">settings</span>
+<span>Settings</span>
+</a>
+</nav>
+<!-- Mini Diagnostics / Runtime Status Block -->
+
+</div>
+<!-- Bottom Profile Area -->
+<div class="p-4 border-t-2 border-black bg-white flex items-center justify-between">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-9 h-9 border-2 border-black bg-white flex items-center justify-center font-headline font-bold text-black text-sm shrink-0 shadow-brutal-sm">
+          JD
+        </div>
+<div class="flex flex-col min-w-0">
+<span class="font-headline font-bold text-xs text-black truncate">j.doe@buglens.ai</span>
+<span class="font-mono text-[10px] text-[#666] uppercase">Root Investigator</span>
+</div>
+</div>
+<button class="p-1 text-black hover:bg-black/10 border border-transparent hover:border-black transition-colors" title="Logout">
+<span class="material-symbols-outlined text-[18px]">logout</span>
+</button>
+</div>
+</aside>
+<!-- MAIN VIEWPORT CONTAINER (offset by sidebar width) -->
+<div class="pl-64 flex-1 flex flex-col min-h-screen">
+<!-- Top Action / Header Bar -->
+<header class="bg-white border-b-2 border-black sticky top-0 z-20 px-8 py-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+<!-- Title & Live Counter -->
+<div class="flex items-center gap-4 flex-wrap">
+<div>
+<h1 class="font-headline font-extrabold text-2xl tracking-tight text-black flex items-center gap-2">
+            Repositories
+          </h1>
+
+</div>
+<div class="inline-flex items-center gap-1.5 px-3 py-1 bg-white border-2 border-black shadow-brutal-sm">
+<span class="w-2.5 h-2.5 rounded-full bg-bauhaus-green border border-black animate-pulse"></span>
+<span class="font-mono text-xs font-bold text-black" id="repoCounter">4 Active Units</span>
+</div>
+</div>
+<!-- Search & Filters & New Repo Action -->
+<div class="flex items-center gap-2.5 flex-wrap">
+<!-- Search Input with Brutalist styling -->
+<div class="relative w-full sm:w-64">
+<span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-black text-[18px] pointer-events-none">search</span>
+<input class="w-full bg-[#f4f3ef] border-2 border-black pl-8 pr-14 py-1.5 font-mono text-xs text-black placeholder:text-[#777] focus:outline-none focus:bg-white focus:shadow-brutal-sm transition-all" id="repoSearchInput" placeholder="Search repositories, paths..." type="text">
+<div class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1 pointer-events-none">
+<kbd class="px-1 py-0.2 font-mono text-[10px] bg-white border border-black text-black">⌘K</kbd>
+</div>
+</div>
+<!-- Language Selector -->
+<div class="relative">
+
+<span class="material-symbols-outlined absolute right-1.5 top-1/2 -translate-y-1/2 text-black text-[16px] pointer-events-none">unfold_more</span>
+</div>
+<!-- Status Selector -->
+<div class="relative">
+<select class="bg-[#f4f3ef] border-2 border-black text-xs font-mono font-bold text-black py-1.5 pl-2.5 pr-7 focus:outline-none focus:bg-white cursor-pointer appearance-none" id="statusFilter">
+<option value="ALL">All Statuses</option>
+<option value="INDEXED">Indexed</option>
+<option value="INDEXING">Indexing</option>
+<option value="FAILED">Failed</option>
+<option value="PENDING">Pending</option>
+</select>
+<span class="material-symbols-outlined absolute right-1.5 top-1/2 -translate-y-1/2 text-black text-[16px] pointer-events-none">filter_alt</span>
+</div>
+<!-- Primary Bauhaus CTA Button -->
+<button class="flex items-center gap-1.5 bg-bauhaus-yellow hover:bg-[#ffd633] text-black px-4 py-1.5 font-headline font-bold text-xs border-2 border-black shadow-brutal hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-brutal-sm active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all cursor-pointer" id="btnOpenNewModal" type="button">
+<span class="material-symbols-outlined text-[16px] font-bold">add</span>
+<span>+ New Repository</span>
+</button>
+</div>
+</header>
+<!-- CONTENT BODY CANVAS -->
+<main class="flex-1 p-8 flex flex-col gap-6 max-w-7xl w-full">
+<!-- REPOSITORIES GRID (Clean, minimal, 2px borders, neo-brutalist shadows) -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="repositoriesGrid">
+<!-- CARD 1: hireflow-service (INDEXED / Green) -->
+<div class="bg-white border-2 border-black shadow-brutal flex flex-col justify-between transition-all hover:shadow-brutal-lg" data-language="Python" data-name="hireflow-service" data-repo-card="" data-status="INDEXED">
+<!-- Card Header -->
+<div class="p-5 border-b-2 border-black flex flex-col gap-3">
+<div class="flex items-start justify-between gap-3">
+<div class="flex items-start gap-2.5 min-w-0">
+<div class="w-8 h-8 bg-bauhaus-bg border-2 border-black flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px] text-black">folder</span>
+</div>
+<div class="flex flex-col min-w-0">
+<h3 class="font-headline font-bold text-lg text-black tracking-tight truncate">
+                    hireflow-service
+                  </h3>
+<span class="font-mono text-xs text-[#555] truncate">./services/hireflow-core</span>
+</div>
+</div>
+<!-- Status Pill: Green Indexed -->
+<div class="shrink-0 flex items-center gap-1.5 px-2.5 py-1 bg-[#10b981]/15 border-2 border-black font-mono text-[11px] font-bold text-black uppercase shadow-brutal-sm">
+<span class="w-2 h-2 rounded-full bg-bauhaus-green border border-black"></span>
+<span>Indexed</span>
+</div>
+</div>
+<!-- AST Metric Badges -->
+<div class="flex items-center justify-between font-mono text-xs pt-1 border-t border-black/10">
+<div class="flex items-center gap-1.5 font-bold text-black">
+<span class="material-symbols-outlined text-[16px]">account_tree</span>
+<span>18 AST Trees</span>
+</div>
+<div class="flex items-center gap-1 px-2 py-0.5 bg-bauhaus-bg border border-black font-semibold text-black">
+<span class="material-symbols-outlined text-[14px] text-bauhaus-green">bolt</span>
+<span>Graph Ready</span>
+</div>
+</div>
+</div>
+<!-- Card Body Details -->
+<div class="p-5 flex flex-col gap-3">
+<div class="flex items-center gap-3 text-xs font-mono">
+<span class="font-bold text-black">1,420 files indexed</span>
+<span class="text-black/40">·</span>
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-bauhaus-yellow border border-black"></span>
+<span class="font-semibold text-black">Python 3.11</span>
+</div>
+</div>
+<div class="flex items-center justify-between p-2.5 bg-bauhaus-bg border-2 border-black font-mono text-[11px]">
+<div class="flex items-center gap-1.5 text-[#4a4a4a]">
+<span class="material-symbols-outlined text-[14px]">schedule</span>
+<span>Last sync: 4m ago</span>
+</div>
+<span class="font-bold text-black">SHA: 7a9f2d1</span>
+</div>
+</div>
+<!-- Card Footer Actions -->
+<div class="p-3.5 bg-white border-t-2 border-black flex items-center justify-between gap-2">
+<button class="flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-black/5 text-black border-2 border-black font-headline font-bold text-xs shadow-brutal-sm active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer" onclick="triggerReindex(this, 'hireflow-service')" type="button">
+<span class="material-symbols-outlined text-[15px]">refresh</span>
+<span>Re-index</span>
+</button>
+<button class="flex items-center gap-1.5 px-4 py-1.5 bg-bauhaus-yellow hover:bg-[#ffd633] text-black border-2 border-black font-headline font-bold text-xs shadow-brutal-sm active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer" type="button">
+<span class="material-symbols-outlined text-[15px]">folder_open</span>
+<span>Browse files</span>
+</button>
+</div>
+</div>
+<!-- CARD 2: auth-gateway-proxy (INDEXING... / Blue) -->
+<div class="bg-white border-2 border-black shadow-brutal flex flex-col justify-between transition-all hover:shadow-brutal-lg" data-language="Go" data-name="auth-gateway-proxy" data-repo-card="" data-status="INDEXING">
+<!-- Card Header -->
+<div class="p-5 border-b-2 border-black flex flex-col gap-3">
+<div class="flex items-start justify-between gap-3">
+<div class="flex items-start gap-2.5 min-w-0">
+<div class="w-8 h-8 bg-bauhaus-bg border-2 border-black flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px] text-bauhaus-blue animate-spin">autorenew</span>
+</div>
+<div class="flex flex-col min-w-0">
+<h3 class="font-headline font-bold text-lg text-black tracking-tight truncate">
+                    auth-gateway-proxy
+                  </h3>
+<span class="font-mono text-xs text-[#555] truncate">./apps/gateway</span>
+</div>
+</div>
+<!-- Status Pill: Blue Indexing -->
+<div class="shrink-0 flex items-center gap-1.5 px-2.5 py-1 bg-bauhaus-blue/15 border-2 border-black font-mono text-[11px] font-bold text-black uppercase shadow-brutal-sm">
+<span class="w-2 h-2 rounded-full bg-bauhaus-blue border border-black animate-ping"></span>
+<span>Indexing...</span>
+</div>
+</div>
+<!-- Stage Header Indicator -->
+<div class="flex items-center justify-between font-mono text-xs pt-1 border-t border-black/10">
+<span class="font-bold text-black uppercase text-[11px]">Stage 2/3: Parsing AST tokens</span>
+<span class="font-bold px-1.5 bg-black text-white text-[11px]">68%</span>
+</div>
+</div>
+<!-- Card Body: Progress Bar & Status -->
+<div class="p-5 flex flex-col gap-3.5">
+<!-- Neo-Brutalist Progress Bar -->
+<div class="flex flex-col gap-1.5">
+<div class="w-full bg-[#f4f3ef] h-4 border-2 border-black p-0.5 relative overflow-hidden">
+<div class="bg-bauhaus-blue h-full border-r-2 border-black transition-all duration-500" style="width: 68%;"></div>
+</div>
+<div class="flex items-center justify-between font-mono text-[11px] text-[#4a4a4a]">
+<span class="font-semibold text-black">842 / 1,240 files analyzed</span>
+<span class="font-bold text-bauhaus-blue">~42s remaining</span>
+</div>
+</div>
+<div class="flex items-center gap-3 text-xs font-mono">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-[#00acd7] border border-black"></span>
+<span class="font-semibold text-black">Go 1.22</span>
+</div>
+<span class="text-black/40">·</span>
+<div class="flex items-center gap-1 text-[#4a4a4a]">
+<span class="material-symbols-outlined text-[14px]">schedule</span>
+<span>Started 1m ago</span>
+</div>
+</div>
+</div>
+<!-- Card Footer Actions -->
+<div class="p-3.5 bg-white border-t-2 border-black flex items-center justify-between gap-2">
+<button class="flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-black/5 text-[#c00] border-2 border-black font-headline font-bold text-xs shadow-brutal-sm active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer" onclick="cancelIndexing(this)" type="button">
+<span class="material-symbols-outlined text-[15px]">close</span>
+<span>Cancel</span>
+</button>
+<button class="flex items-center gap-1.5 px-4 py-1.5 bg-white hover:bg-black/5 text-black border-2 border-black font-headline font-bold text-xs shadow-brutal-sm active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer" onclick="showDrawerLogs('auth-gateway-proxy')" type="button">
+<span class="material-symbols-outlined text-[15px]">terminal</span>
+<span>View logs</span>
+</button>
+</div>
+</div>
+<!-- CARD 3: payment-workers (FAILED / Red) -->
+<div class="bg-white border-2 border-black shadow-brutal flex flex-col justify-between transition-all hover:shadow-brutal-lg" data-language="TypeScript" data-name="payment-workers" data-repo-card="" data-status="FAILED">
+<!-- Card Header -->
+<div class="p-5 border-b-2 border-black flex flex-col gap-3">
+<div class="flex items-start justify-between gap-3">
+<div class="flex items-start gap-2.5 min-w-0">
+<div class="w-8 h-8 bg-bauhaus-bg border-2 border-black flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px] text-bauhaus-red">report</span>
+</div>
+<div class="flex flex-col min-w-0">
+<h3 class="font-headline font-bold text-lg text-black tracking-tight truncate">
+                    payment-workers
+                  </h3>
+<span class="font-mono text-xs text-[#555] truncate">./workers/billing</span>
+</div>
+</div>
+<!-- Status Pill: Red Failed -->
+<div class="shrink-0 flex items-center gap-1.5 px-2.5 py-1 bg-bauhaus-red/15 border-2 border-black font-mono text-[11px] font-bold text-black uppercase shadow-brutal-sm">
+<span class="w-2 h-2 rounded-full bg-bauhaus-red border border-black"></span>
+<span>Indexing Failed</span>
+</div>
+</div>
+<!-- Crash Diagnostic Exit Code -->
+<div class="flex items-center justify-between font-mono text-xs pt-1 border-t border-black/10">
+<span class="font-bold text-bauhaus-red uppercase text-[11px]">DIAG_EXIT_CODE::137 (OOM / PARSER)</span>
+<span class="font-mono font-bold px-1.5 bg-bauhaus-red text-white text-[11px]">CRASH</span>
+</div>
+</div>
+<!-- Card Body: Error Callout Box -->
+<div class="p-5 flex flex-col gap-3">
+<div class="bg-bauhaus-red/10 border-2 border-black p-3 flex flex-col gap-1 shadow-brutal-sm">
+<div class="flex items-center gap-1.5 text-bauhaus-red font-mono text-[11px] font-bold uppercase">
+<span class="material-symbols-outlined text-[15px]">error</span>
+<span>SYNTAX EXCEPTION DETECTED</span>
+</div>
+<code class="font-mono text-xs font-semibold text-black break-all leading-snug">
+                SyntaxError: Unexpected token in migrations/004_tx.sql (Line 42)
+              </code>
+</div>
+<div class="flex items-center gap-3 text-xs font-mono">
+<span class="font-bold text-bauhaus-red">0 files</span>
+<span class="text-black/40">·</span>
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-[#3178c6] border border-black"></span>
+<span class="font-semibold text-black">TypeScript</span>
+</div>
+<span class="text-black/40">·</span>
+<span class="text-[#555]">Failed 12m ago</span>
+</div>
+</div>
+<!-- Card Footer Actions -->
+<div class="p-3.5 bg-white border-t-2 border-black flex items-center justify-between gap-2">
+<button class="flex items-center gap-1.5 px-3 py-1.5 bg-bauhaus-red text-white border-2 border-black font-headline font-bold text-xs shadow-brutal-sm active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer" onclick="retryIndexing(this, 'payment-workers')" type="button"><span class="material-symbols-outlined text-[14px]">done</span><span class="">In Queue</span></button>
+<button class="flex items-center gap-1.5 px-4 py-1.5 bg-white hover:bg-black/5 text-black border-2 border-black font-headline font-bold text-xs shadow-brutal-sm active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer" onclick="showDrawerLogs('payment-workers-error')" type="button">
+<span class="material-symbols-outlined text-[15px]">bug_report</span>
+<span>Debug logs</span>
+</button>
+</div>
+</div>
+<!-- CARD 4: notification-dispatcher (PENDING / Mono Gray) -->
+<div class="bg-white border-2 border-black shadow-brutal flex flex-col justify-between transition-all hover:shadow-brutal-lg" data-language="Rust" data-name="notification-dispatcher" data-repo-card="" data-status="PENDING">
+<!-- Card Header -->
+<div class="p-5 border-b-2 border-black flex flex-col gap-3">
+<div class="flex items-start justify-between gap-3">
+<div class="flex items-start gap-2.5 min-w-0">
+<div class="w-8 h-8 bg-bauhaus-bg border-2 border-black flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px] text-black">hourglass_empty</span>
+</div>
+<div class="flex flex-col min-w-0">
+<h3 class="font-headline font-bold text-lg text-black tracking-tight truncate">
+                    notification-dispatcher
+                  </h3>
+<span class="font-mono text-xs text-[#555] truncate">./services/notifier</span>
+</div>
+</div>
+<!-- Status Pill: Gray Pending Queue -->
+<div class="shrink-0 flex items-center gap-1.5 px-2.5 py-1 bg-black/10 border-2 border-black font-mono text-[11px] font-bold text-black uppercase shadow-brutal-sm">
+<span class="material-symbols-outlined text-[12px] text-black">schedule</span>
+<span>Pending Queue</span>
+</div>
+</div>
+<!-- Queue Slot Indicator -->
+<div class="flex items-center justify-between font-mono text-xs pt-1 border-t border-black/10">
+<span class="font-semibold text-[#555] uppercase text-[11px]">SCHEDULER_FIFO</span>
+<span class="font-mono font-bold px-1.5 bg-[#f4f3ef] border border-black text-black text-[11px]">SLOT 02/08</span>
+</div>
+</div>
+<!-- Card Body: Queue Details -->
+<div class="p-5 flex flex-col gap-3">
+<div class="p-3 bg-bauhaus-bg border-2 border-black flex items-center gap-3">
+<span class="material-symbols-outlined text-black text-[20px]">low_priority</span>
+<div class="flex flex-col">
+<span class="font-headline font-bold text-xs text-black">Queued #2 in pipeline</span>
+<span class="font-mono text-[11px] text-[#555]">Awaiting worker: prd-east-01-idx</span>
+</div>
+</div>
+<div class="flex items-center gap-3 text-xs font-mono">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-[#dea584] border border-black"></span>
+<span class="font-semibold text-black">Rust (Cargo)</span>
+</div>
+<span class="text-black/40">·</span>
+<span class="text-[#555]">Added 2m ago</span>
+</div>
+</div>
+<!-- Card Footer Actions -->
+<div class="p-3.5 bg-white border-t-2 border-black flex items-center justify-between gap-2">
+<button class="flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-black/5 text-black border-2 border-black font-headline font-bold text-xs shadow-brutal-sm active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer bg-bauhaus-yellow" onclick="prioritizeRepo(this)" type="button"><span class="material-symbols-outlined text-[14px] text-black">bolt</span><span class="">Rank #1</span></button>
+<button class="flex items-center gap-1.5 px-4 py-1.5 bg-white hover:bg-black/5 text-bauhaus-red border-2 border-black font-headline font-bold text-xs shadow-brutal-sm active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer" onclick="removeRepo(this)" type="button">
+<span class="material-symbols-outlined text-[15px]">delete</span>
+<span>Remove</span>
+</button>
+</div>
+</div>
+</div>
+<!-- COLLAPSIBLE EMPTY STATE / PREVIEW DRAWER PANEL -->
+<div class="bg-white border-2 border-black shadow-brutal overflow-hidden">
+<div class="flex items-center justify-between p-3.5 bg-bauhaus-bg border-b-2 border-black cursor-pointer hover:bg-black/5 transition-colors select-none" id="toggleEmptyStateHeader">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-black text-[18px]">terminal</span>
+<span class="font-headline font-bold text-xs uppercase tracking-wider text-black">Empty State Visualization Mode</span>
+<span class="font-mono text-[10px] bg-white border border-black px-1.5 py-0.5 font-bold">Preview Toggle</span>
+</div>
+<div class="flex items-center gap-1.5 font-mono text-xs text-black font-bold">
+<span id="emptyToggleText">Expand empty state</span>
+<span class="material-symbols-outlined text-[18px] transition-transform duration-200" id="emptyToggleIcon" style="transform: rotate(0deg);">expand_more</span>
+</div>
+</div>
+<div class="p-10 bg-white hidden" id="emptyStateContainer">
+<div class="max-w-md mx-auto flex flex-col items-center text-center border-2 border-dashed border-black bg-bauhaus-bg p-8 shadow-brutal">
+<div class="w-16 h-16 bg-bauhaus-yellow border-2 border-black shadow-brutal flex items-center justify-center mb-4">
+<span class="material-symbols-outlined text-black text-[32px]">filter_center_focus</span>
+</div>
+<h4 class="font-headline font-extrabold text-xl text-black tracking-tight mb-2">
+              Connect your first repository
+            </h4>
+<p class="font-body text-xs text-[#4a4a4a] leading-relaxed mb-6">
+              Point BugLens to your codebase to index symbols, build AST call graphs, and start automated root-cause investigations.
+            </p>
+<button class="flex items-center gap-2 bg-black text-white hover:bg-[#333] px-5 py-2 font-headline font-bold text-xs border-2 border-black shadow-brutal active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer" onclick="openNewRepoModal()" type="button">
+<span class="material-symbols-outlined text-[16px]">add_circle</span>
+<span>+ New Repository</span>
+</button>
+<div class="mt-6 pt-4 border-t border-black/15 flex flex-wrap items-center justify-center gap-3 font-mono text-[10px] text-black">
+<span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-bauhaus-green border border-black"></span> Local git folders</span>
+<span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-bauhaus-green border border-black"></span> Monorepo sub-paths</span>
+<span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-bauhaus-green border border-black"></span> Zero cloud leaks</span>
+</div>
+</div>
+</div>
+</div>
+<!-- ACTIVE DEBUG LOG STREAM DRAWER (Bauhaus console style) -->
+<div class="bg-white border-2 border-black shadow-brutal p-4 flex flex-col gap-2 font-mono text-xs" id="drawerLogs">
+<div class="flex items-center justify-between border-b-2 border-black pb-2 text-black">
+<div class="flex items-center gap-2 font-bold">
+<span class="w-2.5 h-2.5 rounded-full bg-bauhaus-blue border border-black animate-pulse"></span>
+<span id="drawerTitle">ERR_STREAM::PAYMENT-WORKERS (004_tx.sql)</span>
+</div>
+<button class="p-1 hover:bg-black/10 border border-transparent hover:border-black transition-colors" onclick="closeDrawerLogs()" title="Close stream">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+<div class="text-black text-xs leading-relaxed max-h-36 overflow-y-auto space-y-1.5 pt-1 bg-bauhaus-bg p-3 border border-black font-mono" id="drawerBody">
+            <div class="text-bauhaus-red font-bold">[CRITICAL] 2025-05-18T14:22:04.108Z - ParserError: SQL grammar failure</div>
+            <div>[14:22:04] reading migrations/004_tx.sql ... 42 lines</div>
+            <div class="text-black bg-bauhaus-red/20 p-1 border border-black">&gt; line 42: CREATE TABLE idempotency_keys ( id UUID NOT NULL, CONSTRAINT UNIQUE );</div>
+            <div class="text-bauhaus-red font-bold">&gt;                                                                         ^^^^^^</div>
+            <div class="">[14:22:04] Process exited with status 137. AI diagnosis pending...</div>
+          </div>
+</div>
+</main>
+<!-- BOTTOM SYSTEM FOOTER (Bauhaus layout) -->
+<footer class="w-full bg-white border-t-2 border-black py-3 px-8 mt-auto">
+<div class="flex flex-col sm:flex-row items-center justify-between gap-3 text-black font-mono text-xs">
+<div class="flex items-center gap-4">
+
+
+
+</div>
+<div class="flex items-center gap-4 text-[#666]">
+
+
+<span>© 2025 BugLens Inc.</span>
+</div>
+</div>
+</footer>
+</div>
+<!-- + CONNECT REPOSITORY MODAL DIALOG (Bauhaus Neo-Brutalist) -->
+<div class="fixed inset-0 z-50 bg-black/60 backdrop-blur-none items-center justify-center p-4 hidden" id="newRepoModal">
+<div class="w-full max-w-lg bg-white border-2 border-black shadow-brutal-xl p-6 flex flex-col gap-4 relative" onclick="event.stopPropagation()">
+<!-- Modal Header -->
+<div class="flex items-start justify-between border-b-2 border-black pb-3">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 bg-bauhaus-yellow border-2 border-black shadow-brutal-sm flex items-center justify-center">
+<span class="material-symbols-outlined text-black text-[20px] font-bold">add_link</span>
+</div>
+<div>
+<h2 class="font-headline font-extrabold text-lg text-black tracking-tight">
+              + Connect Repository
+            </h2>
+<p class="font-mono text-xs text-[#555]">
+              Register local or mounted volume for symbol extraction &amp; AI triage.
+            </p>
+</div>
+</div>
+<button class="p-1 hover:bg-black/10 border-2 border-black shadow-brutal-sm active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all" id="btnCloseModalX" type="button">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+<!-- Form Inputs -->
+<form class="flex flex-col gap-4" id="newRepoForm" onsubmit="handleCreateRepo(event)">
+<!-- Repo Name -->
+<div class="flex flex-col gap-1">
+<label class="font-headline font-bold text-xs text-black flex items-center justify-between">
+<span>Repository Name <span class="text-bauhaus-red">*</span></span>
+<span class="font-mono text-[10px] text-[#666]">Unique ID</span>
+</label>
+<input class="bg-[#f4f3ef] border-2 border-black px-3 py-2 font-mono text-xs text-black focus:outline-none focus:bg-white focus:shadow-brutal-sm" id="inputRepoName" placeholder="e.g. backend-api" required="" type="text">
+</div>
+<!-- Repo Path -->
+<div class="flex flex-col gap-1">
+<label class="font-headline font-bold text-xs text-black flex items-center justify-between">
+<span>Repository Path <span class="text-bauhaus-red">*</span></span>
+<span class="font-mono text-[10px] text-[#666]">Local host path</span>
+</label>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-black text-[16px]">folder</span>
+<input class="w-full bg-[#f4f3ef] border-2 border-black pl-8 pr-3 py-2 font-mono text-xs text-black focus:outline-none focus:bg-white focus:shadow-brutal-sm" id="inputRepoPath" placeholder="e.g. ./sample_repo or /workspace/src" required="" type="text">
+</div>
+<p class="font-mono text-[10px] text-[#555] flex items-center gap-1 mt-0.5" id="pathValidationHelper">
+<span class="material-symbols-outlined text-[12px] text-black">info</span>
+<span>Must exist locally on host filesystem or container volume.</span>
+</p>
+</div>
+<!-- Description -->
+<div class="flex flex-col gap-1">
+<label class="font-headline font-bold text-xs text-black flex items-center justify-between">
+<span>Description</span>
+<span class="font-mono text-[10px] text-[#666]">Optional AI context</span>
+</label>
+<textarea class="bg-[#f4f3ef] border-2 border-black p-2 font-mono text-xs text-black resize-none focus:outline-none focus:bg-white focus:shadow-brutal-sm" id="inputRepoDesc" placeholder="Context for AI investigator (e.g. Core auth token dispenser with redis backend)" rows="2"></textarea>
+</div>
+<!-- Language Select -->
+<div class="flex flex-col gap-1">
+<label class="font-headline font-bold text-xs text-black">Primary Language</label>
+<div class="relative">
+<select class="w-full bg-[#f4f3ef] border-2 border-black px-3 py-2 font-mono text-xs text-black appearance-none pr-8 cursor-pointer focus:outline-none focus:bg-white" id="inputRepoLang">
+<option value="Python">Python (3.9 - 3.12)</option>
+<option value="TypeScript">TypeScript / Node.js</option>
+<option value="Go">Go (1.20+)</option>
+<option value="Rust">Rust (Cargo)</option>
+<option value="Java">Java (Maven / Gradle)</option>
+</select>
+<span class="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-black text-[18px] pointer-events-none">expand_more</span>
+</div>
+</div>
+<!-- Modal Actions -->
+<div class="flex items-center justify-end gap-3 border-t-2 border-black pt-4 mt-1">
+<button class="px-4 py-2 bg-white hover:bg-black/5 text-black font-headline font-bold text-xs border-2 border-black shadow-brutal-sm active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer" id="btnCloseModalBtn" type="button">
+            Cancel
+          </button>
+<button class="flex items-center gap-1.5 bg-bauhaus-yellow hover:bg-[#ffd633] text-black px-5 py-2 font-headline font-bold text-xs border-2 border-black shadow-brutal hover:shadow-brutal-sm active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer" type="submit">
+<span class="material-symbols-outlined text-[16px] font-bold">check</span>
+<span>Create Repository</span>
+</button>
+</div>
+</form>
+</div>
+</div>
+<!-- Interactive Logic -->
+<script>
+    (function () {
+      const searchInput = document.getElementById('repoSearchInput');
+      const langFilter = document.getElementById('languageFilter');
+      const statusFilter = document.getElementById('statusFilter');
+      const cards = document.querySelectorAll('[data-repo-card]');
+      const repoCounter = document.getElementById('repoCounter');
+
+      const modal = document.getElementById('newRepoModal');
+      const btnOpenNewModal = document.getElementById('btnOpenNewModal');
+      const btnCloseModalX = document.getElementById('btnCloseModalX');
+      const btnCloseModalBtn = document.getElementById('btnCloseModalBtn');
+
+      const toggleEmptyHeader = document.getElementById('toggleEmptyStateHeader');
+      const emptyContainer = document.getElementById('emptyStateContainer');
+      const emptyToggleText = document.getElementById('emptyToggleText');
+      const emptyToggleIcon = document.getElementById('emptyToggleIcon');
+
+      function applyFilters() {
+        const query = (searchInput.value || '').toLowerCase().trim();
+        const selectedLang = langFilter.value;
+        const selectedStatus = statusFilter.value;
+
+        let visibleCount = 0;
+
+        cards.forEach(card => {
+          const repoName = (card.getAttribute('data-name') || '').toLowerCase();
+          const cardLang = card.getAttribute('data-language');
+          const cardStatus = card.getAttribute('data-status');
+
+          const matchesQuery = !query || repoName.includes(query);
+          const matchesLang = selectedLang === 'ALL' || cardLang === selectedLang;
+          const matchesStatus = selectedStatus === 'ALL' || cardStatus === selectedStatus;
+
+          if (matchesQuery && matchesLang && matchesStatus) {
+            card.classList.remove('hidden');
+            visibleCount++;
+          } else {
+            card.classList.add('hidden');
+          }
+        });
+
+        if (repoCounter) {
+          repoCounter.textContent = visibleCount + (visibleCount === 1 ? ' Active Unit' : ' Active Units');
+        }
+      }
+
+      if (searchInput) searchInput.addEventListener('input', applyFilters);
+      if (langFilter) langFilter.addEventListener('change', applyFilters);
+      if (statusFilter) statusFilter.addEventListener('change', applyFilters);
+
+      window.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          if (searchInput) searchInput.focus();
+        } else if (e.key === '/' && document.activeElement !== searchInput && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+          e.preventDefault();
+          if (searchInput) searchInput.focus();
+        } else if (e.key === 'Escape') {
+          closeModal();
+          closeDrawerLogs();
+        }
+      });
+
+      window.openNewRepoModal = function () {
+        if (!modal) return;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        const firstInput = document.getElementById('inputRepoName');
+        if (firstInput) setTimeout(() => firstInput.focus(), 50);
+      };
+
+      function closeModal() {
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      if (btnOpenNewModal) btnOpenNewModal.addEventListener('click', window.openNewRepoModal);
+      if (btnCloseModalX) btnCloseModalX.addEventListener('click', closeModal);
+      if (btnCloseModalBtn) btnCloseModalBtn.addEventListener('click', closeModal);
+      if (modal) {
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) closeModal();
+        });
+      }
+
+      window.handleCreateRepo = function (e) {
+        e.preventDefault();
+        const nameInput = document.getElementById('inputRepoName');
+        const pathInput = document.getElementById('inputRepoPath');
+
+        if (!pathInput.value) {
+          const helper = document.getElementById('pathValidationHelper');
+          if (helper) {
+            helper.classList.remove('text-[#555]');
+            helper.classList.add('text-bauhaus-red', 'font-bold');
+          }
+          return;
+        }
+
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        if (submitBtn) {
+          submitBtn.innerHTML = '<span class="material-symbols-outlined text-[16px] animate-spin">refresh</span><span>Mounting...</span>';
+        }
+
+        setTimeout(() => {
+          closeModal();
+          alert('Repository "' + nameInput.value + '" successfully connected and queued for AST symbol compilation.');
+          if (submitBtn) {
+            submitBtn.innerHTML = '<span class="material-symbols-outlined text-[16px] font-bold">check</span><span>Create Repository</span>';
+          }
+          e.target.reset();
+        }, 700);
+      };
+
+      if (toggleEmptyHeader && emptyContainer) {
+        toggleEmptyHeader.addEventListener('click', () => {
+          const isHidden = emptyContainer.classList.contains('hidden');
+          if (isHidden) {
+            emptyContainer.classList.remove('hidden');
+            emptyToggleText.textContent = 'Collapse empty state';
+            emptyToggleIcon.style.transform = 'rotate(180deg)';
+          } else {
+            emptyContainer.classList.add('hidden');
+            emptyToggleText.textContent = 'Expand empty state';
+            emptyToggleIcon.style.transform = 'rotate(0deg)';
+          }
+        });
+      }
+
+      window.triggerReindex = function (btn, name) {
+        const orig = btn.innerHTML;
+        btn.innerHTML = '<span class="material-symbols-outlined text-[14px] animate-spin text-black">refresh</span><span>Syncing...</span>';
+        btn.disabled = true;
+        setTimeout(() => {
+          btn.innerHTML = '<span class="material-symbols-outlined text-[14px] text-bauhaus-green">check</span><span>Queued</span>';
+          setTimeout(() => {
+            btn.innerHTML = orig;
+            btn.disabled = false;
+          }, 1500);
+        }, 800);
+      };
+
+      window.cancelIndexing = function (btn) {
+        if (confirm('Halt active symbol indexing on auth-gateway-proxy?')) {
+          btn.textContent = 'Cancelled';
+          btn.classList.add('opacity-50');
+        }
+      };
+
+      window.retryIndexing = function (btn, name) {
+        btn.innerHTML = '<span class="material-symbols-outlined text-[14px] animate-spin">replay</span><span>Retrying...</span>';
+        setTimeout(() => {
+          alert('Worker allocated: Re-running syntax migration validator on ' + name);
+          btn.innerHTML = '<span class="material-symbols-outlined text-[14px]">done</span><span>In Queue</span>';
+        }, 700);
+      };
+
+      window.prioritizeRepo = function (btn) {
+        btn.innerHTML = '<span class="material-symbols-outlined text-[14px] text-black">bolt</span><span>Rank #1</span>';
+        btn.classList.add('bg-bauhaus-yellow');
+      };
+
+      window.removeRepo = function (btn) {
+        if (confirm('Disconnect repository from workspace?')) {
+          const card = btn.closest('[data-repo-card]');
+          if (card) {
+            card.style.opacity = '0.3';
+            setTimeout(() => {
+              card.remove();
+              applyFilters();
+            }, 300);
+          }
+        }
+      };
+
+      window.showDrawerLogs = function (target) {
+        const drawer = document.getElementById('drawerLogs');
+        const drawerTitle = document.getElementById('drawerTitle');
+        const drawerBody = document.getElementById('drawerBody');
+        if (!drawer) return;
+
+        drawer.classList.remove('hidden');
+        if (target === 'payment-workers-error') {
+          drawerTitle.textContent = 'ERR_STREAM::PAYMENT-WORKERS (004_tx.sql)';
+          drawerBody.innerHTML = `
+            <div class="text-bauhaus-red font-bold">[CRITICAL] 2025-05-18T14:22:04.108Z - ParserError: SQL grammar failure</div>
+            <div>[14:22:04] reading migrations/004_tx.sql ... 42 lines</div>
+            <div class="text-black bg-bauhaus-red/20 p-1 border border-black">> line 42: CREATE TABLE idempotency_keys ( id UUID NOT NULL, CONSTRAINT UNIQUE );</div>
+            <div class="text-bauhaus-red font-bold">>                                                                         ^^^^^^</div>
+            <div>[14:22:04] Process exited with status 137. AI diagnosis pending...</div>
+          `;
+        } else {
+          drawerTitle.textContent = 'STREAM::AUTH-GATEWAY-PROXY';
+          drawerBody.innerHTML = `
+            <div>[14:30:01] Parsing AST for ./apps/gateway/internal/proxy.go</div>
+            <div>[14:30:03] Extracted 842 symbol tokens (398 functions, 142 structs)</div>
+            <div class="text-bauhaus-blue font-bold">[14:30:05] Memory Graph allocated 12.4MB ... 68% complete</div>
+          `;
+        }
+      };
+
+      window.closeDrawerLogs = function () {
+        const drawer = document.getElementById('drawerLogs');
+        if (drawer) drawer.classList.add('hidden');
+      };
+    })();
+  </script>
+
+
+</body></html>

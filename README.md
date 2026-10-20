@@ -10,14 +10,20 @@ This repository is in a feature branch state with local work that is not intende
 
 ### Local branch vs remote branch summary
 
-Compared with the current tracked remote branch (`origin/required_test`), the local branch includes additional work around:
+The active branch is `docs/production-readme-update`. Compared with its tracked remote (`origin/docs/production-readme-update`) the local branch is:
+
+- **13 commits ahead**
+- **0 commits behind**
+
+The additional work covers:
 
 - Graphify and process-view investigation rendering
 - Metrics API and frontend reporting screens
 - Repository and investigation state enhancements
-- Production-style Docker overrides for the frontend/backend stack
+- The Bauhaus/Stitch frontend redesign (`frontend/src/components/bauhaus/` and `frontend/src/components/light/` primitives, rebuilt report / pipeline-canvas / repositories / submit pages, route map, and component tests)
+- Production-style Docker overrides for the frontend/backend stack (`docker/frontend.prod.Dockerfile`, `docker/nginx-frontend.conf`)
 - Updated .env and configuration handling for PostgreSQL-backed production runs
-- Frontend UI changes for reports, repo pages, and investigation views
+- Backend/retrieval hardening (LLM provider timeout, graceful retrieval-unavailable reporting)
 
 This README is intentionally written for a new branch workflow so the documentation and setup changes remain isolated from the original remote branch until the branch is reviewed and pushed intentionally.
 

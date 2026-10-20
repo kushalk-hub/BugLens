@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bug, FileText, AlertCircle, GitCommit, Link, Key, ChevronDown, Sparkles } from 'lucide-react';
-import { createInvestigation } from '@/services/investigations';
-import { rememberInvestigation } from '@/services/investigations';
+import { createInvestigation, rememberInvestigation } from '@/services/investigations';
 import { ApiError } from '@/services/apiClient';
 import { ErrorBanner } from '@/components/ErrorBanner';
 import { Spinner } from '@/components/Spinner';
+import { LButton } from '@/components/light/LButton';
 import { cn } from '@/lib/utils';
 
 interface FormData {
@@ -58,6 +58,12 @@ function validateForm(data: FormData): FieldErrors {
   return errors;
 }
 
+const inputClass = (error?: string) =>
+  cn(
+    'w-full border-2 bg-[#f5f0e8] px-3 py-2 font-mono text-sm text-black placeholder:text-[#777] transition-all focus:outline-none',
+    error ? 'border-[#e63b2e] focus:shadow-brutal-sm' : 'border-black focus:bg-white focus:shadow-brutal-sm'
+  );
+
 interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label: string;
   error?: string;
@@ -66,29 +72,19 @@ interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   hint?: string;
 }
 
-function Input({ label, error, icon, optional, hint, className, ...props }: InputProps) {
+function Input({ label, error, icon, optional, hint, id, className, ...props }: InputProps) {
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-center gap-1.5">
-        {icon && <span className="text-text-muted">{icon}</span>}
-        <label className="text-xs font-medium text-text-secondary">
+        {icon && <span className="text-[#555]">{icon}</span>}
+        <label htmlFor={id} className="font-headline text-xs font-bold uppercase tracking-wider text-black">
           {label}
-          {optional && <span className="ml-1 text-text-muted font-normal">(optional)</span>}
+          {optional && <span className="ml-1 font-mono text-[10px] font-normal normal-case text-[#666]">(optional)</span>}
         </label>
       </div>
-      <input
-        className={cn(
-          'w-full h-9 rounded-md border bg-bg-base px-3 text-sm text-text-primary placeholder:text-text-muted',
-          'focus:outline-none focus:ring-1 transition-colors',
-          error
-            ? 'border-red-700/60 focus:border-red-600 focus:ring-red-900/30'
-            : 'border-border focus:border-accent-green/50 focus:ring-accent-green/20',
-          className
-        )}
-        {...props}
-      />
-      {hint && !error && <p className="text-[10px] text-text-muted">{hint}</p>}
-      {error && <p className="text-[10px] text-red-400">{error}</p>}
+      <input id={id} className={cn(inputClass(error), className)} {...props} />
+      {hint && !error && <p className="font-mono text-[10px] text-[#666]">{hint}</p>}
+      {error && <p className="font-mono text-xs font-bold text-[#e63b2e]">{error}</p>}
     </div>
   );
 }
@@ -101,29 +97,19 @@ interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement
   hint?: string;
 }
 
-function Textarea({ label, error, icon, optional, hint, className, ...props }: TextareaProps) {
+function Textarea({ label, error, icon, optional, hint, id, className, ...props }: TextareaProps) {
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-center gap-1.5">
-        {icon && <span className="text-text-muted">{icon}</span>}
-        <label className="text-xs font-medium text-text-secondary">
+        {icon && <span className="text-[#555]">{icon}</span>}
+        <label htmlFor={id} className="font-headline text-xs font-bold uppercase tracking-wider text-black">
           {label}
-          {optional && <span className="ml-1 text-text-muted font-normal">(optional)</span>}
+          {optional && <span className="ml-1 font-mono text-[10px] font-normal normal-case text-[#666]">(optional)</span>}
         </label>
       </div>
-      <textarea
-        className={cn(
-          'w-full rounded-md border bg-bg-base px-3 py-2 text-sm text-text-primary placeholder:text-text-muted font-mono',
-          'focus:outline-none focus:ring-1 transition-colors resize-y min-h-[80px]',
-          error
-            ? 'border-red-700/60 focus:border-red-600 focus:ring-red-900/30'
-            : 'border-border focus:border-accent-green/50 focus:ring-accent-green/20',
-          className
-        )}
-        {...props}
-      />
-      {hint && !error && <p className="text-[10px] text-text-muted">{hint}</p>}
-      {error && <p className="text-[10px] text-red-400">{error}</p>}
+      <textarea id={id} className={cn(inputClass(error), 'min-h-[80px] resize-y', className)} {...props} />
+      {hint && !error && <p className="font-mono text-[10px] text-[#666]">{hint}</p>}
+      {error && <p className="font-mono text-xs font-bold text-[#e63b2e]">{error}</p>}
     </div>
   );
 }
@@ -137,7 +123,7 @@ export function SubmitBugPage() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [apiError, setApiError] = useState<ApiError | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [showAdvanced, setShowAdvanced] = useState(true);
 
   const set = (key: keyof FormData) => (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -190,41 +176,43 @@ export function SubmitBugPage() {
   };
 
   return (
-    <div className="p-6 max-w-2xl mx-auto animate-fade-in">
+    <div className="mx-auto w-full max-w-2xl flex-1 p-6 md:p-8">
       {/* Header */}
-      <div className="mb-6">
-        <div className="flex items-center gap-2 text-accent-green text-xs font-medium mb-2">
-          <Bug className="w-3.5 h-3.5" />
+      <div className="mb-6 border-b-2 border-black pb-4">
+        <div className="mb-2 flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#0055ff]">
+          <Bug className="h-3.5 w-3.5" />
           New Investigation
         </div>
-        <h1 className="text-xl font-bold text-text-primary">Submit a Bug Investigation</h1>
-        <p className="text-sm text-text-secondary mt-1">
+        <h1 className="font-headline text-2xl font-extrabold tracking-tight text-black">
+          Submit a Bug Investigation
+        </h1>
+        <p className="mt-1 font-body text-sm text-[#4a4a4a]">
           Describe the bug and BugLens will investigate it using AI-powered evidence analysis.
         </p>
       </div>
 
       {/* Sample data button */}
-      <div className="mb-4 flex items-center gap-3">
-        <button
-          type="button"
-          onClick={loadSample}
-          className="flex items-center gap-1.5 text-xs text-accent-green border border-accent-green/30 bg-accent-green/8 hover:bg-accent-green/15 px-3 py-1.5 rounded-md transition-colors"
-        >
-          <Sparkles className="w-3.5 h-3.5" />
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <LButton variant="white" onClick={loadSample}>
+          <Sparkles className="h-3.5 w-3.5" />
           Load sample data
-        </button>
-        <span className="text-xs text-text-muted">Developer convenience — fills the form with a demo investigation</span>
+        </LButton>
+        <span className="font-body text-xs text-[#555]">
+          Developer convenience — fills the form with a demo investigation
+        </span>
       </div>
 
       {apiError && (
-        <ErrorBanner error={apiError} className="mb-4" />
+        <div className="mb-4">
+          <ErrorBanner error={apiError} />
+        </div>
       )}
 
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         {/* Core fields */}
-        <div className="rounded-lg border border-border bg-bg-card p-4 space-y-4">
-          <h2 className="text-xs font-semibold text-text-secondary uppercase tracking-wider flex items-center gap-2">
-            <Bug className="w-3 h-3 text-accent-green" />
+        <div className="space-y-4 border-2 border-black bg-white p-4 shadow-brutal">
+          <h2 className="flex items-center gap-2 font-headline text-xs font-bold uppercase tracking-wider text-black">
+            <Bug className="h-3 w-3 text-[#0055ff]" />
             Bug Details
           </h2>
 
@@ -246,7 +234,7 @@ export function SubmitBugPage() {
             value={form.description}
             onChange={set('description')}
             error={fieldErrors.description}
-            icon={<FileText className="w-3 h-3" />}
+            icon={<FileText className="h-3 w-3" />}
             required
             rows={4}
             maxLength={10000}
@@ -255,7 +243,7 @@ export function SubmitBugPage() {
           <Textarea
             id="repro_steps"
             label="Reproduction Steps"
-            placeholder="1. Go to checkout&#10;2. Apply coupon...&#10;3. Observe total"
+            placeholder={"1. Go to checkout\n2. Apply coupon...\n3. Observe total"}
             value={form.repro_steps}
             onChange={set('repro_steps')}
             error={fieldErrors.repro_steps}
@@ -271,7 +259,7 @@ export function SubmitBugPage() {
             value={form.stack_trace}
             onChange={set('stack_trace')}
             error={fieldErrors.stack_trace}
-            icon={<AlertCircle className="w-3 h-3" />}
+            icon={<AlertCircle className="h-3 w-3" />}
             optional
             rows={4}
             maxLength={20000}
@@ -280,21 +268,22 @@ export function SubmitBugPage() {
         </div>
 
         {/* Advanced / optional fields */}
-        <div className="rounded-lg border border-border bg-bg-card overflow-hidden">
+        <div className="overflow-hidden border-2 border-black bg-white shadow-brutal">
           <button
             type="button"
             onClick={() => setShowAdvanced(!showAdvanced)}
-            className="w-full flex items-center justify-between px-4 py-3 text-xs font-semibold text-text-secondary uppercase tracking-wider hover:bg-bg-hover transition-colors"
+            aria-expanded={showAdvanced}
+            className="flex w-full items-center justify-between px-4 py-3 font-headline text-xs font-bold uppercase tracking-wider text-black transition-colors hover:bg-black/5"
           >
             <span className="flex items-center gap-2">
-              <GitCommit className="w-3 h-3 text-accent-green" />
+              <GitCommit className="h-3 w-3 text-[#0055ff]" />
               Repository & Tracking
             </span>
-            <ChevronDown className={cn('w-4 h-4 transition-transform', showAdvanced && 'rotate-180')} />
+            <ChevronDown className={cn('h-4 w-4 transition-transform', showAdvanced && 'rotate-180')} />
           </button>
           {showAdvanced && (
-            <div className="px-4 pb-4 space-y-4 border-t border-border pt-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-4 border-t-2 border-black px-4 pb-4 pt-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Input
                   id="repo_url"
                   label="Repository URL"
@@ -302,7 +291,7 @@ export function SubmitBugPage() {
                   value={form.repo_url}
                   onChange={set('repo_url')}
                   error={fieldErrors.repo_url}
-                  icon={<Link className="w-3 h-3" />}
+                  icon={<Link className="h-3 w-3" />}
                   optional
                   type="url"
                 />
@@ -313,7 +302,7 @@ export function SubmitBugPage() {
                   value={form.commit_sha}
                   onChange={set('commit_sha')}
                   error={fieldErrors.commit_sha}
-                  icon={<GitCommit className="w-3 h-3" />}
+                  icon={<GitCommit className="h-3 w-3" />}
                   optional
                   hint="7–40 hex characters"
                 />
@@ -325,7 +314,7 @@ export function SubmitBugPage() {
                 value={form.jira_key}
                 onChange={set('jira_key')}
                 error={fieldErrors.jira_key}
-                icon={<Key className="w-3 h-3" />}
+                icon={<Key className="h-3 w-3" />}
                 optional
                 hint="Format: PROJECT-123"
               />
@@ -335,18 +324,14 @@ export function SubmitBugPage() {
 
         {/* Submit */}
         <div className="flex items-center justify-between pt-1">
-          <p className="text-xs text-text-muted">
+          <p className="font-body text-xs text-[#555]">
             Investigation will start immediately after submission.
           </p>
-          <button
+          <LButton
+            variant="yellow"
             type="submit"
             disabled={submitting}
-            className={cn(
-              'flex items-center gap-2 rounded-lg px-6 py-2.5 text-sm font-semibold transition-all',
-              submitting
-                ? 'bg-bg-elevated text-text-muted cursor-not-allowed border border-border'
-                : 'bg-accent-green text-bg-base hover:bg-accent-green-dim shadow-glow-green-sm hover:shadow-glow-green'
-            )}
+            className="px-6 py-2.5 text-sm"
           >
             {submitting ? (
               <>
@@ -355,11 +340,11 @@ export function SubmitBugPage() {
               </>
             ) : (
               <>
-                <Bug className="w-4 h-4" />
+                <Bug className="h-4 w-4" />
                 Start Investigation
               </>
             )}
-          </button>
+          </LButton>
         </div>
       </form>
     </div>

@@ -1,5 +1,7 @@
-const BASE_URL =
+export const BASE_URL =
   (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? 'http://localhost:8000/api/v1';
+
+export const MOCK_DELAY_MS = Number(import.meta.env.VITE_MOCK_DELAY_MS ?? '1500');
 
 export interface ApiErrorDetail {
   field?: string | null;
@@ -38,6 +40,11 @@ function isErrorEnvelope(body: unknown): body is ErrorEnvelope {
 }
 
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  // When VITE_MOCKED=true, simulate network latency for realistic loading states
+  if (import.meta.env.VITE_MOCKED === 'true') {
+    await new Promise((resolve) => setTimeout(resolve, MOCK_DELAY_MS));
+  }
+
   let res: Response;
   try {
     res = await fetch(`${BASE_URL}${path}`, {

@@ -1,0 +1,662 @@
+<!DOCTYPE html><html class="light" lang="en" style=""><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<meta content="web_standard" name="shell-type">
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "surface-variant": "#e8e3da",
+            "on-secondary-fixed": "#1a1a1a",
+            "on-background": "#1a1a1a",
+            "inverse-surface": "#1a1a1a",
+            "on-tertiary-fixed-variant": "#1a1a1a",
+            "error-container": "#ffdad6",
+            "secondary-container": "#ffdad6",
+            "surface-container-highest": "#e2ddd4",
+            "surface-tint": "#1a1a1a",
+            "secondary-fixed": "#ffdad6",
+            "on-secondary-fixed-variant": "#1a1a1a",
+            "tertiary-container": "#d6e3ff",
+            "on-surface-variant": "#4a4a4a",
+            "on-error": "#ffffff",
+            "inverse-primary": "#f5f0e8",
+            "surface-container-lowest": "#ffffff",
+            "on-primary-fixed": "#1a1a1a",
+            "on-secondary-container": "#1a1a1a",
+            "on-tertiary-container": "#1a1a1a",
+            "surface-bright": "#faf7f2",
+            "outline": "#1a1a1a",
+            "secondary": "#e63b2e",
+            "on-tertiary": "#ffffff",
+            "on-tertiary-fixed": "#1a1a1a",
+            "primary-container": "#ffcc00",
+            "on-error-container": "#93000a",
+            "background": "#f5f0e8",
+            "surface-container": "#eee9e0",
+            "primary-fixed-dim": "#e6b800",
+            "on-surface": "#1a1a1a",
+            "on-primary": "#ffffff",
+            "inverse-on-surface": "#f5f0e8",
+            "outline-variant": "#d0cbc3",
+            "on-primary-fixed-variant": "#1a1a1a",
+            "on-primary-container": "#1a1a1a",
+            "tertiary-fixed": "#d6e3ff",
+            "surface-container-high": "#e8e3da",
+            "surface": "#f5f0e8",
+            "primary-fixed": "#ffcc00",
+            "on-secondary": "#1a1a1a",
+            "tertiary-fixed-dim": "#a8c6ff",
+            "secondary-fixed-dim": "#ffb3ab",
+            "primary": "#1a1a1a",
+            "error": "#cc0000",
+            "surface-dim": "#d6d1c9",
+            "surface-container-low": "#f2ede5",
+            "tertiary": "#0055ff"
+          },
+          borderRadius: {
+            DEFAULT: "0.125rem",
+            lg: "0.25rem",
+            xl: "0.5rem",
+            full: "0.75rem"
+          },
+          fontFamily: {
+            headline: ["Space Grotesk", "sans-serif"],
+            display: ["Space Grotesk", "sans-serif"],
+            body: ["Inter", "sans-serif"],
+            label: ["Space Grotesk", "sans-serif"],
+            mono: ["JetBrains Mono", "monospace"]
+          }
+        }
+      }
+    };
+  </script>
+<style>
+    @layer base {
+      html, body {
+        margin: 0;
+        padding: 0;
+        background-color: #f5f0e8;
+        color: #1a1a1a;
+      }
+    }
+    .bauhaus-grid {
+      background-image: radial-gradient(#1a1a1a 1px, transparent 1px);
+      background-size: 28px 28px;
+      opacity: 0.85;
+    }
+    .neo-shadow {
+      box-shadow: 3px 3px 0px #1a1a1a;
+    }
+    .neo-shadow-sm {
+      box-shadow: 2px 2px 0px #1a1a1a;
+    }
+    .neo-shadow-lg {
+      box-shadow: 5px 5px 0px #1a1a1a;
+    }
+  </style>
+</head>
+<body class="bg-background font-body text-on-surface antialiased min-h-screen flex selection:bg-primary-container selection:text-primary">
+<!-- LEFT SIDEBAR RAIL (Bauhaus Neo-Brutalist Navigation) -->
+<aside class="w-64 shrink-0 bg-surface-container border-r-2 border-outline flex flex-col justify-between h-screen sticky top-0 z-40 select-none">
+<!-- Brand & Top Context -->
+<div class="flex flex-col">
+<div class="h-16 border-b-2 border-outline px-5 flex items-center justify-between bg-surface-bright">
+<div class="flex items-center gap-2.5">
+<div class="w-7 h-7 bg-primary border-2 border-outline flex items-center justify-center font-headline font-bold text-surface text-base">
+            B
+          </div>
+<span class="font-headline font-bold tracking-tight text-xl text-primary">BugLens</span>
+</div>
+<span class="font-mono text-[10px] font-bold px-1.5 py-0.5 border border-outline bg-primary-container text-on-primary-container">
+          v2.4
+        </span>
+</div>
+<!-- Main Navigation Menu -->
+<nav class="p-3 flex flex-col gap-1.5 font-headline text-sm font-semibold">
+<a class="flex items-center gap-3 px-3 py-2.5 text-on-surface-variant hover:text-primary hover:bg-surface-bright hover:border-outline border border-transparent transition-all" href="#">
+<span class="material-symbols-outlined text-[20px]">folder_open</span>
+<span class="">Repositories</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 bg-primary-container text-primary border-2 border-outline neo-shadow-sm font-bold" href="#">
+<span class="material-symbols-outlined text-[20px]">account_tree</span>
+<span class="">Investigation Canvas</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-on-surface-variant hover:text-primary hover:bg-surface-bright hover:border-outline border border-transparent transition-all" href="#">
+<span class="material-symbols-outlined text-[20px]">description</span>
+<span class="">Evidence Reports</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-on-surface-variant hover:text-primary hover:bg-surface-bright hover:border-outline border border-transparent transition-all" href="#">
+<span class="material-symbols-outlined text-[20px]">query_stats</span>
+<span class="">Metrics</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-on-surface-variant hover:text-primary hover:bg-surface-bright hover:border-outline border border-transparent transition-all" href="#">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+<span class="">Settings</span>
+</a>
+</nav>
+<!-- Auxiliary Telemetry Controls Section -->
+
+</div>
+<!-- Bottom Sidebar Status & User Profile -->
+<div class="border-t-2 border-outline p-3 bg-surface-bright flex flex-col gap-2.5">
+
+<div class="flex items-center justify-between pt-1">
+<div class="flex items-center gap-2">
+<div class="w-8 h-8 rounded-none bg-primary text-surface font-headline font-bold flex items-center justify-center border-2 border-outline text-xs">
+            AL
+          </div>
+<div class="flex flex-col">
+<span class="font-headline text-xs font-bold leading-tight">Alex Lawson</span>
+<span class="font-mono text-[10px] text-on-surface-variant">Staff Engineer</span>
+</div>
+</div>
+<button class="p-1 hover:bg-surface-container border border-transparent hover:border-outline transition-colors" title="System Notifications">
+<span class="material-symbols-outlined text-[18px]">notifications</span>
+</button>
+</div>
+</div>
+</aside>
+<!-- MAIN CANVAS & WORKSPACE AREA -->
+<div class="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
+<!-- TOP CLEAN HEADER BAR -->
+<header class="h-16 border-b-2 border-outline bg-surface-bright px-6 flex items-center justify-between shrink-0 z-30">
+<div class="flex items-center gap-3">
+<!-- Breadcrumbs -->
+<div class="flex items-center gap-2 font-mono text-xs md:text-sm">
+<span class="font-bold text-primary">hireflow-api</span>
+<span class="text-outline-variant font-bold">/</span>
+<span class="text-on-surface-variant">investigations</span>
+<span class="text-outline-variant font-bold">/</span>
+<span class="bg-surface-container px-2 py-0.5 border border-outline font-bold text-primary truncate max-w-xs md:max-w-md">
+            BUG-4029: Memory leak in worker pool
+          </span>
+</div>
+<!-- Status Badge -->
+<div class="hidden sm:flex items-center gap-1.5 px-2.5 py-0.5 bg-primary-container border-2 border-outline text-primary font-mono text-[11px] font-bold neo-shadow-sm">
+<span class="w-2 h-2 rounded-full bg-secondary border border-outline animate-ping"></span>
+<span class="">RUNNING (STEP 4/7)</span>
+</div>
+<div class="hidden md:flex items-center gap-1 text-on-surface-variant font-mono text-xs pl-2">
+<span class="material-symbols-outlined text-[15px]">schedule</span>
+<span id="investigation-timer" class="">04m 59s elapsed</span>
+</div>
+</div>
+<!-- Action Buttons -->
+<div class="flex items-center gap-2.5">
+<button class="flex items-center gap-1.5 px-3 py-1.5 bg-surface-container hover:bg-surface-container-high text-primary border-2 border-outline font-headline font-semibold text-xs neo-shadow-sm hover:translate-x-[1px] hover:translate-y-[1px] transition-all" type="button">
+<span class="material-symbols-outlined text-[16px]">pause</span>
+<span class="">Pause</span>
+</button>
+
+<button class="flex items-center gap-1.5 px-3.5 py-1.5 bg-secondary text-surface font-headline font-bold text-xs border-2 border-outline neo-shadow hover:translate-x-[1px] hover:translate-y-[1px] transition-all" type="button">
+<span class="">View Report</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</button>
+</div>
+</header>
+<!-- WORKBENCH BODY: CANVAS + INSPECTOR PANEL -->
+<div class="flex-1 flex overflow-hidden relative">
+<!-- MAIN GRAPH CANVAS CONTAINER -->
+<div class="flex-1 bg-surface relative overflow-x-auto overflow-y-auto min-h-0 select-none" id="flow-canvas-container">
+<!-- Subtle Neo-Brutalist Grid Pattern -->
+<div class="absolute inset-0 bauhaus-grid pointer-events-none w-[1700px] h-[750px]"></div>
+<!-- SVG Flow Lines -->
+<svg class="absolute inset-0 w-[1700px] h-[750px] pointer-events-none z-0" xmlns="http://www.w3.org/2000/svg">
+<!-- Segment 1 -> 2 (Done) -->
+<path d="M 245 225 C 290 225, 305 355, 350 355" fill="none" stroke="#1a1a1a" stroke-width="3"></path>
+<circle cx="298" cy="290" fill="#ffcc00" r="4" stroke="#1a1a1a" stroke-width="2"></circle>
+<!-- Segment 2 -> 3 (Done) -->
+<path d="M 545 355 C 590 355, 605 205, 650 205" fill="none" stroke="#1a1a1a" stroke-width="3"></path>
+<circle cx="598" cy="280" fill="#ffcc00" r="4" stroke="#1a1a1a" stroke-width="2"></circle>
+<!-- Segment 3 -> 4 (In Progress / Active Line) -->
+<path d="M 845 205 C 890 205, 905 385, 950 385" fill="none" stroke="#e63b2e" stroke-dasharray="8,6" stroke-width="3.5"></path>
+<!-- Segment 4 -> 5 (Pending) -->
+<path d="M 1165 385 C 1205 385, 1220 235, 1260 235" fill="none" stroke="#9e988f" stroke-dasharray="5,5" stroke-width="2"></path>
+<!-- Segment 5 -> 6 (Pending) -->
+<path d="M 1455 235 C 1475 235, 1485 415, 1505 415" fill="none" stroke="#9e988f" stroke-dasharray="5,5" stroke-width="2"></path>
+<!-- Segment 5 -> 7 (Pending fork) -->
+<path d="M 1455 235 C 1475 235, 1485 105, 1505 105" fill="none" stroke="#9e988f" stroke-dasharray="5,5" stroke-width="2"></path>
+</svg>
+<!-- 7 FIXED NODES (Neo-Brutalist Bauhaus Styling) -->
+<div class="relative z-10 w-[1720px] h-[680px] p-8">
+<!-- NODE 01: Submit Bug (Done) -->
+<div class="node-card absolute left-12 top-36 w-48 bg-surface-bright border-2 border-outline neo-shadow p-3.5 cursor-pointer hover:bg-surface-container transition-all" data-node-id="1">
+<div class="flex items-center justify-between mb-2">
+<span class="font-mono text-[11px] font-bold tracking-wider text-primary">01 // INGEST</span>
+<span class="font-mono text-[10px] font-bold px-1.5 py-0.5 bg-primary text-surface border border-outline">
+                ✓ DONE
+              </span>
+</div>
+<h3 class="font-headline font-bold text-sm text-primary mb-1">Submit Bug</h3>
+<p class="font-body text-xs text-on-surface-variant line-clamp-2">Sentry alert #9182 · OOM crash report payload</p>
+<div class="mt-3 pt-2 border-t border-outline-variant flex items-center justify-between text-xs font-mono text-on-surface font-semibold">
+<span class="">Payload indexed</span>
+<span class="material-symbols-outlined text-[15px]">arrow_forward</span>
+</div>
+</div>
+<!-- NODE 02: Retrieve History (Done) -->
+<div class="node-card absolute left-[350px] top-[285px] w-52 bg-surface-bright border-2 border-outline neo-shadow p-3.5 cursor-pointer hover:bg-surface-container transition-all" data-node-id="2">
+<div class="flex items-center justify-between mb-2">
+<span class="font-mono text-[11px] font-bold tracking-wider text-primary">02 // HISTORY</span>
+<span class="font-mono text-[10px] font-bold px-1.5 py-0.5 bg-primary text-surface border border-outline">
+                ✓ DONE
+              </span>
+</div>
+<h3 class="font-headline font-bold text-sm text-primary mb-1">Retrieve History</h3>
+<p class="font-body text-xs text-on-surface-variant line-clamp-2">14 prior PRs scanned · 2 regressions matched</p>
+<div class="mt-3 pt-2 border-t border-outline-variant flex items-center justify-between text-xs font-mono text-on-surface font-semibold">
+<span class="">Commit logs linked</span>
+<span class="material-symbols-outlined text-[15px]">arrow_forward</span>
+</div>
+</div>
+<!-- NODE 03: Localize Code (Done) -->
+<div class="node-card absolute left-[650px] top-32 w-52 bg-surface-bright border-2 border-outline neo-shadow p-3.5 cursor-pointer hover:bg-surface-container transition-all" data-node-id="3">
+<div class="flex items-center justify-between mb-2">
+<span class="font-mono text-[11px] font-bold tracking-wider text-primary">03 // LOCALIZE</span>
+<span class="font-mono text-[10px] font-bold px-1.5 py-0.5 bg-primary text-surface border border-outline">
+                ✓ DONE
+              </span>
+</div>
+<h3 class="font-headline font-bold text-sm text-primary mb-1">Localize Code</h3>
+<p class="font-body text-xs text-on-surface-variant line-clamp-2">3 files · register_blueprint · line 142 identified</p>
+<div class="mt-3 pt-2 border-t border-outline-variant flex items-center justify-between text-xs font-mono text-on-surface font-semibold">
+<span class="">Target identified</span>
+<span class="material-symbols-outlined text-[15px]">arrow_forward</span>
+</div>
+</div>
+<!-- NODE 04: Code Graph (ACTIVE RUNNING) -->
+<div class="node-card active-node absolute left-[950px] top-[305px] w-56 bg-surface-bright border-2 border-outline neo-shadow-lg p-4 cursor-pointer ring-2 ring-primary" data-node-id="4">
+<div class="flex items-center justify-between mb-2">
+<span class="font-mono text-[11px] font-bold tracking-wider text-secondary">04 // ACTIVE</span>
+<span class="font-mono text-[10px] font-bold px-2 py-0.5 bg-primary-container text-primary border border-outline flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary animate-ping"></span>
+                RUNNING
+              </span>
+</div>
+<div class="flex items-center justify-between mb-1">
+<h3 class="font-headline font-bold text-base text-primary">Code Graph</h3>
+<span class="material-symbols-outlined text-[18px] text-secondary animate-spin">refresh</span>
+</div>
+<p class="font-body text-xs text-on-surface-variant mb-3">Traversing AST dependency graph (18 nodes)</p>
+<!-- Progress Bar -->
+<div class="w-full bg-surface-container border border-outline h-2.5 overflow-hidden mb-2.5">
+<div class="bg-primary-container border-r-2 border-outline h-full w-[65%]"></div>
+</div>
+<div class="flex items-center justify-between text-xs font-mono font-bold text-primary">
+<span class="truncate">Scanning references...</span>
+<span class="material-symbols-outlined text-[15px]">visibility</span>
+</div>
+</div>
+<!-- NODE 05: Plan Hypotheses (Queued / Pending) -->
+<div class="node-card absolute left-[1260px] top-36 w-50 bg-surface-container border-2 border-outline-variant neo-shadow-sm p-3.5 cursor-pointer hover:border-outline transition-all" data-node-id="5">
+<div class="flex items-center justify-between mb-2">
+<span class="font-mono text-[11px] font-bold tracking-wider text-on-surface-variant">05 // PLAN</span>
+<span class="font-mono text-[10px] font-bold px-1.5 py-0.5 bg-surface-container-highest text-on-surface-variant border border-outline-variant">
+                QUEUED
+              </span>
+</div>
+<h3 class="font-headline font-bold text-sm text-primary mb-1">Plan Hypotheses</h3>
+<p class="font-body text-xs text-on-surface-variant line-clamp-2">Awaiting graph traversal output &amp; call trace</p>
+<div class="mt-3 pt-2 border-t border-outline-variant flex items-center justify-between text-xs font-mono text-on-surface-variant">
+<span class="">In queue</span>
+<span class="material-symbols-outlined text-[15px]">hourglass_empty</span>
+</div>
+</div>
+<!-- NODE 06: Run Tests (Pending) -->
+<div class="node-card absolute left-[1505px] top-[345px] w-48 bg-surface-container border-2 border-outline-variant neo-shadow-sm p-3.5 cursor-pointer hover:border-outline transition-all" data-node-id="6">
+<div class="flex items-center justify-between mb-2">
+<span class="font-mono text-[11px] font-bold tracking-wider text-on-surface-variant">06 // VERIFY</span>
+<span class="font-mono text-[10px] font-bold px-1.5 py-0.5 bg-surface-container-highest text-on-surface-variant border border-outline-variant">
+                PENDING
+              </span>
+</div>
+<h3 class="font-headline font-bold text-sm text-primary mb-1">Run Tests</h3>
+<p class="font-body text-xs text-on-surface-variant line-clamp-2">pytest suite configured (14 targets in VM)</p>
+<div class="mt-3 pt-2 border-t border-outline-variant flex items-center justify-between text-xs font-mono text-on-surface-variant">
+<span class="">Pending trigger</span>
+<span class="material-symbols-outlined text-[15px]">pending</span>
+</div>
+</div>
+<!-- NODE 07: Evidence Report (Pending) -->
+<div class="node-card absolute left-[1505px] top-12 w-48 bg-surface-container border-2 border-outline-variant neo-shadow-sm p-3.5 cursor-pointer hover:border-outline transition-all" data-node-id="7">
+<div class="flex items-center justify-between mb-2">
+<span class="font-mono text-[11px] font-bold tracking-wider text-on-surface-variant">07 // SYNTHESIS</span>
+<span class="font-mono text-[10px] font-bold px-1.5 py-0.5 bg-surface-container-highest text-on-surface-variant border border-outline-variant">
+                LOCKED
+              </span>
+</div>
+<h3 class="font-headline font-bold text-sm text-primary mb-1">Evidence Report</h3>
+<p class="font-body text-xs text-on-surface-variant line-clamp-2">Synthesis pending validation and approval</p>
+<div class="mt-3 pt-2 border-t border-outline-variant flex items-center justify-between text-xs font-mono text-on-surface-variant">
+<span class="">Final synthesis</span>
+<span class="material-symbols-outlined text-[15px]">lock</span>
+</div>
+</div>
+</div>
+<!-- CANVAS CONTROLS (Bottom Floating Toolbar) -->
+<div class="absolute bottom-6 left-6 z-20 flex items-center bg-surface-bright border-2 border-outline neo-shadow p-1 gap-1">
+<button class="p-1.5 hover:bg-surface-container text-primary font-bold transition-colors" id="btn-zoom-in" title="Zoom In">
+<span class="material-symbols-outlined text-[18px]">add</span>
+</button>
+<button class="p-1.5 hover:bg-surface-container text-primary font-bold transition-colors" id="btn-zoom-out" title="Zoom Out">
+<span class="material-symbols-outlined text-[18px]">remove</span>
+</button>
+<div class="w-px h-5 bg-outline mx-0.5"></div>
+<button class="p-1.5 hover:bg-surface-container text-primary transition-colors" id="btn-fit" title="Fit to View">
+<span class="material-symbols-outlined text-[18px]">crop_free</span>
+</button>
+<button class="px-2 py-1 hover:bg-surface-container text-primary font-mono text-xs font-bold transition-colors" id="btn-reset">
+            100%
+          </button>
+</div>
+<!-- CANVAS MINIMAP (Bottom Right Floating) -->
+<div class="hidden lg:flex flex-col absolute bottom-6 right-6 z-20 w-44 h-28 bg-surface-bright border-2 border-outline neo-shadow p-2">
+<div class="flex items-center justify-between mb-1.5">
+<span class="font-mono text-[10px] font-bold tracking-wider text-on-surface-variant uppercase">CANVAS MAP</span>
+<span class="w-2 h-2 bg-primary-container border border-outline"></span>
+</div>
+<div class="relative w-full flex-1 bg-surface-container border border-outline overflow-hidden">
+<!-- Node markers on minimap -->
+<span class="absolute left-2.5 top-3.5 w-2 h-1.5 bg-primary"></span>
+<span class="absolute left-8 top-8 w-2 h-1.5 bg-primary"></span>
+<span class="absolute left-14 top-3 w-2 h-1.5 bg-primary"></span>
+<!-- Active Node 4 -->
+<span class="absolute left-20 top-9 w-2.5 h-2 bg-secondary border border-outline"></span>
+<span class="absolute left-26 top-4 w-2 h-1.5 bg-outline-variant"></span>
+<span class="absolute right-2.5 top-9 w-2 h-1.5 bg-outline-variant"></span>
+<span class="absolute right-2.5 top-1.5 w-2 h-1.5 bg-outline-variant"></span>
+<!-- Active viewport frame -->
+<div class="absolute inset-y-1 left-5 w-24 border-2 border-primary bg-primary-container/20 pointer-events-none"></div>
+</div>
+</div>
+</div>
+<!-- RIGHT INSPECTOR PANEL (320px Bauhaus Detail Drawer) -->
+<aside class="w-80 shrink-0 bg-surface-bright border-l-2 border-outline flex flex-col justify-between h-full z-20 overflow-y-auto" id="inspector-panel">
+<div class="p-5 flex flex-col gap-4">
+<!-- Node Header -->
+<div class="flex flex-col gap-2 pb-3 border-b-2 border-outline">
+<div class="flex items-center justify-between">
+<span class="font-mono text-[11px] font-bold tracking-widest text-on-surface-variant">INSPECTION NODE</span>
+<span class="font-mono text-[10px] font-bold px-2 py-0.5 bg-primary-container text-primary border border-outline" id="inspector-badge">
+                RUNNING
+              </span>
+</div>
+<h2 class="font-headline text-lg font-bold text-primary flex items-center gap-2" id="inspector-title">
+              Node 04: Code Graph
+            </h2>
+<p class="font-body text-xs text-on-surface-variant leading-relaxed" id="inspector-desc">
+              Performs AST parsing across dependency trees to spot socket handling anomalies and unclosed worker descriptors.
+            </p>
+</div>
+<!-- Metadata Properties Table -->
+<div class="flex flex-col border-2 border-outline bg-surface-container p-3 font-mono text-xs gap-2 neo-shadow-sm">
+<div class="flex items-center justify-between">
+<span class="text-on-surface-variant font-medium">Started</span>
+<span class="font-bold text-primary" id="meta-started">14:32:05 UTC</span>
+</div>
+<div class="flex items-center justify-between border-t border-outline-variant pt-1.5">
+<span class="text-on-surface-variant font-medium">Finished</span>
+<span class="font-bold text-secondary" id="meta-finished">In progress...</span>
+</div>
+<div class="flex items-center justify-between border-t border-outline-variant pt-1.5">
+<span class="text-on-surface-variant font-medium">Duration</span>
+<span class="font-bold text-primary" id="meta-duration">42s elapsed</span>
+</div>
+<div class="flex items-center justify-between border-t border-outline-variant pt-1.5">
+<span class="text-on-surface-variant font-medium">Worker Pod</span>
+<span class="font-bold text-primary truncate max-w-[130px]" id="meta-worker">pod-c9-auton</span>
+</div>
+<div class="flex items-center justify-between border-t border-outline-variant pt-1.5">
+<span class="text-on-surface-variant font-medium">Evidence Count</span>
+<span class="font-bold text-tertiary" id="meta-evidence">6 symbols indexed</span>
+</div>
+</div>
+<!-- Terminal Stream Feed -->
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between font-mono text-[11px] font-bold">
+<span class="flex items-center gap-1.5 text-primary">
+<span class="w-2 h-2 rounded-full bg-secondary border border-outline"></span>
+                LIVE AST STREAM
+              </span>
+<span class="text-on-surface-variant">tail -f</span>
+</div>
+<div class="bg-surface-container-highest border-2 border-outline p-3 font-mono text-xs h-48 overflow-y-auto space-y-1.5 leading-snug" id="inspector-logs">
+<p class="text-on-surface-variant">[14:32:05] Initializing AST parser (Python 3.11 target)...</p>
+<p class="text-on-surface-variant">[14:32:19] Resolved import chain: hireflow.workers.pool</p>
+<p class="text-primary font-bold">[14:32:41] Parsing AST for hireflow/workers/pool.py</p>
+<p class="text-secondary bg-secondary-container px-1 py-0.5 border border-outline font-bold">[14:32:44] Found unclosed connection socket in _recycle_connection</p>
+<p class="text-tertiary font-medium animate-pulse">[14:32:47] Mapping caller hierarchy -&gt; 3 references identified...</p>
+</div>
+</div>
+</div>
+<!-- Inspector Action Footer -->
+<div class="p-5 border-t-2 border-outline bg-surface-bright flex flex-col gap-2">
+
+<a class="text-center font-mono text-[11px] text-primary font-bold underline hover:text-secondary pt-1" href="#">
+            Open telemetry metrics view →
+          </a>
+</div>
+</aside>
+</div>
+</div>
+<script>
+    (function () {
+      const nodeData = {
+        1: {
+          title: "Node 01: Submit Bug",
+          badge: "DONE",
+          badgeClass: "bg-primary text-surface",
+          desc: "Ingestion pipeline verified Sentry event #9182. Stack trace matches SIGKILL event due to worker pool memory threshold exhaustion.",
+          started: "14:29:10 UTC",
+          finished: "14:29:14 UTC",
+          duration: "04s",
+          worker: "ingest-hook-01",
+          evidence: "1 Crash dump payload",
+          logs: [
+            "[14:29:10] Ingesting webhook from Sentry #9182",
+            "[14:29:12] Validated signature and tenant credentials",
+            "[14:29:14] OOM trace payload normalized & stored"
+          ]
+        },
+        2: {
+          title: "Node 02: Retrieve History",
+          badge: "DONE",
+          badgeClass: "bg-primary text-surface",
+          desc: "Scanned git commit logs, PR descriptions, and past post-mortems. Discovered two past pull requests modifying socket timeout configurations.",
+          started: "14:29:15 UTC",
+          finished: "14:30:02 UTC",
+          duration: "47s",
+          worker: "git-blame-miner-04",
+          evidence: "14 PRs analyzed (2 matches)",
+          logs: [
+            "[14:29:16] Fetching repository shallow tree...",
+            "[14:29:33] Cross-referencing worker pool commits",
+            "[14:30:02] PR #442 & PR #389 tagged with high similarity"
+          ]
+        },
+        3: {
+          title: "Node 03: Localize Code",
+          badge: "DONE",
+          badgeClass: "bg-primary text-surface",
+          desc: "Pinpointed the suspicious call site inside hireflow/workers/pool.py around line 142 where connection recycle is triggered.",
+          started: "14:30:03 UTC",
+          finished: "14:32:04 UTC",
+          duration: "02m 01s",
+          worker: "code-localizer-v2",
+          evidence: "3 source files isolated",
+          logs: [
+            "[14:30:05] Applying BM25 heuristic across repository",
+            "[14:31:12] Focused on hireflow/workers/pool.py",
+            "[14:32:04] Suspicious function isolated: _recycle_connection:142"
+          ]
+        },
+        4: {
+          title: "Node 04: Code Graph",
+          badge: "RUNNING",
+          badgeClass: "bg-primary-container text-primary",
+          desc: "Traversing AST dependency graph to discover unhandled exception branches leaving open socket file descriptors.",
+          started: "14:32:05 UTC",
+          finished: "In progress...",
+          duration: "42s elapsed",
+          worker: "pod-c9-auton",
+          evidence: "6 symbols indexed",
+          logs: [
+            "[14:32:05] Initializing AST parser (Python 3.11 target)...",
+            "[14:32:19] Resolved import chain: hireflow.workers.pool",
+            "[14:32:41] Parsing AST for hireflow/workers/pool.py",
+            "[14:32:44] Found unclosed connection socket in _recycle_connection",
+            "[14:32:47] Mapping caller hierarchy -> 3 references identified..."
+          ]
+        },
+        5: {
+          title: "Node 05: Plan Hypotheses",
+          badge: "QUEUED",
+          badgeClass: "bg-surface-container-highest text-on-surface-variant",
+          desc: "Autonomous LLM reasoning engine will formulate 3 remediation paths once dependency graph resolution finishes.",
+          started: "Pending Node 04",
+          finished: "Pending",
+          duration: "--",
+          worker: "unassigned",
+          evidence: "0 hypotheses",
+          logs: [
+            "[PENDING] Awaiting code graph output schema...",
+            "[INFO] Reasoning model: Claude 3.5 Sonnet / High-Reasoning Profile"
+          ]
+        },
+        6: {
+          title: "Node 06: Run Tests",
+          badge: "QUEUED",
+          badgeClass: "bg-surface-container-highest text-on-surface-variant",
+          desc: "Will execute regression test suites in ephemeral firecracker microVM containers to validate candidate patches.",
+          started: "Pending Node 05",
+          finished: "Pending",
+          duration: "--",
+          worker: "unassigned",
+          evidence: "0 test runs",
+          logs: [
+            "[STANDBY] Pytest container pre-warmed",
+            "[STANDBY] Memory profiler daemon attached"
+          ]
+        },
+        7: {
+          title: "Node 07: Evidence Report",
+          badge: "LOCKED",
+          badgeClass: "bg-surface-container-highest text-on-surface-variant",
+          desc: "Executive summary, root cause demonstration, and single-click pull request generation for engineer approval.",
+          started: "Pending Pipeline",
+          finished: "Pending",
+          duration: "--",
+          worker: "unassigned",
+          evidence: "Final synthesis locked",
+          logs: [
+            "[LOCKED] Awaiting test validation confirmation."
+          ]
+        }
+      };
+
+      const nodeElements = document.querySelectorAll('.node-card');
+      const titleEl = document.getElementById('inspector-title');
+      const badgeEl = document.getElementById('inspector-badge');
+      const descEl = document.getElementById('inspector-desc');
+      const metaStarted = document.getElementById('meta-started');
+      const metaFinished = document.getElementById('meta-finished');
+      const metaDuration = document.getElementById('meta-duration');
+      const metaWorker = document.getElementById('meta-worker');
+      const metaEvidence = document.getElementById('meta-evidence');
+      const logsContainer = document.getElementById('inspector-logs');
+
+      nodeElements.forEach(card => {
+        card.addEventListener('click', () => {
+          const id = card.getAttribute('data-node-id');
+          const data = nodeData[id];
+          if (!data) return;
+
+          nodeElements.forEach(n => {
+            n.classList.remove('ring-2', 'ring-primary', 'neo-shadow-lg');
+            n.classList.add('neo-shadow');
+          });
+
+          card.classList.remove('neo-shadow');
+          card.classList.add('ring-2', 'ring-primary', 'neo-shadow-lg');
+
+          titleEl.textContent = data.title;
+          badgeEl.textContent = data.badge;
+          badgeEl.className = `font-mono text-[10px] font-bold px-2 py-0.5 border border-outline ${data.badgeClass}`;
+          descEl.textContent = data.desc;
+          metaStarted.textContent = data.started;
+          metaFinished.textContent = data.finished;
+          metaDuration.textContent = data.duration;
+          metaWorker.textContent = data.worker;
+          metaEvidence.textContent = data.evidence;
+
+          logsContainer.innerHTML = '';
+          data.logs.forEach(line => {
+            const p = document.createElement('p');
+            if (line.includes('Found') || line.includes('OOM')) {
+              p.className = 'text-secondary bg-secondary-container px-1 py-0.5 border border-outline font-bold';
+            } else if (line.includes('Parsing') || line.includes('matches')) {
+              p.className = 'text-primary font-bold';
+            } else {
+              p.className = 'text-on-surface-variant';
+            }
+            p.textContent = line;
+            logsContainer.appendChild(p);
+          });
+        });
+      });
+
+      // Zoom Toolbar handlers
+      const container = document.getElementById('flow-canvas-container');
+      let currentScale = 1.0;
+
+      document.getElementById('btn-zoom-in')?.addEventListener('click', () => {
+        currentScale = Math.min(currentScale + 0.1, 1.3);
+        applyScale();
+      });
+
+      document.getElementById('btn-zoom-out')?.addEventListener('click', () => {
+        currentScale = Math.max(currentScale - 0.1, 0.75);
+        applyScale();
+      });
+
+      document.getElementById('btn-reset')?.addEventListener('click', () => {
+        currentScale = 1.0;
+        applyScale();
+      });
+
+      document.getElementById('btn-fit')?.addEventListener('click', () => {
+        container.scrollTo({ left: 450, top: 50, behavior: 'smooth' });
+      });
+
+      function applyScale() {
+        const graphWrapper = container.querySelector('.relative.z-10');
+        if (graphWrapper) {
+          graphWrapper.style.transformOrigin = 'left top';
+          graphWrapper.style.transform = `scale(${currentScale})`;
+        }
+      }
+
+      // Live timer counter
+      let seconds = 194;
+      setInterval(() => {
+        seconds++;
+        const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+        const s = (seconds % 60).toString().padStart(2, '0');
+        const timerEl = document.getElementById('investigation-timer');
+        if (timerEl) {
+          timerEl.textContent = `${m}m ${s}s elapsed`;
+        }
+      }, 1000);
+    })();
+  </script>
+
+
+</body></html>

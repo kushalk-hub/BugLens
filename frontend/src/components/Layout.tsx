@@ -14,8 +14,6 @@ import {
   ChevronRight,
   Plus,
   Bell,
-  HelpCircle,
-  Zap,
   Menu,
   X,
 } from 'lucide-react';
@@ -30,7 +28,7 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { to: '/', icon: <LayoutDashboard className="w-4 h-4" />, label: 'Overview', end: true },
-  { to: '/submit', icon: <Bug className="w-4 h-4" />, label: 'Investigate Bug' },
+  { to: '/submit', icon: <Bug className="w-4 h-4" />, label: 'Triage Bug' },
   { to: '/investigations', icon: <Search className="w-4 h-4" />, label: 'Investigations' },
   { to: '/repositories', icon: <GitBranch className="w-4 h-4" />, label: 'Repositories' },
   { to: '/graph', icon: <Network className="w-4 h-4" />, label: 'Code Intelligence' },
@@ -65,20 +63,19 @@ export function Layout() {
       >
         {/* Logo */}
         <div className="flex h-14 items-center justify-between px-3 border-b border-border shrink-0">
-          {!collapsed && (
+          {!collapsed ? (
             <div className="flex items-center gap-2 min-w-0">
               <div className="w-6 h-6 rounded bg-accent-green flex items-center justify-center shrink-0 shadow-glow-green-sm">
-                <Zap className="w-3.5 h-3.5 text-bg-base" />
+                <span className="text-xs font-bold text-bg-base">B</span>
               </div>
-              <div className="min-w-0">
-                <span className="text-sm font-bold text-text-primary leading-none block">BugLens</span>
-                <span className="text-[9px] text-text-muted uppercase tracking-widest leading-none">AI Platform</span>
-              </div>
+              <span className="text-sm font-bold text-text-primary leading-none">BugLens</span>
+              <span className="rounded border border-border bg-bg-elevated px-1.5 py-0.5 font-mono text-[10px] text-text-muted">
+                v0.1.0
+              </span>
             </div>
-          )}
-          {collapsed && (
+          ) : (
             <div className="w-6 h-6 rounded bg-accent-green flex items-center justify-center shrink-0 shadow-glow-green-sm mx-auto">
-              <Zap className="w-3.5 h-3.5 text-bg-base" />
+              <span className="text-xs font-bold text-bg-base">B</span>
             </div>
           )}
           <button
@@ -98,7 +95,7 @@ export function Layout() {
           <button
             onClick={() => navigate('/submit')}
             className={cn(
-              'w-full flex items-center gap-2 rounded-md bg-accent-green/10 border border-accent-green/25 text-accent-green text-xs font-medium hover:bg-accent-green/20 hover:border-accent-green/40 transition-all',
+              'w-full flex items-center gap-2 rounded-md bg-accent-green/10 border border-accent-green/25 text-accent-green text-xs font-medium hover:bg-accent-green/20 hover:border-accent-green/40 transition-all active:translate-x-[1px] active:translate-y-[1px]',
               collapsed ? 'justify-center p-2' : 'px-3 py-2'
             )}
           >
@@ -108,7 +105,7 @@ export function Layout() {
         </div>
 
         {/* Nav */}
-        <nav className="flex-1 overflow-y-auto px-2 py-1 space-y-0.5">
+        <nav aria-label="Main Navigation" className="flex-1 overflow-y-auto px-2 py-1 space-y-0.5">
           {navItems.map((item) => (
             <NavLink
               key={item.to}
@@ -117,7 +114,7 @@ export function Layout() {
               title={collapsed ? item.label : undefined}
               className={({ isActive }) =>
                 cn(
-                  'flex items-center gap-2.5 rounded-md px-2 py-2 text-xs font-medium transition-all group',
+                  'flex items-center gap-2.5 rounded-md px-2 py-2 text-xs font-medium transition-all group active:translate-x-[1px] active:translate-y-[1px]',
                   isActive
                     ? 'bg-accent-green/10 text-accent-green border-l-2 border-accent-green pl-1.5'
                     : 'text-text-secondary hover:text-text-primary hover:bg-bg-hover border-l-2 border-transparent pl-1.5',
@@ -125,30 +122,30 @@ export function Layout() {
                 )
               }
             >
-              {item.icon}
-              {!collapsed && <span className="truncate">{item.label}</span>}
+              {({ isActive }) => (
+                <>
+                  {item.icon}
+                  {!collapsed && <span className="truncate">{item.label}</span>}
+                  {!collapsed && isActive && <span className="ml-auto w-1.5 h-1.5 rounded-full bg-accent-green shrink-0" />}
+                </>
+              )}
             </NavLink>
           ))}
         </nav>
 
-        {/* Bottom */}
-        <div className="border-t border-border px-2 py-2 space-y-1">
-          <button
-            className={cn(
-              'w-full flex items-center gap-2 px-2 py-1.5 rounded text-text-muted hover:text-text-primary hover:bg-bg-hover text-xs transition-colors',
-              collapsed && 'justify-center'
-            )}
-            title="Help"
-          >
-            <HelpCircle className="w-4 h-4 shrink-0" />
-            {!collapsed && <span>Help</span>}
-          </button>
+        {/* Bottom build block (neutral: no fake identity) */}
+        <div className="border-t border-border px-2 py-2">
+          {!collapsed && (
+            <div className="rounded border border-border bg-bg-base px-2 py-1.5 font-mono text-[10px] text-text-muted">
+              Local demo build
+            </div>
+          )}
         </div>
       </aside>
 
       {mobileOpen && <button aria-label="Close navigation" onClick={() => setMobileOpen(false)} className="fixed inset-0 z-30 bg-black/60 md:hidden" />}
       <aside className={cn('fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-border bg-bg-surface shadow-2xl transition-transform md:hidden', mobileOpen ? 'translate-x-0' : '-translate-x-full')}>
-        <div className="flex h-14 items-center justify-between border-b border-border px-4"><div className="flex items-center gap-2"><div className="flex h-7 w-7 items-center justify-center rounded bg-accent-green text-bg-base"><Zap className="h-4 w-4"/></div><span className="text-sm font-semibold text-text-primary">BugLens</span></div><button onClick={() => setMobileOpen(false)} aria-label="Close navigation" className="text-text-muted"><X className="h-4 w-4"/></button></div>
+        <div className="flex h-14 items-center justify-between border-b border-border px-4"><div className="flex items-center gap-2"><div className="flex h-7 w-7 items-center justify-center rounded bg-accent-green text-bg-base font-bold">B</div><span className="text-sm font-semibold text-text-primary">BugLens</span></div><button onClick={() => setMobileOpen(false)} aria-label="Close navigation" className="text-text-muted"><X className="h-4 w-4"/></button></div>
         <button onClick={() => navigate('/submit')} className="mx-3 mt-3 flex items-center gap-2 rounded-md border border-accent-green/25 bg-accent-green/10 px-3 py-2 text-xs font-medium text-accent-green"><Plus className="h-4 w-4"/>New investigation</button>
         <nav className="space-y-1 px-2 py-3">{navItems.map((item) => <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => cn('flex items-center gap-3 rounded-md px-3 py-2.5 text-xs transition', isActive ? 'bg-accent-green/10 text-accent-green' : 'text-text-secondary hover:bg-bg-hover hover:text-text-primary')}>{item.icon}{item.label}</NavLink>)}</nav>
       </aside>
@@ -172,6 +169,12 @@ export function Layout() {
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              onClick={() => navigate('/submit')}
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-md bg-purple-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-purple-400 transition-all active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
+            >
+              <Plus className="w-3.5 h-3.5" /> Triage Bug
+            </button>
             <div className="flex items-center gap-1.5 text-xs text-text-muted bg-bg-base border border-border rounded-full px-2.5 py-1">
               <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
               <span>API status in overview</span>
