@@ -68,6 +68,13 @@ data/raw/
 data/processed/
 !data/sample_app.log
 
+# --- Docker (local deployment simulation; use console setup instead) ---
+docker-compose.yml
+docker-compose.prod.yml
+docker/
+Dockerfile*
+*.dockerignore
+
 # --- OS / editor ---
 .DS_Store
 Thumbs.db

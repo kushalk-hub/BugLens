@@ -48,15 +48,14 @@ The system is intentionally structured as a modular app with separate concerns a
 - `database/` — schema and migrations
 - `shared/` — shared contracts and enums
 
-## Production-ready Docker setup
+## Console setup (no Docker)
 
-This repository supports a production-style Docker setup using a PostgreSQL database and an nginx-served frontend build. The stack is started with the override file `docker-compose.prod.yml` on top of the base compose file.
+BugLens runs from the console. Docker files are gitignored; do not use Docker for local setup.
 
 ### Prerequisites
 
-- Docker Desktop or Docker Engine installed
-- Docker Compose available
-- A local copy of this repository
+- Python 3.11+ (3.12 recommended for OpenHands SDK)
+- Node.js 18+ / npm
 - Optional: `OPENROUTER_API_KEY` if you want to use the real LLM provider instead of the heuristic fallback
 
 ### 1) Create environment variables
@@ -67,50 +66,27 @@ Copy the example file:
 cp .env.example .env
 ```
 
-Then review and update the values for your local environment, especially:
+Then review and update values for your local environment, especially:
 
-- `POSTGRES_USER`
-- `POSTGRES_PASSWORD`
-- `POSTGRES_DB`
-- `LLM_PROVIDER`
+- `DATABASE_URL` (default SQLite: `sqlite:///./buglens.db`)
+- `LLM_PROVIDER` (`heuristic` default; `openrouter` for real LLM)
 - `OPENROUTER_API_KEY`
 - `OPENROUTER_MODEL`
-- `CORS_ALLOW_ORIGINS`
+- `SAMPLE_REPO_PATH`
 
-The default production override expects a Postgres-backed application and uses a same-origin frontend API flow.
-
-### 2) Start the production-style stack
-
-From the repository root:
+### 2) Python and package setup
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+python -m venv .venv
+./.venv/Scripts/Activate.ps1   # Windows PowerShell
+python -m pip install --upgrade pip
+pip install -e .
 ```
 
-This starts:
-
-- PostgreSQL on `localhost:5432`
-- Backend API on `localhost:8000`
-- Frontend served via nginx on `http://localhost:8080`
-
-### 3) Check the service status
+### 3) Run the backend
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.prod.yml ps
-```
-
-Expected behavior:
-
-- `postgres` healthy
-- `backend` running
-- `frontend` running and serving the built app
-
-### 4) Validate the app
-
-Frontend:
-
-```text
-http://localhost:8080
+uvicorn backend.app.main:app --reload
 ```
 
 Backend health:
@@ -119,26 +95,12 @@ Backend health:
 curl http://localhost:8000/api/v1/health
 ```
 
-### 5) Stop the stack
+### 4) Run the frontend
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.prod.yml down
-```
-
-If you want to remove the database volume as well:
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.prod.yml down -v
-```
-
-## Local development vs production-style run
-
-### Local development
-
-Use the default compose file when you want the dev frontend and live source mounting:
-
-```bash
-docker compose up -d --build
+cd frontend
+npm install
+npm run dev
 ```
 
 Then open:
@@ -146,18 +108,9 @@ Then open:
 - Frontend: `http://localhost:5173`
 - Backend: `http://localhost:8000`
 
-### Production-style run
+### 5) Stop
 
-Use the production override when you want:
-
-- nginx-served production frontend build
-- same-origin `/api` proxying
-- PostgreSQL-backed runtime configuration
-- closer alignment with deployment behavior
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
-```
+Stop the backend (Ctrl+C) and frontend (Ctrl+C). SQLite DB file `buglens.db` persists locally.
 
 ## Branching and commit workflow
 
