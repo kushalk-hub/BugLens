@@ -14,8 +14,8 @@ def test_checkout_revision_isolates_host_checkout():
     host_sha = current_sha(repo)
     ws = checkout_revision(repo, "0531668")  # buggy-baseline commit
     assert (Path(ws) / "src" / "tinyroute").is_dir()
-    # host checkout working tree must be unchanged
-    assert subprocess.run(["git", "-C", "sample_repo", "status", "--porcelain"],
+    # host checkout working tree must be unchanged (ignore untracked like __pycache__)
+    assert subprocess.run(["git", "-C", "sample_repo", "status", "--porcelain", "--untracked-files=no"],
                           capture_output=True, text=True).stdout.strip() == ""
     assert host_sha  # non-empty
 

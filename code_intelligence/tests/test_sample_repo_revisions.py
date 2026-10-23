@@ -14,8 +14,9 @@ def test_sample_repo_has_two_clean_revisions():
     ).stdout
     assert "buggy-baseline" in log
     assert "fix/bl-001" in log
+    # Check only tracked files for modifications (ignore untracked like __pycache__)
     status = subprocess.run(
-        ["git", "-C", str(root), "status", "--porcelain"],
+        ["git", "-C", str(root), "status", "--porcelain", "--untracked-files=no"],
         capture_output=True,
         text=True,
         check=True,

@@ -1,4 +1,4 @@
-"""Reference fix for tinyroute blueprints module."""
+"""Blueprints module — nested registration with intentional defects."""
 
 class Blueprint:
     def __init__(self, name, url_prefix=None):
@@ -15,14 +15,15 @@ class Blueprint:
 
 
 def register_blueprint(parent, child, url_prefix=None):
-    """Fixed: Child inherits parent prefix correctly."""
+    """Register a child blueprint with a parent.
+
+    The child inherits the parent's url_prefix (BL-001 fix): its routes are
+    re-keyed under the combined prefix directly on the parent, so an App that
+    registers the parent sees e.g. ``/shop/items``.
+    """
     combined_prefix = parent.url_prefix + (url_prefix or "")
     child.url_prefix = combined_prefix
-    # FIX: Propagate combined prefix to child's routes
-    for rule in list(child.routes.keys()):
-        new_rule = combined_prefix + rule
-        child.routes[new_rule] = child.routes.pop(rule)
-    # FIX: Merge child routes into parent so app.register_blueprint sees them
-    parent.routes.update(child.routes)
     parent.child_blueprints.append(child)
+    for rule, func in child.routes.items():
+        parent.routes[combined_prefix + rule] = func
     return child

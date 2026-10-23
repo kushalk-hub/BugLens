@@ -22,5 +22,7 @@ def register_blueprint(parent, child, url_prefix=None):
     for rule in list(child.routes.keys()):
         new_rule = combined_prefix + rule
         child.routes[new_rule] = child.routes.pop(rule)
+    # FIX: Merge child routes into parent so app.register_blueprint sees them
+    parent.routes.update(child.routes)
     parent.child_blueprints.append(child)
     return child
