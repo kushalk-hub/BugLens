@@ -25,8 +25,8 @@ def decide(facts: VerificationFacts, policy: VerdictPolicy) -> VerificationStatu
 
     Decision table (strict):
     - VERIFIED: candidate PASSED ∧ target passed ∧ integrity all true ∧ same command ∧ same policy
-    - NOT_VERIFIED: baseline FAILED ∧ candidate FAILED (fix did not work), or candidate target failed
-    - NEEDS_REVIEW: any integrity flag false, or command/policy mismatch
+    - NOT_VERIFIED: baseline FAILED ∧ candidate FAILED (fix did not work)
+    - NEEDS_REVIEW: any integrity flag false, or command/policy mismatch, or target test did not pass
     - BLOCKED: run could not execute (timeout, repo missing, sandbox down) → INCONCLUSIVE outcome
     """
     # Blocked: run could not execute
@@ -38,10 +38,12 @@ def decide(facts: VerificationFacts, policy: VerdictPolicy) -> VerificationStatu
         return VerificationStatus.NOT_VERIFIED
 
     # Candidate passed — now check integrity and policy
-    if not facts.target_passed:
-        return VerificationStatus.NOT_VERIFIED
-
+    # Tampering or missing target test → NEEDS_REVIEW (not NOT_VERIFIED)
     if not facts.integrity_all_true:
+        return VerificationStatus.NEEDS_REVIEW
+
+    # Target test must pass
+    if not facts.target_passed:
         return VerificationStatus.NEEDS_REVIEW
 
     if policy.require_same_command and not facts.same_command:
