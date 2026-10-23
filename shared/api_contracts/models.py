@@ -204,6 +204,14 @@ class InvestigationPlan(BaseModel):
     llm_calls: list[LLMCallTelemetry] = Field(default_factory=list)
 
 
+class TestOutcomeDetail(BaseModel):
+    """Per-test outcome detail from JUnit XML or similar."""
+    node_id: str
+    status: str  # "passed", "failed", "skipped", "error"
+    duration_ms: int | None = None
+    message: str | None = None
+
+
 class TestRun(BaseModel):
     command: str
     commit_sha: str
@@ -218,6 +226,7 @@ class TestRun(BaseModel):
     error: str | None = None
     started_at: datetime | None = None
     finished_at: datetime | None = None
+    per_test: list[TestOutcomeDetail] = Field(default_factory=list)
 
 
 class CodeEvidence(BaseModel):

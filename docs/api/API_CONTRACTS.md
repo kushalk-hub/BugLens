@@ -47,6 +47,17 @@ These are defined once in `shared/enums/status.py` and must not be re-declared a
 | `NOT_RUN` | No test was executed |
 | `INCONCLUSIVE` | Ran but result is ambiguous (e.g. collection error, timeout) |
 
+### TestOutcomeDetail (new in Phase 2)
+
+Per-test outcome detail from JUnit XML, attached to `TestRun.per_test`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `node_id` | string | pytest-style node id, e.g. `tests.test_blueprints::TestNestedBlueprintPrefix::test_child_inherits_parent_prefix` |
+| `status` | string | One of `passed`, `failed`, `skipped`, `error` |
+| `duration_ms` | integer \| null | Test duration in milliseconds |
+| `message` | string \| null | Failure/error/skip message if applicable |
+
 ### VerificationStatus
 
 | Value | Meaning |
@@ -331,7 +342,11 @@ Retrieve the structured report.
       "stderr": "",
       "error": null,
       "started_at": "2026-10-12T09:30:07Z",
-      "finished_at": "2026-10-12T09:30:09Z"
+      "finished_at": "2026-10-12T09:30:09Z",
+      "per_test": [
+        { "node_id": "tests.test_pricing::test_calculate_total", "status": "failed", "duration_ms": 45, "message": "assert 110 == 100" },
+        { "node_id": "tests.test_pricing::test_discount", "status": "passed", "duration_ms": 12 }
+      ]
     }
   ],
   "limitations": [

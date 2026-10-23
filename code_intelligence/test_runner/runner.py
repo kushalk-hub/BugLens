@@ -1,16 +1,19 @@
 """Bounded runner for the fixed sample-repository test command."""
+
 from __future__ import annotations
 
 import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import UTC, datetime
 from pathlib import Path
 
 from code_intelligence.test_runner.allowlist import validate_test_command
-from shared.api_contracts.models import TestRun
+from code_intelligence.test_runner.junit_parser import parse_junit_xml
+from shared.api_contracts.models import TestRun, TestOutcomeDetail
 from shared.enums.status import TestOutcome
 
 
@@ -50,6 +53,7 @@ def run_tests(repo_root: str | Path, command: str, commit_sha: str = "") -> Test
         raise ValueError("Configured sample repository is unavailable")
     started = datetime.now(UTC)
     timer = time.monotonic()
+    junit_path = None
     try:
         env = os.environ.copy()
         # pytest >=9 with -q suppresses the final summary line on all-pass
@@ -57,16 +61,36 @@ def run_tests(repo_root: str | Path, command: str, commit_sha: str = "") -> Test
         # PYTEST_ADDOPTS is processed before CLI args, so one -v here nets the
         # -q out to default verbosity, which always prints the summary.
         env["PYTEST_ADDOPTS"] = "-v -p no:cacheprovider"
-        result = subprocess.run([sys.executable, "-m", *tokens], cwd=root, capture_output=True, text=True,
+
+        # Create temp file for JUnit XML output
+        with tempfile.NamedTemporaryFile(suffix=".xml", delete=False) as tmp:
+            junit_path = tmp.name
+
+        # Append --junitxml to the command tokens
+        test_tokens = [sys.executable, "-m", *tokens, f"--junitxml={junit_path}"]
+        result = subprocess.run(test_tokens, cwd=root, capture_output=True, text=True,
             timeout=min(60, max(1, int(os.getenv("TEST_TIMEOUT_SECONDS", "60")))), check=False, env=env)
         out = result.stdout[-20000:]
         err = result.stderr[-20000:]
         parsed, failed_n, skipped_n = _parse_pytest_summary(out)
+
+        # Parse JUnit XML for per-test outcomes
+        per_test = []
+        if junit_path and Path(junit_path).exists():
+            try:
+                per_test = parse_junit_xml(junit_path)
+            except Exception:
+                per_test = []
+            finally:
+                Path(junit_path).unlink(missing_ok=True)
+
         return TestRun(command=command, commit_sha=commit_sha, outcome=TestOutcome.PASSED if result.returncode == 0 else TestOutcome.FAILED,
             exit_code=result.returncode, passed=parsed,
             failed=failed_n, skipped=skipped_n,
-            duration_ms=int((time.monotonic()-timer)*1000), stdout=out, stderr=err, started_at=started, finished_at=datetime.now(UTC))
+            duration_ms=int((time.monotonic()-timer)*1000), stdout=out, stderr=err, started_at=started, finished_at=datetime.now(UTC), per_test=per_test)
     except subprocess.TimeoutExpired as exc:
+        if junit_path:
+            Path(junit_path).unlink(missing_ok=True)
         return TestRun(command=command, commit_sha=commit_sha, outcome=TestOutcome.INCONCLUSIVE,
             duration_ms=int((time.monotonic()-timer)*1000), stdout=str(exc.stdout or "")[-20000:], stderr=str(exc.stderr or "")[-20000:],
             error="Test command timed out.", started_at=started, finished_at=datetime.now(UTC))
