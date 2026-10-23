@@ -65,6 +65,10 @@ Per-test outcome detail from JUnit XML, attached to `TestRun.per_test`.
 | `VERIFIED` | Evidence and policy support the claim |
 | `NOT_VERIFIED` | Evidence and policy do not support the claim |
 | `NEEDS_REVIEW` | Insufficient or conflicting evidence; a human must decide |
+| `BLOCKED` | The verification run could not execute (timeout, repo missing, sandbox down) |
+
+> **Rule:** verification status is computed by a deterministic function. A passing test alone never
+> yields `VERIFIED`. `BLOCKED` indicates the sandbox/run could not execute, not a judgment on the fix.
 
 > **Rule:** verification status is computed by a deterministic function. A passing test alone never
 > yields `VERIFIED`.
