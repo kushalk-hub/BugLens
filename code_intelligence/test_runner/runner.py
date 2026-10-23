@@ -49,8 +49,11 @@ def run_tests(repo_root: str | Path, command: str, commit_sha: str = "") -> Test
             started_at=datetime.now(UTC), finished_at=datetime.now(UTC))
     tokens = command.split()
     root = Path(repo_root).resolve()
-    if not root.is_dir() or not (root / "tests" / "test_blueprints.py").is_file():
-        raise ValueError("Configured sample repository is unavailable")
+    if not root.is_dir():
+        raise ValueError(f"Repository not found or not a directory: {repo_root}")
+    # Verify it's a git repository (has .git)
+    if not (root / ".git").exists():
+        raise ValueError(f"Not a git repository: {repo_root}")
     started = datetime.now(UTC)
     timer = time.monotonic()
     junit_path = None

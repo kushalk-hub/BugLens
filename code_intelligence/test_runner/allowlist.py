@@ -1,6 +1,6 @@
 """Test command allowlist validator.
 
-Validates that test commands are safe pytest invocations within the sample repository.
+Validates that test commands are safe pytest invocations within a repository.
 """
 
 from __future__ import annotations
@@ -67,7 +67,7 @@ def _is_absolute_path(path: str) -> bool:
 
 
 def _validate_path(path: str) -> tuple[bool, str]:
-    """Validate that a path is within sample_repo and safe."""
+    """Validate that a path is safe (no traversal, no absolute paths)."""
     if _is_absolute_path(path):
         return False, f"Absolute paths not allowed: {path}"
     if _contains_path_traversal(path):
@@ -75,13 +75,7 @@ def _validate_path(path: str) -> tuple[bool, str]:
     # Home directory expansion
     if path.startswith("~") or "~" in path.split(os.sep):
         return False, f"Home directory expansion not allowed: {path}"
-    # Allow paths relative to sample_repo root (no sample_repo/ prefix
-    # needed when running from within)
-    # Also allow explicit sample_repo/ prefix
-    if path.startswith("sample_repo/") or path.startswith("sample_repo\\"):
-        return True, ""
-    # Allow relative paths without traversal (e.g., tests/test_file.py)
-    # These are relative to the sample_repo root when cwd is sample_repo
+    # Allow any relative path without traversal (e.g., tests/test_file.py, src/, etc.)
     return True, ""
 
 
