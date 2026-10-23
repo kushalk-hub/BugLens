@@ -53,7 +53,7 @@ CREATE TABLE IF NOT EXISTS bug_reports (
     repro_steps      text CHECK (repro_steps IS NULL OR char_length(repro_steps) <= 5000),
     stack_trace      text CHECK (stack_trace IS NULL OR char_length(stack_trace) <= 20000),
     source           text NOT NULL DEFAULT 'MANUAL'
-                     CHECK (source IN ('MANUAL','JIRA','GITHUB_ISSUE','GITHUB_PR','CONFLUENCE','RCA')),
+                     CHECK (source IN ('MANUAL','JIRA','GITHUB_ISSUE','GITHUB_PR','CONFLUENCE','RCA','SYNTHETIC','BUGZILLA')),
     jira_key         text CHECK (jira_key IS NULL OR jira_key ~ '^[A-Z][A-Z0-9]+-[0-9]+$'),
     created_at       timestamptz NOT NULL DEFAULT now()
 );
@@ -66,7 +66,7 @@ CREATE INDEX IF NOT EXISTS idx_bug_reports_jira_key ON bug_reports (jira_key);
 CREATE TABLE IF NOT EXISTS indexed_documents (
     id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     source_type    text NOT NULL
-                   CHECK (source_type IN ('MANUAL','JIRA','GITHUB_ISSUE','GITHUB_PR','CONFLUENCE','RCA')),
+                   CHECK (source_type IN ('MANUAL','JIRA','GITHUB_ISSUE','GITHUB_PR','CONFLUENCE','RCA','SYNTHETIC','BUGZILLA')),
     external_id    text NOT NULL,
     title          text NOT NULL,
     body           text NOT NULL,
@@ -74,6 +74,17 @@ CREATE TABLE IF NOT EXISTS indexed_documents (
     affected_files text[] NOT NULL DEFAULT '{}',
     synthetic      boolean NOT NULL DEFAULT true,
     content_hash   text NOT NULL,
+
+    -- Document taxonomy and provenance (migration 0005).
+    -- document_type says WHAT the record is (BUG, COMMENT, LOG,
+    -- RESOLUTION_REPORT, CONFLUENCE, RCA, ISSUE, PR, MANUAL); source_type says
+    -- WHERE it came from. data_origin records 'synthetic' vs 'real'.
+    document_type      text,
+    data_origin        text NOT NULL DEFAULT 'real',
+    verification_status text,
+    related_bug_id     text,
+    source_uri         text,
+    ingest_batch       text,
 
     -- Source identity (source-aware retrieval) and structured metadata.
     source_system     text NOT NULL DEFAULT '',
@@ -105,6 +116,12 @@ CREATE INDEX IF NOT EXISTS idx_documents_title_trgm ON indexed_documents USING G
 CREATE INDEX IF NOT EXISTS idx_documents_source_type ON indexed_documents (source_type);
 CREATE INDEX IF NOT EXISTS idx_documents_embedding_status ON indexed_documents (embedding_status);
 CREATE INDEX IF NOT EXISTS idx_documents_source_modified ON indexed_documents (source_modified_at DESC);
+-- Provenance / taxonomy indexes (migration 0005).
+CREATE INDEX IF NOT EXISTS idx_documents_document_type  ON indexed_documents (document_type);
+CREATE INDEX IF NOT EXISTS idx_documents_data_origin    ON indexed_documents (data_origin);
+CREATE INDEX IF NOT EXISTS idx_documents_related_bug    ON indexed_documents (related_bug_id);
+CREATE INDEX IF NOT EXISTS idx_documents_verification   ON indexed_documents (verification_status);
+CREATE INDEX IF NOT EXISTS idx_documents_ingest_batch  ON indexed_documents (ingest_batch);
 -- ivfflat needs rows to train; created here with a modest list count. Tune later.
 CREATE INDEX IF NOT EXISTS idx_documents_embedding
     ON indexed_documents USING ivfflat (embedding vector_cosine_ops) WITH (lists = 100);
@@ -122,6 +139,12 @@ CREATE TABLE IF NOT EXISTS document_chunks (
     -- Same value set as indexed_documents.embedding_status.
     embedding_status text NOT NULL DEFAULT 'UNKNOWN',
     embedding_model  text,
+    -- Parent identity + provenance (migration 0005): a chunk is only usable as
+    -- evidence if you can still say which document it came from.
+    content_hash       text,
+    document_type      text,
+    parent_external_id text,
+    data_origin        text,
     created_at  timestamptz NOT NULL DEFAULT now(),
     UNIQUE (document_id, chunk_index)
 );
@@ -130,6 +153,108 @@ CREATE INDEX IF NOT EXISTS idx_chunks_embedding
     ON document_chunks USING ivfflat (embedding vector_cosine_ops) WITH (lists = 100);
 CREATE INDEX IF NOT EXISTS idx_chunks_heading_trgm
     ON document_chunks USING gin (heading gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS idx_chunks_content_hash  ON document_chunks (content_hash);
+CREATE INDEX IF NOT EXISTS idx_chunks_document_type ON document_chunks (document_type);
+
+-- ---------------------------------------------------------------------------
+-- Canonical synthetic bundle tables (migration 0005)
+--
+-- These hold the STRUCTURE of the relational synthetic bundle (a bug and its
+-- comments, logs, resolutions, investigations). They are not retrieval
+-- documents: the searchable corpus is the denormalised set in
+-- indexed_documents. Primary keys are the bundle's own stable ids, so
+-- re-ingestion upserts and can never duplicate a record.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS synthetic_bugs (
+    bug_id               text PRIMARY KEY,
+    issue_key            text,
+    project              text,
+    issue_type           text,
+    title                text NOT NULL,
+    description          text NOT NULL DEFAULT '',
+    priority             text,
+    assignee             text,
+    reporter             text,
+    labels               text[] NOT NULL DEFAULT '{}',
+    component            text,
+    environment          text,
+    error_message        text,
+    stack_trace          text,
+    status               text,
+    category             text,
+    source_uri           text,
+    source_url           text,
+    data_origin          text NOT NULL DEFAULT 'synthetic',
+    synthetic            boolean NOT NULL DEFAULT true,
+    created_at           timestamptz,
+    updated_at           timestamptz,
+    resolution_timestamp timestamptz,
+    ingested_at          timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS synthetic_bug_comments (
+    comment_id  text PRIMARY KEY,
+    bug_id      text NOT NULL REFERENCES synthetic_bugs (bug_id) ON DELETE CASCADE,
+    author      text,
+    body        text NOT NULL DEFAULT '',
+    created_at  timestamptz,
+    source_uri  text,
+    data_origin text NOT NULL DEFAULT 'synthetic',
+    ingested_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS synthetic_bug_logs (
+    log_id      text PRIMARY KEY,
+    bug_id      text NOT NULL REFERENCES synthetic_bugs (bug_id) ON DELETE CASCADE,
+    occurred_at timestamptz,
+    severity    text,
+    service     text,
+    message     text NOT NULL DEFAULT '',
+    stack_trace text,
+    request_id  text,
+    environment text,
+    source_uri  text,
+    data_origin text NOT NULL DEFAULT 'synthetic',
+    ingested_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS synthetic_bug_resolutions (
+    resolution_id         text PRIMARY KEY,
+    bug_id                text NOT NULL REFERENCES synthetic_bugs (bug_id) ON DELETE CASCADE,
+    root_cause            text,
+    resolution_description text,
+    affected_component    text,
+    verification_tests    text,
+    verification_result   text,
+    developer_approved    boolean,
+    resolution_status     text,
+    created_at            timestamptz,
+    source_uri            text,
+    data_origin           text NOT NULL DEFAULT 'synthetic',
+    ingested_at           timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS synthetic_bug_investigations (
+    investigation_id      text PRIMARY KEY,
+    bug_id                text NOT NULL REFERENCES synthetic_bugs (bug_id) ON DELETE CASCADE,
+    summary               text,
+    candidate_root_cause  text,
+    proposed_fix          text,
+    evidence_document_ids text[] NOT NULL DEFAULT '{}',
+    status                text,
+    created_at            timestamptz,
+    source_uri            text,
+    data_origin           text NOT NULL DEFAULT 'synthetic',
+    ingested_at           timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_synthetic_bugs_component        ON synthetic_bugs (component);
+CREATE INDEX IF NOT EXISTS idx_synthetic_bugs_category         ON synthetic_bugs (category);
+CREATE INDEX IF NOT EXISTS idx_synthetic_bugs_status           ON synthetic_bugs (status);
+CREATE INDEX IF NOT EXISTS idx_synthetic_comments_bug          ON synthetic_bug_comments (bug_id);
+CREATE INDEX IF NOT EXISTS idx_synthetic_logs_bug              ON synthetic_bug_logs (bug_id);
+CREATE INDEX IF NOT EXISTS idx_synthetic_resolutions_bug       ON synthetic_bug_resolutions (bug_id);
+CREATE INDEX IF NOT EXISTS idx_synthetic_investigations_bug    ON synthetic_bug_investigations (bug_id);
 
 -- ---------------------------------------------------------------------------
 -- source_references (retrieved document -> investigation, with provenance)
@@ -139,7 +264,7 @@ CREATE TABLE IF NOT EXISTS source_references (
     investigation_id uuid NOT NULL REFERENCES investigations (id) ON DELETE CASCADE,
     document_id      uuid REFERENCES indexed_documents (id) ON DELETE SET NULL,
     source_type      text NOT NULL
-                     CHECK (source_type IN ('MANUAL','JIRA','GITHUB_ISSUE','GITHUB_PR','CONFLUENCE','RCA')),
+                     CHECK (source_type IN ('MANUAL','JIRA','GITHUB_ISSUE','GITHUB_PR','CONFLUENCE','RCA','SYNTHETIC','BUGZILLA')),
     external_id      text,
     source_url       text,
     snippet          text NOT NULL,
@@ -302,6 +427,57 @@ ALTER TABLE document_chunks ADD COLUMN IF NOT EXISTS embedding_status text NOT N
 -- Additive columns (migration 0004). Retrieval diagnostics for the report.
 -- ---------------------------------------------------------------------------
 ALTER TABLE investigation_plans ADD COLUMN IF NOT EXISTS retrieval jsonb;
+
+-- ---------------------------------------------------------------------------
+-- Additive columns (migration 0005). Document taxonomy + provenance.
+-- Mirrors database/migrations/0005_synthetic_provenance.sql so re-running
+-- this file converges a pre-0005 database. Idempotent.
+-- ---------------------------------------------------------------------------
+ALTER TABLE indexed_documents ADD COLUMN IF NOT EXISTS document_type      text;
+ALTER TABLE indexed_documents ADD COLUMN IF NOT EXISTS data_origin        text;
+ALTER TABLE indexed_documents ADD COLUMN IF NOT EXISTS verification_status text;
+ALTER TABLE indexed_documents ADD COLUMN IF NOT EXISTS related_bug_id      text;
+ALTER TABLE indexed_documents ADD COLUMN IF NOT EXISTS source_uri          text;
+ALTER TABLE indexed_documents ADD COLUMN IF NOT EXISTS ingest_batch        text;
+
+ALTER TABLE document_chunks ADD COLUMN IF NOT EXISTS content_hash       text;
+ALTER TABLE document_chunks ADD COLUMN IF NOT EXISTS document_type      text;
+ALTER TABLE document_chunks ADD COLUMN IF NOT EXISTS parent_external_id text;
+ALTER TABLE document_chunks ADD COLUMN IF NOT EXISTS data_origin        text;
+
+-- Backfill provenance from the only signal the old schema had. Guarded by
+-- IS NULL so a re-run never overwrites a value corrected by
+-- scripts/repair_provenance.py.
+UPDATE indexed_documents
+   SET data_origin = CASE WHEN synthetic THEN 'synthetic' ELSE 'real' END
+ WHERE data_origin IS NULL;
+
+UPDATE indexed_documents SET document_type = 'ISSUE'
+ WHERE document_type IS NULL AND source_type IN ('JIRA','GITHUB_ISSUE','BUGZILLA');
+UPDATE indexed_documents SET document_type = 'PR'
+ WHERE document_type IS NULL AND source_type = 'GITHUB_PR';
+UPDATE indexed_documents SET document_type = 'CONFLUENCE'
+ WHERE document_type IS NULL AND source_type = 'CONFLUENCE';
+UPDATE indexed_documents SET document_type = 'RCA'
+ WHERE document_type IS NULL AND source_type = 'RCA';
+UPDATE indexed_documents SET document_type = 'MANUAL'
+ WHERE document_type IS NULL AND source_type = 'MANUAL';
+
+ALTER TABLE indexed_documents ALTER COLUMN data_origin SET NOT NULL;
+ALTER TABLE indexed_documents ALTER COLUMN data_origin SET DEFAULT 'real';
+
+-- Widen the source_type CHECKs to include the new enum members.
+ALTER TABLE indexed_documents DROP CONSTRAINT IF EXISTS indexed_documents_source_type_check;
+ALTER TABLE indexed_documents ADD CONSTRAINT indexed_documents_source_type_check
+    CHECK (source_type IN ('MANUAL','JIRA','GITHUB_ISSUE','GITHUB_PR','CONFLUENCE','RCA','SYNTHETIC','BUGZILLA'));
+
+ALTER TABLE source_references DROP CONSTRAINT IF EXISTS source_references_source_type_check;
+ALTER TABLE source_references ADD CONSTRAINT source_references_source_type_check
+    CHECK (source_type IN ('MANUAL','JIRA','GITHUB_ISSUE','GITHUB_PR','CONFLUENCE','RCA','SYNTHETIC','BUGZILLA'));
+
+ALTER TABLE bug_reports DROP CONSTRAINT IF EXISTS bug_reports_source_check;
+ALTER TABLE bug_reports ADD CONSTRAINT bug_reports_source_check
+    CHECK (source IN ('MANUAL','JIRA','GITHUB_ISSUE','GITHUB_PR','CONFLUENCE','RCA','SYNTHETIC','BUGZILLA'));
 
 -- ============================================================================
 -- End of schema

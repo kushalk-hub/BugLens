@@ -6,7 +6,7 @@ from collections.abc import Iterable
 
 import psycopg
 
-from retrieval.hybrid_search.filters import source_filter_clause
+from retrieval.hybrid_search.filters import DocumentFilters
 
 
 def search_keyword(
@@ -14,6 +14,7 @@ def search_keyword(
     query: str,
     top_k: int = 10,
     sources: Iterable[str] | None = None,
+    filters: DocumentFilters | None = None,
 ) -> list[tuple[str, float]]:
     """Return ``[(document_id, score)]`` ranked by ``ts_rank`` (descending).
 
@@ -23,7 +24,10 @@ def search_keyword(
 
     if not query or not query.strip():
         return []
-    filter_sql, filter_params = source_filter_clause(list(sources) if sources else None)
+    active = filters if filters is not None else DocumentFilters.build(sources=sources)
+    if sources is not None:
+        active = active.with_sources(sources)
+    filter_sql, filter_params = active.clause()
     rows = conn.execute(
         f"""
         SELECT id::text, ts_rank(tsv, plainto_tsquery('english', %s)) AS rank

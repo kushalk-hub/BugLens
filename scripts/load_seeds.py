@@ -51,6 +51,18 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="only load the first N rows (useful for large corpora)",
     )
+    parser.add_argument(
+        "--bulk",
+        action="store_true",
+        help="use the bulk write path (few statements per batch) — much faster "
+        "for corpora of thousands of documents",
+    )
+    parser.add_argument(
+        "--batch-size",
+        type=int,
+        default=2000,
+        help="documents per bulk batch (only used with --bulk)",
+    )
     parser.add_argument("--json", action="store_true", help="emit the report as JSON")
     return parser
 
@@ -59,14 +71,31 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
     with connect() as conn:
-        stats = load_seed_file(
-            conn,
-            args.seed,
-            embed=not args.no_embed,
-            limit=args.limit,
-            store_chunks=args.chunks,
-            force_reembed=args.reembed,
-        )
+        if args.bulk and args.seed.suffix.lower() == ".csv":
+            from retrieval.indexing.loader import load_seed_documents_csv_bulk
+
+            def _progress(number: int, total: int) -> None:
+                print(f"  batch {number}/{total}", flush=True)
+
+            stats = load_seed_documents_csv_bulk(
+                conn,
+                args.seed,
+                embed=not args.no_embed,
+                limit=args.limit,
+                store_chunks=args.chunks,
+                force_reembed=args.reembed,
+                batch_size=args.batch_size,
+                progress=_progress,
+            )
+        else:
+            stats = load_seed_file(
+                conn,
+                args.seed,
+                embed=not args.no_embed,
+                limit=args.limit,
+                store_chunks=args.chunks,
+                force_reembed=args.reembed,
+            )
 
     if args.json:
         import json

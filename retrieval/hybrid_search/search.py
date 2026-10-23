@@ -25,7 +25,8 @@ import psycopg
 
 from retrieval.config import get_settings
 from retrieval.db import connect, fetch_documents_by_ids, insert_source_reference
-from retrieval.hybrid_search.filters import normalize_sources
+from retrieval.explanations import build_explanation
+from retrieval.hybrid_search.filters import DocumentFilters, normalize_sources
 from retrieval.hybrid_search.fuzzy import search_fuzzy
 from retrieval.hybrid_search.keyword import search_keyword
 from retrieval.hybrid_search.rrf import normalize_scores, rrf
@@ -62,6 +63,8 @@ _SOURCE_LABELS = {
     "GITHUB_PR": "GitHub pull request",
     "CONFLUENCE": "Confluence",
     "RCA": "RCA",
+    "SYNTHETIC": "synthetic corpus",
+    "BUGZILLA": "Bugzilla",
 }
 
 
@@ -256,25 +259,41 @@ def _run_stages(
     conn: psycopg.Connection,
     query: str,
     limit: int,
-    sources: list[str] | None,
+    filters: DocumentFilters,
     *,
     semantic_limit: int | None = None,
-) -> tuple[list[list[str]], list[StageReport], dict[str, str]]:
-    """Run each retriever, isolating failures so one broken stage never sinks all."""
+) -> tuple[
+    list[tuple[str, list[str]]],
+    list[StageReport],
+    dict[str, str],
+    dict[str, float],
+]:
+    """Run each retriever, isolating failures so one broken stage never sinks all.
+
+    Returns ``(rankings, stages, sections, similarities)``.
+
+    ``rankings`` pairs each stage's **method** with its ordered document ids.
+    Pairing the method with the ranking is what keeps the fusion weights
+    aligned: a stage that fails must never shift another stage's weight onto
+    its list. (Looking the weight up by position silently re-weighted keyword
+    results with the vector weight whenever the vector stage failed.)
+    """
 
     stages: list[StageReport] = []
-    rankings: list[list[str]] = []
+    rankings: list[tuple[str, list[str]]] = []
     sections: dict[str, str] = {}
+    similarities: dict[str, float] = {}
 
     def _record(method: str, results: list[tuple[str, float]]) -> None:
-        rankings.append([doc_id for doc_id, _ in results])
+        rankings.append((method, [doc_id for doc_id, _ in results]))
         stages.append(StageReport(method=method, candidates=len(results)))
 
     try:
         scored, section_map = search_semantic_with_sections(
-            conn, query, semantic_limit or limit, sources
+            conn, query, semantic_limit or limit, filters=filters
         )
         sections = section_map
+        similarities = {doc_id: similarity for doc_id, similarity in scored}
         _record(RetrievalMethod.VECTOR, scored)
     except Exception as exc:  # noqa: BLE001 - a broken embedder must not kill search
         logger.exception("semantic retrieval failed")
@@ -288,7 +307,7 @@ def _run_stages(
         (RetrievalMethod.FUZZY, search_fuzzy),
     ):
         try:
-            _record(method, runner(conn, query, limit, sources))
+            _record(method, runner(conn, query, limit, filters=filters))
         except Exception as exc:  # noqa: BLE001
             logger.exception("%s retrieval failed", method)
             stages.append(
@@ -296,7 +315,7 @@ def _run_stages(
                             error=f"{type(exc).__name__}: {exc}")
             )
 
-    return rankings, stages, sections
+    return rankings, stages, sections, similarities
 
 
 def search_history_detailed(
@@ -306,6 +325,11 @@ def search_history_detailed(
     *,
     investigation_id: str | None = None,
     sources: Iterable[str] | None = None,
+    document_types: Iterable[str] | None = None,
+    data_origins: Iterable[str] | None = None,
+    verification_status: Iterable[str] | str | None = None,
+    related_bug_id: str | None = None,
+    component: str | None = None,
 ) -> RetrievalOutcome:
     """Run the full hybrid pipeline and return every diagnostic it produced."""
 
@@ -322,6 +346,18 @@ def search_history_detailed(
     normalized_sources = normalize_sources(sources)
     outcome.sources_requested = normalized_sources
 
+    if isinstance(verification_status, str):
+        verification_status = [verification_status]
+
+    filters = DocumentFilters.build(
+        sources=normalized_sources,
+        document_types=document_types,
+        data_origins=data_origins,
+        verification_statuses=verification_status,
+        related_bug_id=related_bug_id,
+        component=component,
+    )
+
     owns_connection = conn is None
     active = conn if conn is not None else connect()
     try:
@@ -335,8 +371,8 @@ def search_history_detailed(
         semantic_limit = limit
         if settings.retrieval_vector_candidate_limit:
             semantic_limit = min(limit, settings.retrieval_vector_candidate_limit)
-        rankings, stages, sections = _run_stages(
-            active, query, limit, normalized_sources, semantic_limit=semantic_limit
+        rankings, stages, sections, similarities = _run_stages(
+            active, query, limit, filters, semantic_limit=semantic_limit
         )
         outcome.stages = stages
         outcome.embedding_backend = semantic_backend(active)
@@ -352,31 +388,41 @@ def search_history_detailed(
         if not rankings:
             return outcome
 
-        weights = [
-            settings.retrieval_weight_vector,
-            settings.retrieval_weight_keyword,
-            settings.retrieval_weight_fuzzy,
-        ]
-        # Only participating (non-empty) lists are fused, so weights are aligned
-        # by taking the weight of the list that produced each ranking.
+        # Weights are resolved BY METHOD, never by position: a stage that failed
+        # or returned nothing must not shift another stage's weight onto its list.
+        weight_by_method = {
+            RetrievalMethod.VECTOR: settings.retrieval_weight_vector,
+            RetrievalMethod.KEYWORD: settings.retrieval_weight_keyword,
+            RetrievalMethod.FUZZY: settings.retrieval_weight_fuzzy,
+        }
         participated = [
-            weights[index]
-            for index, ranking in enumerate(rankings)
-            if ranking
+            (method, ranking) for method, ranking in rankings if ranking
         ]
-        if not any(weight > 0 for weight in participated):
+        participated_weights = [
+            weight_by_method.get(method, 0.0) for method, _ in participated
+        ]
+        if not any(weight > 0 for weight in participated_weights):
             return outcome
 
         fused = rrf(
-            [ranking for ranking in rankings if ranking],
+            [ranking for _, ranking in participated],
             k=settings.rrf_k,
-            weights=participated,
+            weights=participated_weights,
         )
         outcome.fused_candidates = len(fused)
         scored = normalize_scores(
-            fused, num_lists=len(participated), k=settings.rrf_k, weights=participated
+            fused,
+            num_lists=len(participated),
+            k=settings.rrf_k,
+            weights=participated_weights,
         )
         ranked = sorted(scored.items(), key=lambda item: item[1], reverse=True)
+
+        # Which stages surfaced each document (for the evidence fields).
+        methods_by_doc: dict[str, list[str]] = {}
+        for method, ranking in participated:
+            for doc_id in ranking:
+                methods_by_doc.setdefault(doc_id, []).append(str(method))
 
         eligible = [
             (doc_id, score)
@@ -399,6 +445,22 @@ def search_history_detailed(
             if document is None:
                 continue
             snippet = _snippet(document.body, query)
+            section = sections.get(doc_id)
+            doc_methods = methods_by_doc.get(doc_id, [])
+            similarity = similarities.get(doc_id)
+            explanation = build_explanation(
+                query,
+                title=document.title,
+                snippet=snippet,
+                section=section,
+                component=document.component,
+                source_type=document.source_type,
+                document_type=document.document_type,
+                data_origin=document.data_origin,
+                retrieval_methods=doc_methods,
+                similarity_score=similarity,
+                fused_score=score,
+            )
             matches.append(
                 HistoryMatch(
                     record_id=doc_id,
@@ -412,10 +474,18 @@ def search_history_detailed(
                     external_id=document.external_id,
                     space=document.space_key,
                     component=document.component,
-                    section=sections.get(doc_id),
+                    section=section,
                     root_cause=document.root_cause,
                     resolution=document.resolution,
                     source_modified_at=document.source_modified_at,
+                    document_type=document.document_type,
+                    related_bug_id=document.related_bug_id,
+                    verification_status=document.verification_status,
+                    data_origin=document.data_origin,
+                    similarity_score=round(similarity, 4) if similarity is not None else None,
+                    retrieval_method=doc_methods[0] if doc_methods else None,
+                    retrieval_methods=doc_methods,
+                    explanation=explanation,
                 )
             )
 
@@ -458,6 +528,11 @@ def search_history(
     *,
     investigation_id: str | None = None,
     sources: Iterable[str] | None = None,
+    document_types: Iterable[str] | None = None,
+    data_origins: Iterable[str] | None = None,
+    verification_status: Iterable[str] | str | None = None,
+    related_bug_id: str | None = None,
+    component: str | None = None,
 ) -> list[HistoryMatch]:
     """Return ranked historical matches for a bug query.
 
@@ -467,8 +542,22 @@ def search_history(
         conn: an existing connection; one is opened and closed if omitted.
         investigation_id: when given, persist ``source_references`` rows.
         sources: optional ``source_type`` filter (e.g. ``["RCA", "CONFLUENCE"]``).
+        document_types: optional document-type filter (e.g. ``["BUG", "RCA"]``).
+        data_origins: optional provenance filter (``["real"]``/``["synthetic"]``).
+        verification_status: optional verification-status filter.
+        related_bug_id: restrict to documents linked to one bug.
+        component: restrict to one component.
     """
 
     return search_history_detailed(
-        query, top_k, conn, investigation_id=investigation_id, sources=sources
+        query,
+        top_k,
+        conn,
+        investigation_id=investigation_id,
+        sources=sources,
+        document_types=document_types,
+        data_origins=data_origins,
+        verification_status=verification_status,
+        related_bug_id=related_bug_id,
+        component=component,
     ).matches

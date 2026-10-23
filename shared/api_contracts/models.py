@@ -95,8 +95,20 @@ class InvestigationCreateRequest(_StrictModel):
 
 
 class InvestigationStep(BaseModel):
+    """One stage of the investigation lifecycle.
+
+    ``key`` identifies the stage (``submit``, ``retrieve``, ``localize``, ``graph``,
+    ``plan``, ``tests``, ``report``) and is what execution addresses, so a stage can
+    never be updated through another stage's position. ``summary`` is what the stage
+    actually produced, in the reader's words ("3 historical matches · top score
+    1.00"). Both are ``None`` on records created before they existed, and readers
+    then fall back to name matching.
+    """
+
     name: str
     status: StepStatus
+    key: str | None = None
+    summary: str | None = None
     started_at: datetime | None = None
     finished_at: datetime | None = None
     error: str | None = None
@@ -319,12 +331,22 @@ class ReportResponse(BaseModel):
 class GraphifyMetaResponse(BaseModel):
     """Metadata for a generated graphify artifact.
 
-    `available` is False until generation completes (or if it failed);
-    counts are read from the artifact's own ``graph.json`` ``stats`` object
-    so they can never disagree with the rendered graph.
+    `available` is False until generation completes (or if it failed). Counts are
+    always read from the artifact's own ``graph.json``, so they can never disagree
+    with the rendered page.
+
+    `origin` says which renderer produced the page, because the two are not
+    interchangeable and the UI must not present one as the other:
+
+    * ``graphify-labs`` — the real Graphify-Labs CLI output (``nodes``/``links``,
+      counted by ``source_file``/``nodes``/``links``).
+    * ``buglens`` — the built-in fallback renderer, used when Graphify is absent
+      or failed (``stats`` object; the reason is recorded as a report limitation).
+    * ``unknown`` — an artifact written before this field existed.
     """
 
     available: bool = False
+    origin: str = "unknown"
     schema_version: str | None = None
     files: int = 0
     symbols: int = 0

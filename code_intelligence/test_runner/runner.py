@@ -39,23 +39,17 @@ def _parse_pytest_summary(stdout: str) -> tuple[int | None, int | None, int | No
 
 
 def run_tests(repo_root: str | Path, command: str, commit_sha: str = "") -> TestRun:
-    started = datetime.now(UTC)
-    timer = time.monotonic()
     allowed, reason = validate_test_command(command)
     if not allowed:
-        return TestRun(
-            command=command,
-            commit_sha=commit_sha,
-            outcome=TestOutcome.INCONCLUSIVE,
-            duration_ms=int((time.monotonic() - timer) * 1000),
+        return TestRun(command=command, commit_sha=commit_sha, outcome=TestOutcome.INCONCLUSIVE,
             error=f"Command not allowed by allowlist: {reason}",
-            started_at=started,
-            finished_at=datetime.now(UTC),
-        )
+            started_at=datetime.now(UTC), finished_at=datetime.now(UTC))
     tokens = command.split()
     root = Path(repo_root).resolve()
     if not root.is_dir() or not (root / "tests" / "test_blueprints.py").is_file():
         raise ValueError("Configured sample repository is unavailable")
+    started = datetime.now(UTC)
+    timer = time.monotonic()
     try:
         env = os.environ.copy()
         # pytest >=9 with -q suppresses the final summary line on all-pass
@@ -63,42 +57,16 @@ def run_tests(repo_root: str | Path, command: str, commit_sha: str = "") -> Test
         # PYTEST_ADDOPTS is processed before CLI args, so one -v here nets the
         # -q out to default verbosity, which always prints the summary.
         env["PYTEST_ADDOPTS"] = "-v -p no:cacheprovider"
-        result = subprocess.run(
-            [sys.executable, "-m", *tokens],
-            cwd=root,
-            capture_output=True,
-            text=True,
-            timeout=min(60, max(1, int(os.getenv("TEST_TIMEOUT_SECONDS", "60")))),
-            check=False,
-            env=env,
-        )
+        result = subprocess.run([sys.executable, "-m", *tokens], cwd=root, capture_output=True, text=True,
+            timeout=min(60, max(1, int(os.getenv("TEST_TIMEOUT_SECONDS", "60")))), check=False, env=env)
         out = result.stdout[-20000:]
         err = result.stderr[-20000:]
         parsed, failed_n, skipped_n = _parse_pytest_summary(out)
-        outcome = TestOutcome.PASSED if result.returncode == 0 else TestOutcome.FAILED
-        return TestRun(
-            command=command,
-            commit_sha=commit_sha,
-            outcome=outcome,
-            exit_code=result.returncode,
-            passed=parsed,
-            failed=failed_n,
-            skipped=skipped_n,
-            duration_ms=int((time.monotonic() - timer) * 1000),
-            stdout=out,
-            stderr=err,
-            started_at=started,
-            finished_at=datetime.now(UTC),
-        )
+        return TestRun(command=command, commit_sha=commit_sha, outcome=TestOutcome.PASSED if result.returncode == 0 else TestOutcome.FAILED,
+            exit_code=result.returncode, passed=parsed,
+            failed=failed_n, skipped=skipped_n,
+            duration_ms=int((time.monotonic()-timer)*1000), stdout=out, stderr=err, started_at=started, finished_at=datetime.now(UTC))
     except subprocess.TimeoutExpired as exc:
-        return TestRun(
-            command=command,
-            commit_sha=commit_sha,
-            outcome=TestOutcome.INCONCLUSIVE,
-            duration_ms=int((time.monotonic() - timer) * 1000),
-            stdout=str(exc.stdout or "")[-20000:],
-            stderr=str(exc.stderr or "")[-20000:],
-            error="Test command timed out.",
-            started_at=started,
-            finished_at=datetime.now(UTC),
-        )
+        return TestRun(command=command, commit_sha=commit_sha, outcome=TestOutcome.INCONCLUSIVE,
+            duration_ms=int((time.monotonic()-timer)*1000), stdout=str(exc.stdout or "")[-20000:], stderr=str(exc.stderr or "")[-20000:],
+            error="Test command timed out.", started_at=started, finished_at=datetime.now(UTC))

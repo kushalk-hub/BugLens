@@ -9,6 +9,8 @@ All BugLens documentation lives here. Use this page as the entry point.
 | [architecture/](architecture/README.md) | System design, module boundaries, diagrams | `architecture/system_architecture.md` |
 | [api/](api/README.md) | API endpoints and shared-contract rules | `api/API_CONTRACTS.md` |
 | [database/](database/README.md) | Data model, migrations, coordination | `database/DATABASE_DESIGN.md` |
+| [retrieval/](retrieval/architecture.md) | Hybrid search, corpus ingestion, evaluation | `retrieval/architecture.md` |
+| [implementation/](implementation/current_state.md) | What is implemented, what is not, and why | `implementation/current_state.md` |
 | [workflows/](workflows/README.md) | The end-to-end investigation workflow | `workflows/investigation_workflow.md` |
 | [team/](team/README.md) | Roles, ownership, workflow | `team/README.md` (single responsibilities file) |
 | [decisions/](decisions/README.md) | Architecture decision records (ADRs) | `decisions/README.md` |

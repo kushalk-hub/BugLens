@@ -62,6 +62,10 @@ class RetrievalSettings(BaseSettings):
     retrieval_weight_fuzzy: float = 1.0
     # Chunking (section-level retrieval).
     retrieval_chunk_size: int = 800
+    # Characters of a chunk repeated at the start of the next chunk, so a
+    # sentence that straddles a chunk boundary is retrievable from either
+    # side. 0 keeps the original non-overlapping behaviour.
+    retrieval_chunk_overlap: int = 0
     retrieval_store_chunks: bool = True
 
     # Optional reranker (disabled by default).

@@ -30,7 +30,9 @@ _DOCUMENT_COLUMNS = """
     affected_files, synthetic, content_hash,
     source_system, space_key, project_key, component, metadata,
     source_modified_at, last_indexed_at,
-    indexing_status, embedding_status, embedding_model, embedding_dim, chunk_count
+    indexing_status, embedding_status, embedding_model, embedding_dim, chunk_count,
+    document_type, data_origin, verification_status, related_bug_id, source_uri,
+    ingest_batch
 """
 
 
@@ -99,6 +101,7 @@ def ensure_schema(conn: psycopg.Connection | None = None) -> None:
 
 
 def _row_to_document(row: tuple[Any, ...]) -> Document:
+    synthetic = bool(row[7])
     return Document(
         source_type=row[1],
         external_id=row[2],
@@ -106,7 +109,7 @@ def _row_to_document(row: tuple[Any, ...]) -> Document:
         body=row[4],
         source_url=row[5],
         affected_files=list(row[6]) if row[6] else [],
-        synthetic=bool(row[7]),
+        synthetic=synthetic,
         content_hash=row[8],
         source_system=row[9] or "",
         space_key=row[10],
@@ -114,6 +117,12 @@ def _row_to_document(row: tuple[Any, ...]) -> Document:
         component=row[12],
         metadata=dict(row[13] or {}),
         source_modified_at=row[14],
+        document_type=row[21],
+        data_origin=row[22] or ("synthetic" if synthetic else "real"),
+        verification_status=row[23],
+        related_bug_id=row[24],
+        source_uri=row[25],
+        ingest_batch=row[26],
     )
 
 
@@ -143,6 +152,11 @@ def upsert_document_with_status(
     if overwrite_embedding is None:
         overwrite_embedding = embedding is not None
 
+    # data_origin is the authoritative provenance marker. When it is not set
+    # explicitly it is derived from `synthetic`, so a record can never claim
+    # to be real history while being flagged synthetic (or vice versa).
+    data_origin = doc.data_origin or ("synthetic" if doc.synthetic else "real")
+
     row = conn.execute(
         """
         INSERT INTO indexed_documents
@@ -150,9 +164,11 @@ def upsert_document_with_status(
              synthetic, content_hash, source_system, space_key, project_key,
              component, metadata, source_modified_at, last_indexed_at,
              indexing_status, embedding_status, embedding_model, embedding_dim,
-             chunk_count, embedding)
+             chunk_count, embedding,
+             document_type, data_origin, verification_status, related_bug_id,
+             source_uri, ingest_batch)
         VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, now(),
-                %s, %s, %s, %s, %s, %s)
+                %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         ON CONFLICT (source_type, external_id) DO UPDATE SET
             title            = EXCLUDED.title,
             body             = EXCLUDED.body,
@@ -173,7 +189,13 @@ def upsert_document_with_status(
             embedding_dim    = EXCLUDED.embedding_dim,
             chunk_count      = EXCLUDED.chunk_count,
             embedding        = CASE WHEN %s THEN EXCLUDED.embedding
-                                    ELSE indexed_documents.embedding END
+                                    ELSE indexed_documents.embedding END,
+            document_type    = EXCLUDED.document_type,
+            data_origin      = EXCLUDED.data_origin,
+            verification_status = EXCLUDED.verification_status,
+            related_bug_id   = EXCLUDED.related_bug_id,
+            source_uri       = EXCLUDED.source_uri,
+            ingest_batch     = EXCLUDED.ingest_batch
         RETURNING id::text, (xmax = 0) AS created
         """,
         (
@@ -197,6 +219,12 @@ def upsert_document_with_status(
             embedding_dim,
             chunk_count,
             embedding,
+            doc.document_type,
+            data_origin,
+            doc.verification_status,
+            doc.related_bug_id,
+            doc.source_uri,
+            doc.ingest_batch,
             overwrite_embedding,
         ),
     ).fetchone()
