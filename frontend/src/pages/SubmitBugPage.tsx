@@ -8,6 +8,7 @@ import { ErrorBanner } from '@/components/ErrorBanner';
 import { Spinner } from '@/components/Spinner';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
+import type { Severity } from '@/types';
 
 interface FormData {
   title: string;
@@ -17,6 +18,13 @@ interface FormData {
   jira_key: string;
   repo_url: string;
   commit_sha: string;
+  severity: '' | Severity;
+  expected_behavior: string;
+  actual_behavior: string;
+  affected_service: string;
+  environment: string;
+  time_range_start: string;
+  time_range_end: string;
 }
 
 interface FieldErrors {
@@ -27,19 +35,33 @@ interface FieldErrors {
   jira_key?: string;
   repo_url?: string;
   commit_sha?: string;
+  severity?: string;
+  expected_behavior?: string;
+  actual_behavior?: string;
+  affected_service?: string;
+  environment?: string;
+  time_range_start?: string;
+  time_range_end?: string;
 }
 
 const SAMPLE_DATA: FormData = {
-  title: 'Payment total incorrect when coupon and discount are combined',
+  title: 'Child blueprint route drops the parent URL prefix',
   description:
-    'When a user applies both a percentage coupon code (e.g., SAVE20) and an item-level discount at checkout, the final payment total is calculated incorrectly. The coupon appears to be applied before the item discount, resulting in a higher total than expected.',
+    'Registering a child blueprint under a parent with url_prefix="/shop" leaves the child route at /items. The child route should inherit the parent prefix and resolve to /shop/items.',
   repro_steps:
-    '1. Add an item with a 10% item-level discount to the cart.\n2. Apply coupon code "SAVE20" (20% off).\n3. Proceed to checkout.\n4. Observe the total — it does not match manual calculation.',
+    '1. Create a parent Blueprint with url_prefix="/shop".\n2. Register a child Blueprint that defines route "/items".\n3. Register the parent on an App.\n4. Resolve the child route; it incorrectly returns /items instead of /shop/items.',
   stack_trace:
-    'Traceback (most recent call last):\n  File "shop/checkout.py", line 84, in calculate_total\n    total = apply_coupon(subtotal, coupon)\n  File "shop/pricing.py", line 42, in apply_coupon\n    return subtotal * (1 - coupon.rate)\nAssertionError: Expected 72.00, got 76.80',
-  jira_key: 'PAY-108',
-  repo_url: 'https://github.com/example/shop',
-  commit_sha: 'a1b2c3d',
+    'AssertionError: Expected /shop/items, got /items\nTarget regression: tests/test_blueprints.py::TestNestedBlueprintPrefix',
+  jira_key: '',
+  repo_url: '',
+  commit_sha: '0f829330d60e89d4a97c3509114936ddda6db63b',
+  severity: 'HIGH',
+  expected_behavior: 'The child route resolves to /shop/items and inherits the parent prefix.',
+  actual_behavior: 'The child route resolves to /items, dropping the parent prefix.',
+  affected_service: 'tinyroute.blueprints',
+  environment: 'local / docker-compose',
+  time_range_start: '',
+  time_range_end: '',
 };
 
 function validateForm(data: FormData): FieldErrors {
@@ -56,6 +78,12 @@ function validateForm(data: FormData): FieldErrors {
     errors.repo_url = 'Repo URL must start with http:// or https://';
   if (data.commit_sha && !/^[0-9a-fA-F]{7,40}$/.test(data.commit_sha))
     errors.commit_sha = 'Commit SHA must be 7–40 hex characters';
+  if (data.expected_behavior.length > 5000) errors.expected_behavior = 'Expected behavior must be ≤ 5000 characters';
+  if (data.actual_behavior.length > 5000) errors.actual_behavior = 'Actual behavior must be ≤ 5000 characters';
+  if (data.affected_service.length > 200) errors.affected_service = 'Service must be ≤ 200 characters';
+  if (data.environment.length > 200) errors.environment = 'Environment must be ≤ 200 characters';
+  if (data.time_range_start && data.time_range_end && data.time_range_start > data.time_range_end)
+    errors.time_range_end = 'End must be after start';
   return errors;
 }
 
@@ -135,6 +163,8 @@ export function SubmitBugPage() {
   const [form, setForm] = useState<FormData>({
     title: '', description: '', repro_steps: '', stack_trace: '',
     jira_key: '', repo_url: '', commit_sha: '',
+    severity: '', expected_behavior: '', actual_behavior: '',
+    affected_service: '', environment: '', time_range_start: '', time_range_end: '',
   });
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [apiError, setApiError] = useState<ApiError | null>(null);
@@ -175,6 +205,15 @@ export function SubmitBugPage() {
         jira_key: form.jira_key.trim() || null,
         repo_url: form.repo_url.trim() || null,
         commit_sha: form.commit_sha.trim() || null,
+        severity: form.severity || null,
+        expected_behavior: form.expected_behavior.trim() || null,
+        actual_behavior: form.actual_behavior.trim() || null,
+        affected_service: form.affected_service.trim() || null,
+        environment: form.environment.trim() || null,
+        time_range_start: form.time_range_start
+          ? new Date(form.time_range_start).toISOString()
+          : null,
+        time_range_end: form.time_range_end ? new Date(form.time_range_end).toISOString() : null,
       });
       rememberInvestigation(summary, form.title.trim());
       navigate(`/investigations/${summary.id}`);
@@ -214,9 +253,9 @@ export function SubmitBugPage() {
           className="flex items-center gap-1.5 text-xs text-accent-green border border-accent-green/30 bg-accent-green/8 hover:bg-accent-green/15 px-3 py-1.5 rounded-md transition-colors"
         >
           <Sparkles className="w-3.5 h-3.5" />
-          Load sample data
+          Load BL-001 fixture
         </button>
-        <span className="text-xs text-text-muted">Developer convenience — fills the form with a demo investigation</span>
+        <span className="text-xs text-text-muted">Reproducible bundled bug at a pinned baseline revision</span>
       </div>
 
       {apiError && (
@@ -254,6 +293,31 @@ export function SubmitBugPage() {
             rows={4}
             maxLength={10000}
           />
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Textarea
+              id="expected_behavior"
+              label="Expected behavior"
+              placeholder="What should happen?"
+              value={form.expected_behavior}
+              onChange={set('expected_behavior')}
+              error={fieldErrors.expected_behavior}
+              optional
+              rows={3}
+              maxLength={5000}
+            />
+            <Textarea
+              id="actual_behavior"
+              label="Actual behavior"
+              placeholder="What happens instead?"
+              value={form.actual_behavior}
+              onChange={set('actual_behavior')}
+              error={fieldErrors.actual_behavior}
+              optional
+              rows={3}
+              maxLength={5000}
+            />
+          </div>
 
           <Textarea
             id="repro_steps"
@@ -297,6 +361,69 @@ export function SubmitBugPage() {
           </button>
           {showAdvanced && (
             <div className="px-4 pb-4 space-y-4 border-t border-border pt-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="severity" className="text-xs font-medium text-text-secondary">
+                    Severity <span className="ml-1 font-normal text-text-muted">(optional)</span>
+                  </label>
+                  <select
+                    id="severity"
+                    value={form.severity}
+                    onChange={(event) =>
+                      setForm((prev) => ({ ...prev, severity: event.target.value as '' | Severity }))
+                    }
+                    className="h-9 rounded-md border border-border bg-bg-base px-3 text-sm text-text-primary focus:border-accent-green/50 focus:outline-none focus:ring-1 focus:ring-accent-green/20"
+                  >
+                    <option value="">Not specified</option>
+                    <option value="CRITICAL">Critical</option>
+                    <option value="HIGH">High</option>
+                    <option value="MEDIUM">Medium</option>
+                    <option value="LOW">Low</option>
+                    <option value="INFO">Info</option>
+                  </select>
+                </div>
+                <Input
+                  id="affected_service"
+                  label="Affected service or module"
+                  placeholder="e.g. billing.invoices"
+                  value={form.affected_service}
+                  onChange={set('affected_service')}
+                  error={fieldErrors.affected_service}
+                  optional
+                  maxLength={200}
+                />
+                <Input
+                  id="environment"
+                  label="Environment"
+                  placeholder="e.g. staging / docker / prod"
+                  value={form.environment}
+                  onChange={set('environment')}
+                  error={fieldErrors.environment}
+                  optional
+                  maxLength={200}
+                />
+                <div className="grid grid-cols-2 gap-3">
+                  <Input
+                    id="time_range_start"
+                    label="Window start"
+                    value={form.time_range_start}
+                    onChange={set('time_range_start')}
+                    error={fieldErrors.time_range_start}
+                    optional
+                    type="datetime-local"
+                  />
+                  <Input
+                    id="time_range_end"
+                    label="Window end"
+                    value={form.time_range_end}
+                    onChange={set('time_range_end')}
+                    error={fieldErrors.time_range_end}
+                    optional
+                    type="datetime-local"
+                  />
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Input
                   id="repo_url"

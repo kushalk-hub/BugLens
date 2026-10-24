@@ -32,19 +32,24 @@ describe('RepositoriesPage (Stitch light)', () => {
     expect(body).not.toMatch(/pending queue/i);
   });
 
-  it('labels synthetic seeds and shows catalogue-only copy', () => {
+  it('renders an honest empty catalogue with catalogue-only copy', () => {
     renderPage();
-    expect(screen.getAllByText(/synthetic/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/local catalogue only/i)).toBeTruthy();
+    expect(screen.queryByText(/BugLens demo corpus/i)).toBeNull();
   });
 
   it('search filters by name or path', () => {
     renderPage();
+    fireEvent.click(screen.getByRole('button', { name: /new repository/i }));
+    fireEvent.change(screen.getByLabelText(/^name$/i), { target: { value: 'demo corpus' } });
+    fireEvent.change(screen.getByLabelText(/^path$/i), { target: { value: '/tmp/demo' } });
+    fireEvent.click(screen.getByRole('button', { name: /create repository/i }));
+
     const search = screen.getByLabelText(/search repositories/i);
     fireEvent.change(search, { target: { value: 'zzz-no-match' } });
     expect(screen.getByText(/no repositories match/i)).toBeTruthy();
     fireEvent.change(search, { target: { value: 'demo corpus' } });
-    expect(screen.getByText(/BugLens demo corpus/i)).toBeTruthy();
+    expect(screen.getAllByText(/demo corpus/i).length).toBeGreaterThan(0);
   });
 
   it('opens the New Repository dialog and validates required fields', () => {
@@ -58,8 +63,8 @@ describe('RepositoriesPage (Stitch light)', () => {
   it('creates a repository and persists it across reload', () => {
     renderPage();
     fireEvent.click(screen.getByRole('button', { name: /new repository/i }));
-    fireEvent.change(screen.getByLabelText(/name/i), { target: { value: 'my-repo' } });
-    fireEvent.change(screen.getByLabelText(/path/i), { target: { value: '/tmp/my-repo' } });
+    fireEvent.change(screen.getByLabelText(/^name$/i), { target: { value: 'my-repo' } });
+    fireEvent.change(screen.getByLabelText(/^path$/i), { target: { value: '/tmp/my-repo' } });
     fireEvent.click(screen.getByRole('button', { name: /create repository/i }));
     expect(screen.getByText('my-repo')).toBeTruthy();
     // persistence: reload page state from localStorage

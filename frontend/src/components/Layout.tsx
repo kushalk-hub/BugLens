@@ -20,6 +20,8 @@ import {
   FolderGit2,
   TicketCheck,
   ClipboardCheck,
+  BookOpen,
+  ShieldAlert,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -41,6 +43,7 @@ const navGroups: NavGroup[] = [
     items: [
       { to: '/app', icon: <LayoutDashboard className="w-4 h-4" />, label: 'Overview', end: true },
       { to: '/tickets', icon: <TicketCheck className="w-4 h-4" />, label: 'Tickets' },
+      { to: '/investigate', icon: <Bug className="w-4 h-4" />, label: 'Bug Investigation' },
       { to: '/investigations', icon: <Search className="w-4 h-4" />, label: 'Investigations' },
       { to: '/review-queue', icon: <ClipboardCheck className="w-4 h-4" />, label: 'Review Queue' },
     ],
@@ -49,6 +52,8 @@ const navGroups: NavGroup[] = [
     label: 'Intelligence',
     items: [
       { to: '/repositories', icon: <FolderGit2 className="w-4 h-4" />, label: 'Repositories' },
+      { to: '/confluence', icon: <BookOpen className="w-4 h-4" />, label: 'Developer Confluence' },
+      { to: '/risk', icon: <ShieldAlert className="w-4 h-4" />, label: 'Risk Analysis' },
       { to: '/graph', icon: <Network className="w-4 h-4" />, label: 'Code Graph' },
       { to: '/test-verification', icon: <FlaskConical className="w-4 h-4" />, label: 'Test Verification' },
       { to: '/reports', icon: <FileBarChart2 className="w-4 h-4" />, label: 'Reports' },

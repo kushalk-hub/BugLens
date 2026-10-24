@@ -4,7 +4,11 @@ export type SourceType =
   | 'GITHUB_ISSUE'
   | 'GITHUB_PR'
   | 'CONFLUENCE'
-  | 'RCA';
+  | 'RCA'
+  | 'SYNTHETIC'
+  | 'BUGZILLA';
+
+export type Severity = 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW' | 'INFO';
 
 export type InvestigationStatus =
   | 'PENDING'
@@ -25,5 +29,3 @@ export type ReviewDecision = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CHANGES_REQU
 export type EvidenceType = 'HISTORY' | 'CODE' | 'TEST' | 'DOCUMENT';
 
 export type HypothesisStatus = 'PROPOSED' | 'SUPPORTED' | 'CONTRADICTED' | 'UNKNOWN';
-
-export type Severity = 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW' | 'INFO';

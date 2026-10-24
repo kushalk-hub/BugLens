@@ -3,6 +3,7 @@ import { PageHeader, EmptyState } from '@/components/light/Panels';
 import { LButton } from '@/components/light/LButton';
 import { MaterialIcon } from '@/components/light/MaterialIcon';
 import { RepoCard } from '@/components/repos/RepoCard';
+import { GitHubRepositoriesPanel } from '@/components/repos/GitHubRepositoriesPanel';
 import { createRepo, loadRepos, type RepoEntry } from '@/services/repoStore';
 
 interface FieldErrors {
@@ -137,6 +138,14 @@ export function RepositoriesPage() {
       />
 
       <p className="mt-4 font-body text-sm text-[#4a4a4a]">
+        Connect a public GitHub repository to clone it, index its Python code graph and make it
+        available to investigations. The local path catalogue below is stored only in this browser.
+      </p>
+
+      <GitHubRepositoriesPanel />
+
+      <h2 className="mt-8 font-headline text-lg font-bold text-black">Local path catalogue</h2>
+      <p className="mt-1 font-body text-sm text-[#4a4a4a]">
         This is a local catalogue only — repository paths are stored in your browser and never sent
         to the backend.
       </p>

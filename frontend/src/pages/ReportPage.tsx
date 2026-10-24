@@ -11,15 +11,16 @@ import {
   HelpCircle,
   Lightbulb,
   ShieldAlert,
+  Sparkles,
 } from 'lucide-react';
-import { getReport, getGraphifyUrl, getGraphifyMeta } from '@/services/investigations';
+import { getReport, getGraphifyUrl, getGraphifyMeta, proposePatch, verifyCandidate, createDraftPR } from '@/services/investigations';
 import { aggregateTestOutcome } from '@/services/reportAggregation';
 import { ApiError } from '@/services/apiClient';
 import { StatusPill } from '@/components/light/StatusPill';
 import { ErrorPanel } from '@/components/light/Panels';
 import { MaterialIcon } from '@/components/light/MaterialIcon';
 import { GraphView } from '@/components/GraphView';
-import type { ReportResponse, Hypothesis, CodeLocation, TestRun, GraphifyMetaResponse } from '@/types';
+import type { ReportResponse, Hypothesis, CodeLocation, TestRun, GraphifyMetaResponse, VerificationResponse } from '@/types';
 import { cn } from '@/lib/utils';
 
 const hypothesisStatusColors: Record<string, string> = {
@@ -189,6 +190,13 @@ export function ReportPage() {
   const [retryCount, setRetryCount] = useState(0);
   const [topologyFull, setTopologyFull] = useState(false);
   const [graphifyMeta, setGraphifyMeta] = useState<GraphifyMetaResponse | null>(null);
+  const [patchBusy, setPatchBusy] = useState(false);
+  const [verificationBusy, setVerificationBusy] = useState(false);
+  const [draftPrBusy, setDraftPrBusy] = useState(false);
+  const [draftPrUrl, setDraftPrUrl] = useState('');
+  const [agentRuntime, setAgentRuntime] = useState('');
+  const [verification, setVerification] = useState<VerificationResponse | null>(null);
+  const [actionError, setActionError] = useState('');
   const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -277,7 +285,54 @@ export function ReportPage() {
 
   if (!report) return null;
 
+  const currentInvestigationId = report.investigation_id;
   const graphifySrc = getGraphifyUrl(report.investigation_id);
+
+  async function generateCandidatePatch() {
+    setPatchBusy(true);
+    setActionError('');
+    setVerification(null);
+    try {
+      const result = await proposePatch(currentInvestigationId, 'llm');
+      setAgentRuntime(result.agent_runtime);
+      if (!result.diff.trim()) {
+        setActionError('The agent returned no patch. Review the localized evidence and try again.');
+      }
+      await fetchReport();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Patch generation failed.');
+    } finally {
+      setPatchBusy(false);
+    }
+  }
+
+  async function verifyCandidatePatch() {
+    setVerificationBusy(true);
+    setActionError('');
+    try {
+      const result = await verifyCandidate(currentInvestigationId);
+      setVerification(result);
+      await fetchReport();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Candidate verification failed.');
+    } finally {
+      setVerificationBusy(false);
+    }
+  }
+
+  async function submitDraftPR() {
+    setDraftPrBusy(true);
+    setActionError('');
+    setDraftPrUrl('');
+    try {
+      const result = await createDraftPR(currentInvestigationId);
+      setDraftPrUrl(result.pr_url);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Draft PR creation failed.');
+    } finally {
+      setDraftPrBusy(false);
+    }
+  }
 
   const reportText = `BugLens Investigation Report
 Investigation ID: ${report.investigation_id}
@@ -315,8 +370,21 @@ Policy: ${report.policy_version}`;
       <section className="mb-6 flex flex-col gap-4 border-2 border-black bg-white p-6 shadow-brutal-lg">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            {/* Severity/subsystem are not in the API contract — showing them
-                as hardcoded chips would fabricate findings, so none rendered. */}
+            {report.bug.severity && (
+              <span className="border-2 border-black bg-[#ffdad6] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-black">
+                severity {report.bug.severity}
+              </span>
+            )}
+            {report.bug.affected_service && (
+              <span className="border-2 border-black bg-[#eaf0ff] px-2 py-0.5 font-mono text-[10px] font-bold text-black">
+                service {report.bug.affected_service}
+              </span>
+            )}
+            {report.bug.environment && (
+              <span className="border-2 border-black bg-[#f5f0e8] px-2 py-0.5 font-mono text-[10px] font-bold text-black">
+                env {report.bug.environment}
+              </span>
+            )}
             <button
               type="button"
               onClick={() => navigator.clipboard?.writeText(report.commit_sha ?? '')}
@@ -341,6 +409,33 @@ Policy: ${report.policy_version}`;
             {report.bug.title}
           </h1>
           <p className="mt-2 max-w-5xl font-body text-base leading-relaxed text-[#4a4a4a]">{report.bug.description}</p>
+          {(report.bug.expected_behavior || report.bug.actual_behavior || report.bug.repro_steps) && (
+            <div className="mt-3 grid gap-2 md:grid-cols-2">
+              {report.bug.expected_behavior && (
+                <div className="border-2 border-black bg-[#d1fae5] p-2.5">
+                  <p className="font-mono text-[10px] font-bold uppercase text-black">Expected</p>
+                  <p className="mt-1 font-body text-xs text-[#333]">{report.bug.expected_behavior}</p>
+                </div>
+              )}
+              {report.bug.actual_behavior && (
+                <div className="border-2 border-black bg-[#ffdad6] p-2.5">
+                  <p className="font-mono text-[10px] font-bold uppercase text-black">Actual</p>
+                  <p className="mt-1 font-body text-xs text-[#333]">{report.bug.actual_behavior}</p>
+                </div>
+              )}
+              {report.bug.repro_steps && (
+                <div className="border-2 border-black bg-white p-2.5 md:col-span-2">
+                  <p className="font-mono text-[10px] font-bold uppercase text-black">Reproduction</p>
+                  <pre className="mt-1 whitespace-pre-wrap font-mono text-[11px] text-[#333]">{report.bug.repro_steps}</pre>
+                </div>
+              )}
+            </div>
+          )}
+          {(report.bug.time_range_start || report.bug.time_range_end) && (
+            <p className="mt-2 font-mono text-[10px] text-[#555]">
+              runtime window {report.bug.time_range_start ? new Date(report.bug.time_range_start).toLocaleString() : '—'} → {report.bug.time_range_end ? new Date(report.bug.time_range_end).toLocaleString() : '—'}
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2.5 border-t-2 border-black/10 pt-3">
           <div className="flex items-center gap-1.5 border-2 border-black bg-[#d1fae5] px-3 py-1 shadow-brutal-sm font-headline text-xs font-bold text-black">
@@ -369,6 +464,52 @@ Policy: ${report.policy_version}`;
           {report.context_pack.unknowns.length > 0 && <p className="mt-3 border-l-2 border-[#0055ff] pl-2 font-body text-[11px] text-[#333]">Unknowns: {report.context_pack.unknowns.join(' · ')}</p>}
         </section>
       )}
+
+      <section className="my-6 border-2 border-black bg-[#f5f0e8] p-5 shadow-brutal-lg">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-black pb-3">
+          <div>
+            <div className="flex items-center gap-2"><Sparkles className="h-5 w-5" /><h2 className="font-headline text-lg font-bold text-black">Patch Agent</h2></div>
+            <p className="mt-1 max-w-3xl font-body text-xs text-[#4a4a4a]">Generate a candidate diff from the pinned source context, then verify it against the baseline in a disposable checkout. The working repository is not modified.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => void generateCandidatePatch()} disabled={patchBusy || !report.code_locations.length} className="flex items-center gap-2 border-2 border-black bg-[#ffcc00] px-3 py-2 font-headline text-xs font-bold uppercase shadow-brutal-sm disabled:cursor-not-allowed disabled:opacity-50">
+              {patchBusy ? 'Agent working…' : report.candidate_diff ? 'Regenerate patch' : 'Generate patch'}
+            </button>
+            <button type="button" onClick={() => void verifyCandidatePatch()} disabled={verificationBusy || !report.candidate_diff} className="flex items-center gap-2 border-2 border-black bg-black px-3 py-2 font-headline text-xs font-bold uppercase text-white shadow-brutal-sm disabled:cursor-not-allowed disabled:opacity-50">
+              {verificationBusy ? 'Running checks…' : 'Verify candidate'}
+            </button>
+          </div>
+        </div>
+        {(report.candidate_agent_runtime || agentRuntime) && <p className="mt-3 font-mono text-[11px] text-[#333]">Patch provider: <strong>{report.candidate_agent_runtime || agentRuntime}</strong></p>}
+        {actionError && <p role="alert" className="mt-3 border-2 border-black bg-[#ffdad6] p-3 font-mono text-xs text-black">{actionError}</p>}
+        {report.candidate_diff ? (
+          <pre className="mt-3 max-h-[480px] overflow-auto border-2 border-black bg-[#101820] p-4 font-mono text-xs leading-relaxed text-[#e2e8f0]">{report.candidate_diff}</pre>
+        ) : <p className="mt-3 font-mono text-xs text-[#555]">No candidate patch has been generated yet.</p>}
+        {verification && <div role="status" className="mt-3 grid gap-2 border-2 border-black bg-white p-3 font-mono text-xs sm:grid-cols-3">
+          <div><span className="text-[#555]">Verdict</span><p className="font-bold text-black">{verification.verdict}</p></div>
+          <div><span className="text-[#555]">Baseline</span><p className="font-bold text-black">{verification.baseline_run?.outcome ?? 'NOT RUN'} · {verification.baseline_run?.failed ?? 0} failed</p></div>
+          <div><span className="text-[#555]">Candidate</span><p className="font-bold text-black">{verification.candidate_run?.outcome ?? 'NOT RUN'} · {verification.candidate_run?.passed ?? 0} passed</p></div>
+          {verification.reasons.length > 0 && <p className="sm:col-span-3 border-t border-black/15 pt-2 text-[#333]">{verification.reasons.join(' · ')}</p>}
+        </div>}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-black/20 pt-3">
+          <div className="font-mono text-[10px] text-[#555]">
+            {report.review_decision === 'APPROVED' && report.verification_status === 'VERIFIED'
+              ? 'Verified candidate and human approval recorded. This action opens a draft PR only.'
+              : 'Draft PR requires a VERIFIED candidate and an APPROVED human review decision.'}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {report.review_decision !== 'APPROVED' && <Link to="/review-queue" className="border-2 border-black bg-white px-3 py-1.5 font-mono text-[10px] font-bold text-black shadow-brutal-sm hover:bg-[#ffcc00]">Review first</Link>}
+            <button type="button" onClick={() => void submitDraftPR()} disabled={draftPrBusy || !report.candidate_diff || report.verification_status !== 'VERIFIED' || report.review_decision !== 'APPROVED'} className="border-2 border-black bg-[#10b981] px-3 py-1.5 font-mono text-[10px] font-bold text-black shadow-brutal-sm disabled:cursor-not-allowed disabled:opacity-50">
+              {draftPrBusy ? 'Opening draft PR…' : 'Create GitHub draft PR'}
+            </button>
+          </div>
+        </div>
+        {draftPrUrl && <a className="mt-3 inline-flex items-center gap-1 font-mono text-xs font-bold text-[#0055ff] underline" href={draftPrUrl} target="_blank" rel="noreferrer">Open draft PR: {draftPrUrl}</a>}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-black/20 pt-3">
+          <p className="font-mono text-[10px] text-[#555]">Patch generation and verification use a disposable checkout. GitHub submission creates a separate branch and draft PR only; BugLens never merges.</p>
+          <Link to="/review-queue" className="border-2 border-black bg-white px-3 py-1.5 font-mono text-[10px] font-bold text-black shadow-brutal-sm hover:bg-[#ffcc00]">Open review queue</Link>
+        </div>
+      </section>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         {/* Left column (7 cols) */}

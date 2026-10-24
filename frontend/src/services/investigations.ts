@@ -7,6 +7,9 @@ import type {
   MetricsResponse,
   ReportResponse,
   GraphifyMetaResponse,
+  PatchProposalResponse,
+  VerificationResponse,
+  DraftPRResponse,
 } from '@/types';
 
 const RECENT_IDS_KEY = 'buglens.recent-investigations';
@@ -57,6 +60,24 @@ export const getInvestigation = (id: string): Promise<InvestigationStatusRespons
 
 export const getReport = (id: string): Promise<ReportResponse> =>
   request<ReportResponse>(`/investigations/${id}/report`);
+
+export const proposePatch = (id: string, provider: 'llm' | 'heuristic' = 'llm'): Promise<PatchProposalResponse> =>
+  request<PatchProposalResponse>(`/investigations/${id}/propose`, {
+    method: 'POST',
+    body: JSON.stringify({ provider }),
+  });
+
+export const verifyCandidate = (id: string): Promise<VerificationResponse> =>
+  request<VerificationResponse>(`/investigations/${id}/verify`, {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
+
+export const createDraftPR = (id: string): Promise<DraftPRResponse> =>
+  request<DraftPRResponse>(`/investigations/${id}/draft-pr`, {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
 
 export const getMetrics = (projectId?: string): Promise<MetricsResponse> =>
   request<MetricsResponse>(`/metrics${projectId ? `?project_id=${encodeURIComponent(projectId)}` : ''}`);

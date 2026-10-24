@@ -6,11 +6,10 @@ beforeEach(() => {
 });
 
 describe('repoStore', () => {
-  it('seeds exactly one clearly-labelled synthetic demo entry when empty', () => {
+  it('starts empty and never fabricates a seeded demo entry', () => {
     const repos = loadRepos();
-    expect(repos.length).toBe(1);
-    expect(repos.every((r) => r.synthetic)).toBe(true);
-    expect(repos[0].name).toContain('demo corpus');
+    expect(repos).toEqual([]);
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe('[]');
   });
 
   it('does not overwrite existing data on second load', () => {

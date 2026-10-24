@@ -21,6 +21,18 @@ export interface HistoryMatch {
   snippet: string;
   synthetic: boolean;
   affected_files: string[];
+  external_id?: string | null;
+  component?: string | null;
+  section?: string | null;
+  root_cause?: string | null;
+  resolution?: string | null;
+  document_type?: string | null;
+  related_bug_id?: string | null;
+  verification_status?: string | null;
+  similarity_score?: number | null;
+  retrieval_method?: string | null;
+  retrieval_methods?: string[];
+  explanation?: string | null;
 }
 
 export interface CodeLocation {
@@ -50,6 +62,15 @@ export interface TestRun {
 export interface ReportBugSummary {
   title: string;
   description: string;
+  severity?: string | null;
+  expected_behavior?: string | null;
+  actual_behavior?: string | null;
+  affected_service?: string | null;
+  environment?: string | null;
+  repro_steps?: string | null;
+  stack_trace?: string | null;
+  time_range_start?: string | null;
+  time_range_end?: string | null;
 }
 
 export interface ContextPack {
@@ -124,6 +145,36 @@ export interface ReportResponse {
   retrieval?: RetrievalDiagnostics | null;
   context_pack?: ContextPack | null;
   llm_calls?: LLMCallTelemetry[];
+  candidate_diff?: string | null;
+  candidate_agent_runtime?: string | null;
+  impact?: Record<string, unknown> | null;
   policy_version: string;
   generated_at: string;
+}
+
+export interface PatchProposalResponse {
+  investigation_id: string;
+  diff: string;
+  files_changed: string[];
+  agent_runtime: string;
+  ran_tests: boolean;
+}
+
+export interface VerificationResponse {
+  investigation_id: string;
+  verdict: VerificationStatus;
+  reasons: string[];
+  baseline_run: TestRun | null;
+  candidate_run: TestRun | null;
+  integrity: Record<string, boolean> | null;
+  policy_version: string;
+}
+
+export interface DraftPRResponse {
+  investigation_id: string;
+  pr_url: string;
+  pr_number: number | null;
+  draft: boolean;
+  merged: boolean;
+  body: string;
 }

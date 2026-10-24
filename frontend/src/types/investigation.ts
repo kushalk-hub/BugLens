@@ -1,4 +1,4 @@
-import type { InvestigationStatus, SourceType, StepStatus, VerificationStatus } from './enums';
+import type { InvestigationStatus, Severity, SourceType, StepStatus, VerificationStatus } from './enums';
 
 export interface InvestigationCreateRequest {
   project_id?: string | null;
@@ -10,6 +10,13 @@ export interface InvestigationCreateRequest {
   jira_key?: string | null;
   repo_url?: string | null;
   commit_sha?: string | null;
+  severity?: Severity | null;
+  expected_behavior?: string | null;
+  actual_behavior?: string | null;
+  affected_service?: string | null;
+  environment?: string | null;
+  time_range_start?: string | null;
+  time_range_end?: string | null;
 }
 
 export interface InvestigationStep {

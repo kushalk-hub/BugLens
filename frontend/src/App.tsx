@@ -14,6 +14,8 @@ import { ReportsPage } from '@/pages/ReportsPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { LandingPage } from '@/pages/LandingPage';
 import { TicketsPage } from '@/pages/TicketsPage';
+import { DeveloperConfluencePage } from '@/pages/DeveloperConfluencePage';
+import { RiskAnalysisPage } from '@/pages/RiskAnalysisPage';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { ReviewQueuePage } from '@/pages/ReviewQueuePage';
 
@@ -28,6 +30,9 @@ function App() {
           <Route element={<Layout />}>
             <Route path="/app" element={<OverviewPage />} />
             <Route path="/submit" element={<SubmitBugPage />} />
+            <Route path="/investigate" element={<SubmitBugPage />} />
+            <Route path="/confluence" element={<DeveloperConfluencePage />} />
+            <Route path="/risk" element={<RiskAnalysisPage />} />
             <Route path="/investigations" element={<InvestigationsListPage />} />
             <Route path="/investigations/:id" element={<InvestigationPage />} />
             <Route path="/investigations/:id/report" element={<ReportPage />} />
