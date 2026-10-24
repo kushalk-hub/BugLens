@@ -25,12 +25,12 @@ This README is intentionally written for a new branch workflow so the documentat
 
 BugLens is designed to support a practical workflow:
 
-1. Intake a bug or defect report.
-2. Retrieve related historical issues and relevant code context.
-3. Localize likely files and code regions.
-4. Run only safe, allow-listed validation commands.
-5. Assemble a structured report with evidence and confidence levels.
-6. Present findings to a human for review and approval.
+1. **Intake** a bug or defect report.
+2. **Retrieve** related historical issues and relevant code context.
+3. **Localize** likely files and code regions.
+4. **Run** only safe, allow-listed validation commands.
+5. **Assemble** a structured report with evidence and confidence levels.
+6. **Present** findings to a human for review and approval.
 
 The system is intentionally structured as a modular app with separate concerns across:
 
@@ -41,6 +41,44 @@ The system is intentionally structured as a modular app with separate concerns a
 - `ai/` — investigation workflow and prompts
 - `database/` — schema and migrations
 - `shared/` — shared contracts and enums
+
+## Key Features
+
+- **Evidence-based investigations**: Automatically gather historical defects, RCAs, and code context
+- **Code intelligence**: AST-based parsing, symbol indexing, and test localization
+- **Safe execution**: Allow-listed validation commands only; no arbitrary code execution
+- **Structured reports**: Separate confirmed evidence, hypotheses, and unknowns with confidence levels
+- **Human-in-the-loop**: Final decision always made by a human reviewer
+- **Modular architecture**: Clean separation of concerns for maintainability
+- **Production-ready Docker**: PostgreSQL-backed, nginx-served frontend, same-origin API proxying
+
+## Architecture Overview
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│                         BugLens Platform                             │
+├─────────────────────────────────────────────────────────────────────┤
+│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐            │
+│  │  Frontend │  │  Backend  │  │Retrieval │  │    AI    │            │
+│  │  (React)  │◄─►│ (FastAPI) │◄─►│  (Search)│◄─►│(Investig.)│            │
+│  └──────────┘  └──────────┘  └──────────┘  └──────────┘            │
+│       │           │           │           │                         │
+│       ▼           ▼           ▼           ▼                         │
+│  ┌──────────────────────────────────────────────────────────┐       │
+│  │                    Code Intelligence                        │       │
+│  │  ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────────────┐  │       │
+│  │  │ Parsing │ │ Graph   │ │Symbols  │ │ Test Runner     │  │       │
+│  │  │ (AST)   │ │ Builder │ │ Localize│ │ (Allow-listed)  │  │       │
+│  │  └─────────┘ └─────────┘ └─────────┘ └─────────────────┘  │       │
+│  └──────────────────────────────────────────────────────────┘       │
+│       │                                                             │
+│       ▼                                                             │
+│  ┌──────────────┐  ┌──────────────┐                                 │
+│  │  PostgreSQL  │  │   Sandbox    │  (planned)                      │
+│  │  (Primary)   │  │  (Isolated)  │                                 │
+│  └──────────────┘  └──────────────┘                                 │
+└─────────────────────────────────────────────────────────────────────┘
+```
 
 ## Production-ready Docker setup
 
@@ -153,6 +191,104 @@ Use the production override when you want:
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 ```
 
+## API Documentation
+
+When the backend is running, API documentation is available at:
+
+- **Swagger UI**: `http://localhost:8000/docs`
+- **ReDoc**: `http://localhost:8000/redoc`
+- **OpenAPI JSON**: `http://localhost:8000/openapi.json`
+
+### Key API Endpoints
+
+| Endpoint | Method | Description |
+|---|---|---|
+| `/api/v1/health` | GET | Health check |
+| `/api/v1/investigations` | POST | Create new investigation |
+| `/api/v1/investigations/{id}` | GET | Get investigation details |
+| `/api/v1/investigations/{id}/report` | GET | Get structured report |
+| `/api/v1/repositories` | POST | Register repository |
+| `/api/v1/repositories/{id}/index` | POST | Trigger code indexing |
+| `/api/v1/search` | POST | Search historical issues/code |
+
+## Testing
+
+### Run all tests
+
+```bash
+# From repository root
+python -m pytest
+
+# With coverage
+python -m pytest --cov=backend --cov=retrieval --cov=code_intelligence
+
+# Specific test modules
+python -m pytest backend/tests/
+python -m pytest retrieval/tests/
+python -m pytest code_intelligence/tests/
+```
+
+### Test categories
+
+- **Unit tests**: Fast, isolated tests for individual components
+- **Integration tests**: Cross-module tests (require running services)
+- **Contract tests**: API contract validation
+
+### Sandbox tests (planned)
+
+For isolated test execution in a restricted container:
+
+```bash
+# Requires sandbox.Dockerfile and sandbox-entrypoint.sh
+docker compose -f docker-compose.yml -f docker-compose.sandbox.yml run sandbox
+```
+
+## Project Structure
+
+```
+BugLens/
+├── ai/                    # Investigation workflow, prompts, LLM integration
+├── backend/               # FastAPI application
+│   ├── app/
+│   │   ├── api/           # API routes
+│   │   ├── core/          # Configuration, security
+│   │   ├── models/        # Database models
+│   │   ├── services/      # Business logic
+│   │   └── main.py        # App entry point
+│   └── tests/
+├── code_intelligence/     # Code analysis, localization, test execution
+│   ├── parsing/           # AST parsing, indexing
+│   ├── graph/             # Code graph construction
+│   ├── symbols/           # Symbol resolution, localization
+│   ├── test_runner/       # Allow-listed test execution
+│   ├── change_impact/     # Change impact analysis
+│   ├── patch_agent/       # Delegated patch agent (optional)
+│   ├── pr/                # PR analysis
+│   ├── verification/      # Fix verification
+│   └── tests/
+├── database/              # Schema, migrations, seed data
+├── docker/                # Dockerfiles, docker-compose configs
+├── frontend/              # React + TypeScript + Vite application
+│   ├── src/
+│   │   ├── components/    # Reusable UI components
+│   │   ├── pages/         # Page components
+│   │   ├── services/      # API clients
+│   │   └── hooks/         # Custom React hooks
+│   └── tests/
+├── retrieval/             # Search, indexing, historical retrieval
+│   ├── semantic/          # Semantic search (optional ML extra)
+│   ├── keyword/           # Keyword/fuzzy search
+│   └── tests/
+├── shared/                # Shared contracts, enums, utilities
+├── docs/                  # Documentation, architecture decisions
+├── docker-compose.yml          # Development stack
+├── docker-compose.prod.yml     # Production override
+├── docker-compose.sandbox.yml  # Sandbox override (planned)
+├── .env.example                # Environment template
+├── pyproject.toml              # Python project config
+└── README.md
+```
+
 ## Branching and commit workflow
 
 This change is meant to stay on a new branch instead of the currently connected remote branch.
@@ -185,9 +321,20 @@ Do not merge or push directly into the existing connected remote branch unless t
 ```bash
 python -m venv .venv
 ./.venv/Scripts/Activate.ps1   # Windows PowerShell
+# source .venv/bin/activate    # macOS/Linux
 python -m pip install --upgrade pip
 pip install -e .
 ```
+
+### Optional: patch-agent integration
+
+The delegated patch agent is optional and is not required for the normal investigation pipeline. Install its dependencies only when you need it:
+
+```bash
+pip install -e ".[patch-agent]"
+```
+
+This pulls in `smolagents` (with the LiteLLM model backend), which is intentionally kept out of the default install to keep it lightweight. Tests that exercise the patch-agent adapters skip with an explanatory message when the extra is absent.
 
 ### Run the backend
 
@@ -203,11 +350,34 @@ npm install
 npm run dev
 ```
 
+## Environment Configuration
+
+### Required for Production
+
+| Variable | Description | Example |
+|---|---|---|
+| `POSTGRES_USER` | Database username | `buglens` |
+| `POSTGRES_PASSWORD` | Database password | `secure_password` |
+| `POSTGRES_DB` | Database name | `buglens` |
+| `LLM_PROVIDER` | `openrouter` or `heuristic` | `openrouter` |
+| `OPENROUTER_API_KEY` | API key for LLM provider | `sk-or-...` |
+
+### Optional
+
+| Variable | Description | Default |
+|---|---|---|
+| `OPENROUTER_MODEL` | Model identifier | `anthropic/claude-3.5-sonnet` |
+| `CORS_ALLOW_ORIGINS` | Comma-separated origins | `http://localhost:5173,http://localhost:8080` |
+| `ENVIRONMENT` | `development` or `production` | `development` |
+| `LOG_LEVEL` | Logging verbosity | `INFO` |
+| `SECRET_KEY` | JWT signing key (production) | *(generate secure key)* |
+
 ## Notes
 
 - The demo runtime may use SQLite/heuristic logic in some workflows, but the production-oriented configuration here uses PostgreSQL and the production override compose file.
 - Docker is for local deployment simulation and controlled environment setup; it is not a substitute for the full production hardening plan.
 - Some settings are optional and should be filled in only when needed for real LLM or integration access.
+- The `ml` extra (torch, sentence-transformers) is not installed by default to keep images small; semantic search falls back to keyword/fuzzy search.
 
 ## Relevant files
 
@@ -216,5 +386,72 @@ npm run dev
 - `.env.example` — base environment configuration
 - `docker/README.md` — Docker-specific notes
 - `docs/decisions/0006-demo-runtime.md` — demo architecture rationale
+
+## Contributing
+
+1. Create a feature branch from `main`
+2. Make your changes with clear, focused commits
+3. Run tests: `python -m pytest`
+4. Ensure code passes linting: `ruff check .` (or project linter)
+5. Open a Pull Request with a clear description
+6. Request review from relevant team members
+
+### Commit Message Convention
+
+Follow conventional commits:
+
+```
+feat: add new investigation rendering
+fix: resolve database connection leak
+docs: update docker setup instructions
+refactor: simplify graph builder API
+test: add contract tests for search API
+```
+
+## Troubleshooting
+
+### Common Issues
+
+**Port already in use**
+```bash
+# Find and kill process on port
+# Windows
+netstat -ano | findstr :8000
+taskkill /PID <PID> /F
+
+# macOS/Linux
+lsof -i :8000
+kill -9 <PID>
+```
+
+**Database migration failures**
+```bash
+# Reset database
+docker compose down -v
+docker compose up -d
+# Run migrations manually if needed
+docker compose exec backend alembic upgrade head
+```
+
+**Frontend build failures**
+```bash
+# Clean install
+cd frontend
+rm -rf node_modules package-lock.json
+npm install
+npm run build
+```
+
+**Docker build cache issues**
+```bash
+docker compose build --no-cache
+docker system prune -f
+```
+
+## License
+
+This project is proprietary. All rights reserved.
+
+---
 
 This README is intended to make the current branch state, the local-vs-remote change summary, and the production Docker steps clear for anyone pulling or reviewing a newly created branch from this repository.
