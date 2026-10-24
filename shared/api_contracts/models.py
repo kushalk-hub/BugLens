@@ -16,6 +16,7 @@ from shared.enums.status import (
     HypothesisStatus,
     InvestigationStatus,
     ReviewDecision,
+    Severity,
     SourceType,
     StepStatus,
     TestOutcome,
@@ -67,6 +68,14 @@ class InvestigationCreateRequest(_StrictModel):
     jira_key: str | None = Field(default=None, max_length=50, pattern=JIRA_KEY_PATTERN)
     repo_url: str | None = None
     commit_sha: str | None = Field(default=None, pattern=COMMIT_SHA_PATTERN)
+    # Structured intake fields (Stage 1).
+    severity: Severity | None = None
+    expected_behavior: str | None = Field(default=None, max_length=5_000)
+    actual_behavior: str | None = Field(default=None, max_length=5_000)
+    affected_service: str | None = Field(default=None, max_length=200)
+    environment: str | None = Field(default=None, max_length=200)
+    time_range_start: datetime | None = None
+    time_range_end: datetime | None = None
     # Restrict evidence retrieval to these sources; ``None`` searches everything.
     sources: list[SourceType] | None = Field(default=None, max_length=6)
 
@@ -84,7 +93,8 @@ class InvestigationCreateRequest(_StrictModel):
             raise ValueError("repo_url must start with http:// or https://")
         return v
 
-    @field_validator("repro_steps", "stack_trace")
+    @field_validator("repro_steps", "stack_trace", "expected_behavior", "actual_behavior",
+                     "affected_service", "environment")
     @classmethod
     def _blank_to_none(cls, v: str | None) -> str | None:
         return v or None
@@ -174,6 +184,14 @@ class HistoryMatch(BaseModel):
     resolution: str | None = None
     source_modified_at: datetime | None = None
     rerank_score: float | None = None
+    document_type: str | None = None
+    data_origin: str | None = None
+    related_bug_id: str | None = None
+    verification_status: str | None = None
+    similarity_score: float | None = None
+    retrieval_method: str | None = None
+    retrieval_methods: list[str] = Field(default_factory=list)
+    explanation: str | None = None
 
 
 class CodeLocation(BaseModel):
@@ -396,6 +414,15 @@ class SearchResponse(BaseModel):
 class ReportBugSummary(BaseModel):
     title: str
     description: str
+    severity: Severity | None = None
+    expected_behavior: str | None = None
+    actual_behavior: str | None = None
+    affected_service: str | None = None
+    environment: str | None = None
+    repro_steps: str | None = None
+    stack_trace: str | None = None
+    time_range_start: datetime | None = None
+    time_range_end: datetime | None = None
 
 
 class ReportResponse(BaseModel):
@@ -418,6 +445,7 @@ class ReportResponse(BaseModel):
     policy_version: str = "v1"
     llm_calls: list[LLMCallTelemetry] = Field(default_factory=list)
     candidate_diff: str | None = None
+    candidate_agent_runtime: str | None = None
     impact: dict | None = None
     generated_at: datetime
 
@@ -585,3 +613,103 @@ class ErrorResponse(BaseModel):
 
 class ErrorEnvelope(BaseModel):
     error: ErrorResponse
+
+
+# ---------------------------------------------------------------------------
+# Stage 1: repository registry, Developer Confluence, proactive risk
+# ---------------------------------------------------------------------------
+
+
+class RepositoryCreateRequest(_StrictModel):
+    project_id: str | None = Field(default=None, max_length=64)
+    name: str | None = Field(default=None, max_length=120)
+    url: str = Field(min_length=1, max_length=500)
+    branch: str = Field(default="main", min_length=1, max_length=120)
+
+    @field_validator("url")
+    @classmethod
+    def _validate_github_url(cls, value: str) -> str:
+        url = value.strip().rstrip("/")
+        if not url.startswith(("https://github.com/", "http://github.com/")):
+            raise ValueError(
+                "url must be a GitHub repository URL, e.g. https://github.com/owner/repo"
+            )
+        if url.count("/") < 4:
+            raise ValueError("url must include the owner and repository name")
+        return url
+
+
+class RepositoryResponse(BaseModel):
+    id: str
+    project_id: str
+    name: str
+    url: str
+    branch: str
+    status: str
+    commit_sha: str | None = None
+    files_indexed: int = 0
+    symbols_indexed: int = 0
+    edges_indexed: int = 0
+    last_error: str | None = None
+    indexed_at: datetime | None = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class DocumentationGenerateRequest(_StrictModel):
+    project_id: str | None = Field(default=None, max_length=64)
+    investigation_id: str = Field(min_length=1, max_length=64)
+    title: str | None = Field(default=None, max_length=200)
+
+
+class DocumentationPageResponse(BaseModel):
+    id: str
+    project_id: str
+    investigation_id: str | None = None
+    title: str
+    slug: str
+    body_markdown: str
+    status: Literal["DRAFT", "PUBLISHED"] = "DRAFT"
+    generated_from: dict = Field(default_factory=dict)
+    created_at: datetime
+    updated_at: datetime
+    published_at: datetime | None = None
+
+
+class RiskAnalyzeRequest(_StrictModel):
+    project_id: str | None = Field(default=None, max_length=64)
+    repository_id: str | None = Field(default=None, max_length=64)
+
+
+class RiskModule(BaseModel):
+    name: str
+    defect_count: int
+    share: float
+    unresolved: int
+    risk_score: int
+
+
+class RiskEvidence(BaseModel):
+    signal: str
+    value: str
+    weight: int
+    detail: str
+
+
+class RiskRecommendation(BaseModel):
+    action: str
+    rationale: str
+
+
+class RiskAnalysisResponse(BaseModel):
+    id: str
+    project_id: str
+    repository_id: str | None = None
+    scope: str = "project"
+    score: int
+    level: Literal["LOW", "MEDIUM", "HIGH", "CRITICAL"]
+    modules: list[RiskModule] = Field(default_factory=list)
+    evidence: list[RiskEvidence] = Field(default_factory=list)
+    recommendations: list[RiskRecommendation] = Field(default_factory=list)
+    inputs: dict = Field(default_factory=dict)
+    created_at: datetime

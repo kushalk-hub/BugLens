@@ -14,6 +14,16 @@ class SourceType(StrEnum):
     GITHUB_PR = "GITHUB_PR"
     CONFLUENCE = "CONFLUENCE"
     RCA = "RCA"
+    SYNTHETIC = "SYNTHETIC"
+    BUGZILLA = "BUGZILLA"
+
+
+class Severity(StrEnum):
+    CRITICAL = "CRITICAL"
+    HIGH = "HIGH"
+    MEDIUM = "MEDIUM"
+    LOW = "LOW"
+    INFO = "INFO"
 
 
 class InvestigationStatus(StrEnum):

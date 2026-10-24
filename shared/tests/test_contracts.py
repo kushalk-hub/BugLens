@@ -62,3 +62,35 @@ def test_enum_values_are_stable():
         "FAILED",
         "NEEDS_REVIEW",
     }
+
+
+def test_source_type_covers_every_retrievable_source():
+    """The API enum must accept every source the database/retrievers support.
+
+    Regression: BUGZILLA and SYNTHETIC documents exist in the index, so a
+    missing enum member made /search raise a pydantic ValidationError.
+    """
+    from retrieval.hybrid_search.filters import SUPPORTED_SOURCES
+    from shared.enums.status import SourceType
+
+    assert {item.value for item in SourceType} == set(SUPPORTED_SOURCES)
+
+
+def test_history_match_preserves_retrieval_provenance():
+    """Provenance computed by the retrieval pipeline must survive the contract."""
+    from shared.api_contracts.models import HistoryMatch
+
+    match = HistoryMatch(
+        record_id="doc-1",
+        title="Legacy bug",
+        source_type="BUGZILLA",
+        similarity_score=0.42,
+        retrieval_method="vector",
+        retrieval_methods=["vector", "keyword"],
+        explanation="Matched query terms 'prefix'.",
+    )
+    assert match.source_type.value == "BUGZILLA"
+    assert match.similarity_score == 0.42
+    assert match.retrieval_methods == ["vector", "keyword"]
+    assert match.explanation == "Matched query terms 'prefix'."
+
