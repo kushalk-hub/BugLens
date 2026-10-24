@@ -1,0 +1,248 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    box-sizing: border-box;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html, body, #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background-color: #f8fafc;
+    color: #0f172a;
+    font-family: 'IBM Plex Sans', 'Inter', system-ui, sans-serif;
+  }
+
+  /* Scrollbar styling */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 4px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+  }
+
+  /* Focus visible for accessibility */
+  :focus-visible {
+    outline: 2px solid #385bff;
+    outline-offset: 2px;
+  }
+
+  /* Selection */
+  ::selection {
+    background-color: #dbe4ff;
+    color: #0f172a;
+  }
+
+  /* ReactFlow overrides for light theme */
+  .react-flow__attribution {
+    display: none !important;
+  }
+
+  .react-flow__controls button {
+    background: #ffffff !important;
+    border-color: #e2e8f0 !important;
+    color: #334155 !important;
+    border-radius: 6px !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06) !important;
+  }
+
+  .react-flow__controls button:hover {
+    background: #f1f5f9 !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+  }
+
+  .react-flow__controls svg {
+    fill: currentColor !important;
+  }
+
+  .react-flow__minimap {
+    border-radius: 8px !important;
+    overflow: hidden;
+    border: 1px solid #e2e8f0 !important;
+  }
+
+  .react-flow__node {
+    border-radius: 8px !important;
+  }
+}
+
+@layer components {
+  /* Workspace card base */
+  .ws-card {
+    @apply bg-ws-surface border border-ws-border rounded-ws shadow-ws-card transition-all duration-[180ms];
+  }
+
+  .ws-card-hover:hover {
+    @apply shadow-ws-card-hover border-ws-border-strong;
+  }
+
+  /* Workspace button variants */
+  .ws-btn {
+    @apply inline-flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium rounded-ws transition-all duration-[120ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ws-cobalt focus-visible:ring-offset-2;
+  }
+
+  .ws-btn-primary {
+    @apply ws-btn bg-ws-cobalt text-white hover:bg-ws-cobalt-hover shadow-sm shadow-ws-cobalt/20;
+  }
+
+  .ws-btn-secondary {
+    @apply ws-btn bg-ws-surface text-ws-text-primary border border-ws-border hover:bg-ws-hover hover:border-ws-border-strong;
+  }
+
+  .ws-btn-ghost {
+    @apply ws-btn bg-transparent text-ws-text-secondary hover:bg-ws-hover hover:text-ws-text-primary;
+  }
+
+  .ws-btn-danger {
+    @apply ws-btn bg-red-50 text-red-600 border border-red-100 hover:bg-red-100 hover:border-red-200;
+  }
+
+  /* Workspace input */
+  .ws-input {
+    @apply w-full h-9 px-3 text-sm text-ws-text-primary bg-ws-surface border border-ws-border rounded-ws-sm
+      placeholder:text-ws-text-faint
+      focus:outline-none focus:ring-2 focus:ring-ws-cobalt focus:border-transparent
+      transition-all duration-[120ms];
+  }
+
+  .ws-input-sm {
+    @apply h-8 px-2.5 text-xs;
+  }
+
+  /* Workspace badge */
+  .ws-badge {
+    @apply inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-medium rounded-ws-sm;
+  }
+
+  .ws-badge-status {
+    @apply ws-badge font-mono;
+  }
+
+  /* Workspace panel/section */
+  .ws-panel {
+    @apply ws-card p-4 md:p-5;
+  }
+
+  .ws-panel-header {
+    @apply flex items-center justify-between gap-3 mb-4;
+  }
+
+  .ws-panel-title {
+    @apply text-sm font-semibold text-ws-text-primary;
+  }
+
+  .ws-panel-subtitle {
+    @apply text-xs text-ws-text-muted;
+  }
+
+  /* Workspace table */
+  .ws-table {
+    @apply w-full border-collapse text-sm;
+  }
+
+  .ws-table th {
+    @apply px-3 py-2.5 text-left text-[10px] font-medium uppercase tracking-wider text-ws-text-faint border-b border-ws-border-subtle;
+  }
+
+  .ws-table td {
+    @apply px-3 py-2.5 text-ws-text-secondary border-b border-ws-border-subtle/50;
+  }
+
+  .ws-table tr:last-child td {
+    @apply border-b-0;
+  }
+
+  .ws-table tbody tr {
+    @apply transition-colors duration-[120ms];
+  }
+
+  .ws-table tbody tr:hover {
+    @apply bg-ws-elevated/50;
+  }
+
+  /* Workspace sidebar nav item */
+  .ws-nav-item {
+    @apply flex items-center gap-2.5 px-2.5 py-2 text-sm font-medium rounded-ws transition-all duration-[120ms];
+  }
+
+  .ws-nav-item-active {
+    @apply bg-ws-cobalt-light text-ws-cobalt border-l-2 border-ws-cobalt pl-1;
+  }
+
+  .ws-nav-item-inactive {
+    @apply text-ws-text-muted hover:text-ws-text-primary hover:bg-ws-hover border-l-2 border-transparent pl-1;
+  }
+
+  /* Workspace empty state */
+  .ws-empty {
+    @apply flex flex-col items-center justify-center gap-3 py-8 text-center;
+  }
+
+  .ws-empty-icon {
+    @apply w-10 h-10 text-ws-text-faint;
+  }
+
+  .ws-empty-title {
+    @apply text-sm font-medium text-ws-text-primary;
+  }
+
+  .ws-empty-desc {
+    @apply text-xs text-ws-text-muted max-w-xs;
+  }
+}
+
+@layer utilities {
+  .animate-fade-in {
+    animation: fadeIn 0.2s ease-out both;
+  }
+
+  .animate-slide-in {
+    animation: slideIn 0.18s ease-out both;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(-6px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  /* Text utilities */
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  /* Scrollbar hide */
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+}

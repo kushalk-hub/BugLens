@@ -1,0 +1,142 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { ReportPage } from '@/pages/ReportPage';
+import * as investigations from '@/services/investigations';
+import type { ReportResponse } from '@/types';
+
+vi.mock('@/services/investigations', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/services/investigations')>();
+  return {
+    ...actual,
+    getReport: vi.fn(),
+    getGraphifyMeta: vi.fn().mockResolvedValue({
+      available: true,
+      schema_version: 'buglens.repo-graph.v1',
+      files: 6,
+      symbols: 12,
+      edges: 9,
+      invalid_files: 0,
+      truncated: false,
+      dropped_symbols: 0,
+      dropped_files: 0,
+    }),
+  };
+});
+
+const baseReport: ReportResponse = {
+  investigation_id: '11111111-2222-4333-8444-555555555555',
+  bug: { title: 'Prefix lost', description: 'Child route missing parent prefix' },
+  commit_sha: 'a1b2c3d',
+  test_outcome: 'NOT_RUN',
+  verification_status: 'NEEDS_REVIEW',
+  review_decision: 'PENDING',
+  facts: ['User-reported issue: Prefix lost'],
+  hypotheses: [{ statement: 'May involve blueprints.py', status: 'PROPOSED', confidence: null }],
+  unknowns: ['Root cause unverified'],
+  history_matches: [
+    {
+      record_id: 'r1',
+      title: 'Old prefix bug',
+      source_url: null,
+      source_type: 'RCA',
+      score: 0.83,
+      snippet: 'prefix handling',
+      synthetic: true,
+      affected_files: ['src/tinyroute/blueprints.py'],
+    },
+  ],
+  code_locations: [
+    {
+      file_path: 'sample_repo/src/tinyroute/blueprints.py',
+      symbol: 'register_blueprint',
+      start_line: 17,
+      end_line: 29,
+      reason: 'history hint; not proof',
+    },
+  ],
+  test_runs: [],
+  limitations: ['No tests were run.'],
+  policy_version: 'v1',
+  generated_at: '2026-10-15T10:00:00Z',
+};
+
+function renderReport() {
+  return render(
+    <MemoryRouter initialEntries={['/investigations/abc/report']}>
+      <Routes>
+        <Route path="/investigations/:id/report" element={<ReportPage />} />
+      </Routes>
+    </MemoryRouter>
+  );
+}
+
+describe('ReportPage', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('renders facts, hypotheses, unknowns and code locations', async () => {
+    vi.mocked(investigations.getReport).mockResolvedValue(baseReport);
+    renderReport();
+
+    await waitFor(() => {
+      expect(screen.getByText('Prefix lost')).toBeInTheDocument();
+    });
+    expect(screen.getByText('User-reported issue: Prefix lost')).toBeInTheDocument();
+    expect(screen.getByText('May involve blueprints.py')).toBeInTheDocument();
+    expect(screen.getByText('Root cause unverified')).toBeInTheDocument();
+    expect(screen.getByText('register_blueprint')).toBeInTheDocument();
+  });
+
+  it('shows the SYNTHETIC tag for synthetic history matches', async () => {
+    const { ApiError } = await import('@/services/apiClient');
+    void ApiError;
+    vi.mocked(investigations.getReport).mockResolvedValue(baseReport);
+    renderReport();
+
+    await waitFor(() => {
+      expect(screen.getAllByText(/SYNTHETIC/i).length).toBeGreaterThan(0);
+    });
+  });
+
+  it('always shows limitations', async () => {
+    vi.mocked(investigations.getReport).mockResolvedValue({
+      ...baseReport,
+      limitations: ['Retrieval returned no matches.'],
+    });
+    renderReport();
+
+    await waitFor(() => {
+      expect(screen.getByText('Limitations & Caveats')).toBeInTheDocument();
+      expect(screen.getByText('Retrieval returned no matches.')).toBeInTheDocument();
+    });
+  });
+
+  it('shows unknown-investigation on 404, not a running report', async () => {
+    const { ApiError } = await import('@/services/apiClient');
+    vi.mocked(investigations.getReport).mockRejectedValue(
+      new ApiError('NOT_FOUND', 'No such investigation.', 404)
+    );
+    renderReport();
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+      expect(screen.getByText(/unknown investigation/i)).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/still running/i)).not.toBeInTheDocument();
+  });
+
+  it('shows report-not-ready with auto-retry on 409', async () => {
+    const { ApiError } = await import('@/services/apiClient');
+    vi.mocked(investigations.getReport).mockRejectedValue(
+      new ApiError('CONFLICT', 'report not ready; investigation status is RUNNING', 409)
+    );
+    renderReport();
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+      expect(screen.getByText(/report not ready — investigation still running/i)).toBeInTheDocument();
+    });
+  });
+});

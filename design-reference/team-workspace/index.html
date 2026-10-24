@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BugLens | Investigation, Overview & Tickets</title>
+<style>
+:root{color-scheme:dark;--bg:#080d18;--panel:#101827;--line:#243247;--text:#e8eef8;--muted:#9aa9bd;--accent:#69e0c0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+.topbar{height:66px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;border-bottom:1px solid var(--line);background:#0c1321;gap:16px}
+.brand{display:flex;align-items:center;gap:11px;font-weight:750;font-size:18px;letter-spacing:-.4px}.logo{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--accent);color:#07131a;font-weight:900}
+.brand small{display:block;font-size:10px;letter-spacing:1.7px;color:var(--muted);font-weight:600;margin-top:1px}
+.status{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px}.dot{width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.nav{height:54px;display:flex;align-items:stretch;gap:6px;padding:0 24px;background:#0c1321;border-bottom:1px solid var(--line)}
+.tab{position:relative;display:flex;align-items:center;gap:9px;padding:0 18px;border:0;background:transparent;color:#9eacc0;font:600 13px inherit;cursor:pointer;border-bottom:2px solid transparent}
+.tab:hover{color:white;background:#ffffff08}.tab[aria-selected=true]{color:var(--accent);border-bottom-color:var(--accent)}
+.tab .num{font-size:10px;border:1px solid #34445a;border-radius:5px;padding:2px 5px;color:#9eacc0}
+main{height:calc(100vh - 120px);min-height:450px;background:#080d18}iframe{width:100%;height:100%;border:0;display:block;background:#080d18}
+@media(max-width:600px){.topbar{padding:0 14px}.nav{padding:0 8px}.tab{padding:0 10px;gap:6px}.status{display:none}.tab .num{display:none}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><div class="logo">B</div><div>BugLens<small>AI WORKSPACE</small></div></div>
+  <div class="status"><span class="dot"></span> Workspace ready</div>
+</header>
+<nav class="nav" aria-label="Workspace sections">
+  <button class="tab" data-page="investigation" aria-selected="true"><span>⌕</span> Investigation <span class="num">01</span></button>
+  <button class="tab" data-page="overview" aria-selected="false"><span>▦</span> Overview <span class="num">02</span></button>
+  <button class="tab" data-page="tickets" aria-selected="false"><span>▤</span> Tickets <span class="num">03</span></button>
+</nav>
+<main><iframe id="workspace" title="BugLens workspace section" src="investigation.html"></iframe></main>
+<script>
+const frame=document.getElementById('workspace');
+document.querySelectorAll('.tab').forEach(tab=>tab.addEventListener('click',()=>{
+  const page=tab.dataset.page;
+  if(frame.getAttribute('src')!==page+'.html') frame.setAttribute('src',page+'.html');
+  document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',String(t===tab)));
+}));
+</script>
+</body>
+</html>
