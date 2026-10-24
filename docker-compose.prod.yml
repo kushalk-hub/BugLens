@@ -1,0 +1,83 @@
+# ============================================================
+# BugLens production-style override
+# Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# ============================================================
+# This override:
+# - Uses nginx to serve the production frontend build (not dev server)
+# - Proxies /api to backend (same-origin, no CORS needed)
+# - Removes bind mounts (code baked into images)
+# - Expects PostgreSQL-backed configuration
+# ============================================================
+
+services:
+  # Override backend: no bind mounts, production config
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+      args:
+        INSTALL_ML: ${INSTALL_ML:-false}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-buglens}:${POSTGRES_PASSWORD:-buglens}@postgres:5432/${POSTGRES_DB:-buglens}
+      APP_PORT: 8000
+      PYTHONPATH: /app
+      SAMPLE_REPO_PATH: /app/sample_repo
+      LLM_PROVIDER: ${LLM_PROVIDER:-openrouter}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openai/gpt-4o-mini}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-sentence-transformers/all-MiniLM-L6-v2}
+      RETRIEVAL_EMBEDDINGS_ENABLED: ${RETRIEVAL_EMBEDDINGS_ENABLED:-true}
+      RETRIEVAL_TOP_K: ${RETRIEVAL_TOP_K:-10}
+      RETRIEVAL_MIN_SCORE: ${RETRIEVAL_MIN_SCORE:-0.01}
+      RETRIEVAL_STORE_CHUNKS: ${RETRIEVAL_STORE_CHUNKS:-true}
+      RERANKER_ENABLED: ${RERANKER_ENABLED:-false}
+      CONFLUENCE_BASE_URL: ${CONFLUENCE_BASE_URL:-}
+      CONFLUENCE_EMAIL: ${CONFLUENCE_EMAIL:-}
+      CONFLUENCE_API_TOKEN: ${CONFLUENCE_API_TOKEN:-}
+      CONFLUENCE_SPACES: ${CONFLUENCE_SPACES:-}
+      CONFLUENCE_CQL: ${CONFLUENCE_CQL:-}
+      CONFLUENCE_SYNC_ENABLED: ${CONFLUENCE_SYNC_ENABLED:-false}
+      JIRA_BASE_URL: ${JIRA_BASE_URL:-}
+      JIRA_EMAIL: ${JIRA_EMAIL:-}
+      JIRA_API_TOKEN: ${JIRA_API_TOKEN:-}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      GITHUB_DEFAULT_REPO: ${GITHUB_DEFAULT_REPO:-}
+      # Production CORS: only the nginx frontend origin
+      CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:-http://localhost:8080}
+      ENVIRONMENT: production
+    # No bind mounts in production - code is baked into the image
+    ports:
+      - "8000:8000"
+    command: sh -c "python scripts/migrate.py && exec uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --workers 4"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  # Production frontend: nginx serving static build
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+    container_name: buglens-frontend-prod
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+    # nginx config proxies /api/* to backend:8000
+
+  # Optional: override postgres for production if needed
+  # (uses same postgres from base compose, but you can override settings here)
+  # postgres:
+  #   restart: unless-stopped
+
+networks:
+  default:
+    name: buglens-prod

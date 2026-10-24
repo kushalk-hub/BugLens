@@ -184,6 +184,135 @@ docker system prune -f
 
 Member 2 (infrastructure lead); Member 4 collaborates on the sandbox.
 
+## Team Collaboration: Shared Backend Setup
+
+This section explains how to run the BugLens backend on one machine (host) and have teammates connect their local frontends to it.
+
+### Host Machine Setup (Backend Owner)
+
+1. **Find your LAN IP address**
+   ```bash
+   # Windows
+   ipconfig
+   
+   # macOS/Linux
+   ifconfig | grep "inet " | grep -v 127.0.0.1
+   ```
+   Note your IPv4 address (e.g., `192.168.1.10`)
+
+2. **Configure CORS for team access**
+   
+   Update your `.env` file to allow teammates' frontend origins:
+   ```env
+   # Replace with your actual LAN IP and teammate ports
+   CORS_ALLOW_ORIGINS=http://localhost:5173,http://192.168.1.10:5173,http://192.168.1.11:5173
+   ```
+   
+   Or use a wildcard for development (less secure):
+   ```env
+   CORS_ALLOW_ORIGINS=*
+   ```
+
+3. **Open Windows Firewall for port 8000**
+   ```powershell
+   # Run as Administrator
+   New-NetFirewallRule -DisplayName "BugLens Backend" -Direction Inbound -LocalPort 8000 -Protocol TCP -Action Allow
+   ```
+
+4. **Start the backend stack**
+   ```bash
+   # Development mode (with live reload)
+   docker compose up -d postgres backend
+   
+   # Or production-style
+   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+   ```
+
+5. **Verify backend is accessible**
+   ```bash
+   # From host machine
+   curl http://localhost:8000/api/v1/health
+   
+   # From teammate's machine (replace with your LAN IP)
+   curl http://192.168.1.10:8000/api/v1/health
+   ```
+
+### Teammate Setup (Frontend Consumers)
+
+Each teammate runs only the frontend locally, pointing to the shared backend:
+
+1. **Create local frontend environment**
+   ```bash
+   # In their frontend project (or create a minimal Vite project)
+   echo "VITE_API_BASE_URL=http://192.168.1.10:8000/api/v1" > .env
+   ```
+
+2. **Start frontend dev server**
+   ```bash
+   npm install
+   npm run dev -- --host 0.0.0.0
+   ```
+
+3. **Access the app**
+   - Open `http://localhost:5173` (or their machine's LAN IP)
+   - The frontend will proxy API calls to `http://192.168.1.10:8000/api/v1`
+
+### Embedding Compatibility Note
+
+When teammates search for bugs, their frontend sends queries to your shared backend. The backend:
+- Receives the search query
+- Generates a query embedding using the configured `EMBEDDING_MODEL`
+- Searches the pgvector database for relevant Confluence/RCA documents
+- Returns authorized results
+
+**Important**: The embedding model (`EMBEDDING_MODEL`) and dimensions (`EMBEDDING_DIM`) used for queries must match the embeddings already stored in your database. You do **not** need to regenerate existing embeddings when teammates connect.
+
+| Setting | Must Match Stored Embeddings |
+|---------|------------------------------|
+| `EMBEDDING_MODEL` | Yes |
+| `EMBEDDING_DIM` | Yes |
+| `RETRIEVAL_EMBEDDINGS_ENABLED` | Yes (must be `true`) |
+
+### Architecture
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                         Team Collaboration Setup                             │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│   ┌──────────────────┐       LAN        ┌──────────────────────────────┐   │
+│   │  Teammate A      │                   │        Host Machine          │   │
+│   │  Frontend        │  HTTP :8000       │  ┌─────────┐ ┌───────────┐  │   │
+│   │  (Vite :5173)    │──────────────────►│  │ Backend │ │PostgreSQL │  │   │
+│   │  VITE_API_BASE_  │   API calls       │  │ :8000   │ │ + pgvector│  │   │
+│   │  =host:8000/api  │                   │  └─────────┘ └───────────┘  │   │
+│   └──────────────────┘                   │  Embeddings stored here      │   │
+│                                          └──────────────────────────────┘   │
+│                                                                              │
+│   ┌──────────────────┐                                                     │
+│   │  Teammate B      │  Same backend, same embeddings database             │
+│   │  Frontend        │                                                     │
+│   └──────────────────┘                                                     │
+│                                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+### Security Considerations
+
+- **CORS**: Only add trusted teammate origins to `CORS_ALLOW_ORIGINS`
+- **Firewall**: Restrict inbound access to your team's IP range if possible
+- **Authentication**: The current setup has no auth; add API keys or OAuth for production
+- **Network**: Use VPN (Tailscale, WireGuard) for secure remote team access
+
+### Troubleshooting Team Setup
+
+| Issue | Solution |
+|-------|----------|
+| "CORS error" in browser | Add teammate's origin to `CORS_ALLOW_ORIGINS` in host's `.env`, restart backend |
+| "Connection refused" | Check Windows Firewall, verify backend container port 8000 is mapped |
+| "Embedding dimension mismatch" | Ensure `EMBEDDING_MODEL` and `EMBEDDING_DIM` match the stored embeddings |
+| Slow queries from teammates | Check network latency; consider VPN for remote teammates |
+
 ## Related Documentation
 
 - [Root README](../README.md) — Project overview and quick start

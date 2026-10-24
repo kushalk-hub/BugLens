@@ -448,6 +448,44 @@ docker compose build --no-cache
 docker system prune -f
 ```
 
+## Team Collaboration: Shared Backend
+
+Run the BugLens backend on one machine (host) and have teammates connect their local frontends to it. See [docker/README.md#team-collaboration-shared-backend-setup](docker/README.md#team-collaboration-shared-backend-setup) for detailed instructions.
+
+### Quick Setup
+
+**Host (Backend Owner):**
+```bash
+# 1. Find your LAN IP
+ipconfig  # Windows
+
+# 2. Update .env with team CORS origins
+CORS_ALLOW_ORIGINS=http://localhost:5173,http://192.168.1.10:5173,http://192.168.1.11:5173
+
+# 3. Open firewall (Admin PowerShell)
+New-NetFirewallRule -DisplayName "BugLens Backend" -Direction Inbound -LocalPort 8000 -Protocol TCP -Action Allow
+
+# 4. Start backend
+docker compose up -d postgres backend
+```
+
+**Teammates (Frontend Consumers):**
+```bash
+# In their frontend project
+echo "VITE_API_BASE_URL=http://192.168.1.10:8000/api/v1" > .env
+npm install
+npm run dev -- --host 0.0.0.0
+```
+
+### Embedding Compatibility
+
+The shared backend uses pgvector embeddings for search. Teammates' queries use the host's `EMBEDDING_MODEL` — **no re-embedding needed** as long as the model matches what's stored in the database.
+
+| Setting | Must Match Stored Embeddings |
+|---------|------------------------------|
+| `EMBEDDING_MODEL` | Yes |
+| `EMBEDDING_DIM` | Yes |
+
 ## License
 
 This project is proprietary. All rights reserved.
