@@ -6,20 +6,17 @@ BugLens turns a bug report into an evidence-backed investigation: it gathers his
 
 ## Current project status
 
-This repository is in a feature branch state with local work that is not intended to be merged directly into the currently connected remote branch.
+This branch (`feat/stage1-platform`) extends the existing investigation pipeline with:
 
-### Local branch vs remote branch summary
+- **Stage 1 platform**: structured bug intake, Developer Confluence, proactive risk analysis, and a registry that clones and indexes public GitHub repositories.
+- **Human-approved fix flow**: revision-pinned analysis, candidate patch generation and verification, a recorded human review decision, and creation of a **draft** GitHub pull request. BugLens never merges or deploys.
+- **Durable investigation state**: plans, historical evidence, candidate patches and impact analyses are persisted in PostgreSQL so they survive worker restarts and multi-worker API deployments.
+- **Revision-aware code intelligence**: graph and localization paths are repository-relative, and analysis runs against a disposable checkout of the pinned revision.
+- **Runtime setup**: the backend image includes Git and the GitHub CLI, fixture repositories are mounted into the container, and Compose defines named volumes for graph artifacts and cloned repositories.
 
-Compared with the current tracked remote branch (`origin/required_test`), the local branch includes additional work around:
-
-- Graphify and process-view investigation rendering
-- Metrics API and frontend reporting screens
-- Repository and investigation state enhancements
-- Production-style Docker overrides for the frontend/backend stack
-- Updated .env and configuration handling for PostgreSQL-backed production runs
-- Frontend UI changes for reports, repo pages, and investigation views
-
-This README is intentionally written for a new branch workflow so the documentation and setup changes remain isolated from the original remote branch until the branch is reviewed and pushed intentionally.
+Stage-specific details live in [`docs/STAGE1_PLATFORM.md`](docs/STAGE1_PLATFORM.md) and
+[`docs/REAL_FIX_AND_GITHUB_FLOW.md`](docs/REAL_FIX_AND_GITHUB_FLOW.md). The setup below is the
+supported path for a fresh clone.
 
 ## Repository purpose
 
@@ -80,6 +77,49 @@ The system is intentionally structured as a modular app with separate concerns a
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
+## Stage 1 platform
+
+Three additive sections sit on top of the existing investigation workflow:
+
+| Section | Route | What it does |
+|---|---|---|
+| Bug Investigation | `/investigate` | Structured intake (severity, expected/actual behavior, affected service, environment, runtime window) persisted in `bug_reports`. |
+| Developer Confluence | `/confluence` | Generates Markdown from a completed investigation report, then supports internal review, publish and unpublish. |
+| Proactive Risk Analysis | `/risk` | Deterministic score from the indexed defect corpus, test outcomes and code graph, with every driver and weight shown. |
+| Repository registry | `/repositories` | Registers a public GitHub URL, clones/fetches it into a named volume, and indexes its Python code graph. Reindexing the same revision is idempotent. |
+
+The demo walkthrough (BL-001 investigation, repository connection, documentation generation and
+risk analysis) is documented in [`docs/STAGE1_PLATFORM.md`](docs/STAGE1_PLATFORM.md).
+
+## Real fix and GitHub draft PR flow
+
+The report page supports a human-approved fix loop:
+
+1. **Generate patch** — the configured patch agent proposes a unified diff from the pinned source context.
+2. **Verify candidate** — the diff is applied in a disposable checkout and compared with the baseline revision. Verification is `VERIFIED`, `NOT_VERIFIED`, or `NEEDS_REVIEW`.
+3. **Human review** — a reviewer records `APPROVED` in the review queue.
+4. **Create GitHub draft PR** — BugLens pushes a `buglens/fix-<investigation-id>` branch and opens a **draft** pull request containing the context pack, tests, impact and limitations.
+
+The draft PR action is disabled unless a candidate patch exists, verification is `VERIFIED`, and the
+stored review decision is `APPROVED`; the backend re-checks all three conditions. Missing GitHub
+configuration fails closed without creating a branch or PR.
+
+Configure the flow in `.env`:
+
+```dotenv
+LLM_PROVIDER=openrouter
+PATCH_AGENT_PROVIDER=llm
+OPENROUTER_API_KEY=<your OpenRouter key>
+GITHUB_TOKEN=<fine-grained token for the target repository>
+GITHUB_DEFAULT_REPO=OWNER/REPOSITORY
+```
+
+The token needs repository metadata read access, contents read/write, and pull requests
+read/write, scoped to the repository that will receive the PR. `GITHUB_DEFAULT_REPO` must contain
+the same source paths as the code BugLens analyzed. Without LLM/GitHub configuration the system
+degrades to the deterministic heuristic patch agent and refuses draft PR creation rather than
+fabricating one. See [`docs/REAL_FIX_AND_GITHUB_FLOW.md`](docs/REAL_FIX_AND_GITHUB_FLOW.md).
+
 ## Production-ready Docker setup
 
 This repository supports a production-style Docker setup using a PostgreSQL database and an nginx-served frontend build. The stack is started with the override file `docker-compose.prod.yml` on top of the base compose file.
@@ -104,9 +144,11 @@ Then review and update the values for your local environment, especially:
 - `POSTGRES_USER`
 - `POSTGRES_PASSWORD`
 - `POSTGRES_DB`
-- `LLM_PROVIDER`
+- `LLM_PROVIDER` (`heuristic` or `openrouter`)
+- `PATCH_AGENT_PROVIDER` (`heuristic` or `llm`)
 - `OPENROUTER_API_KEY`
 - `OPENROUTER_MODEL`
+- `GITHUB_TOKEN` and `GITHUB_DEFAULT_REPO` (only for the draft PR flow)
 - `CORS_ALLOW_ORIGINS`
 
 The default production override expects a Postgres-backed application and uses a same-origin frontend API flow.
@@ -207,8 +249,15 @@ When the backend is running, API documentation is available at:
 | `/api/v1/investigations` | POST | Create new investigation |
 | `/api/v1/investigations/{id}` | GET | Get investigation details |
 | `/api/v1/investigations/{id}/report` | GET | Get structured report |
-| `/api/v1/repositories` | POST | Register repository |
-| `/api/v1/repositories/{id}/index` | POST | Trigger code indexing |
+| `/api/v1/investigations/{id}/propose` | POST | Generate a candidate patch (no apply/commit) |
+| `/api/v1/investigations/{id}/verify` | POST | Verify the candidate in a disposable checkout |
+| `/api/v1/investigations/{id}/review` | POST | Record `APPROVED`, `REJECTED`, or `CHANGES_REQUESTED` |
+| `/api/v1/investigations/{id}/draft-pr` | POST | Create a draft GitHub PR (gated by verification and review) |
+| `/api/v1/repositories` | GET/POST | List or register public GitHub repositories |
+| `/api/v1/repositories/{id}/index` | POST | Trigger clone/fetch and code indexing |
+| `/api/v1/documentation` | GET/POST | List or generate Developer Confluence pages |
+| `/api/v1/documentation/{id}/publish` | POST | Publish a page internally |
+| `/api/v1/risk/analyze` | POST | Run and persist a proactive risk analysis |
 | `/api/v1/search` | POST | Search historical issues/code |
 
 ## Testing
@@ -226,6 +275,23 @@ python -m pytest --cov=backend --cov=retrieval --cov=code_intelligence
 python -m pytest backend/tests/
 python -m pytest retrieval/tests/
 python -m pytest code_intelligence/tests/
+
+# Frontend
+cd frontend && npm test && npm run build
+```
+
+With the Docker stack running, the same suites can be executed inside the backend container:
+
+```bash
+docker exec buglens1-backend-1 sh -c 'cd /app && python -m pytest backend/tests ai/tests shared/tests'
+
+# Code-intelligence suites that need DB/Docker side effects are excluded by design
+docker exec buglens1-backend-1 sh -c 'cd /app && python -m pytest code_intelligence/tests \
+  --ignore=code_intelligence/tests/test_change_impact.py \
+  --ignore=code_intelligence/tests/test_graphify_to_db.py \
+  --ignore=code_intelligence/tests/test_persisted_graph.py \
+  --ignore=code_intelligence/tests/test_sandbox_runner.py \
+  --ignore=code_intelligence/tests/test_sandbox_policy.py'
 ```
 
 ### Test categories
@@ -291,30 +357,68 @@ BugLens/
 
 ## Branching and commit workflow
 
-This change is meant to stay on a new branch instead of the currently connected remote branch.
-
-Create a new branch before committing the README update:
-
-```bash
-git checkout -b docs/production-readme-update
-```
-
-Then commit only the README change (or the docs subset you want):
+Create a feature branch from the current integration branch, keep commits focused, and push the
+branch explicitly:
 
 ```bash
-git add README.md
-git commit -m "docs: add production docker setup and branch workflow note"
+git checkout -b feat/stage1-platform
+# ... make changes ...
+git add <paths>
+git commit -m "feat(scope): concise summary"
+git push -u origin feat/stage1-platform
 ```
 
-When the branch is ready, push it explicitly to the remote repository:
-
-```bash
-git push -u origin docs/production-readme-update
-```
-
-Do not merge or push directly into the existing connected remote branch unless the team explicitly requests it.
+Do not push directly to a shared integration branch unless the team explicitly requests it. Open a
+pull request and let another person review the diff and the test evidence.
 
 ## Quick start for this repo
+
+### Restore the bundled fixture Git history
+
+Revision-pinned analysis and verification need the fixture repositories to be real Git
+repositories. Git cannot commit a nested `.git` directory, so both fixture histories ship as
+bundles:
+
+- `sample_repo/history.bundle` — the BL-001 `tinyroute` fixture analyzed by investigations.
+- `sample_repos/buglens-demo-app.bundle` — the synthetic DEMO-001/002/003 app used by the Stage 1 walkthrough.
+
+From the repository root (PowerShell):
+
+```powershell
+# BL-001 fixture: required by investigations and verification
+git init sample_repo
+git -C sample_repo fetch "$(Resolve-Path sample_repo/history.bundle)" `
+  "+refs/heads/*:refs/remotes/fixture/*" "+refs/tags/*:refs/tags/*"
+git -C sample_repo checkout -f -B baseline refs/tags/baseline
+
+# Stage 1 demo app
+git init sample_repos/buglens-demo-app
+git -C sample_repos/buglens-demo-app fetch "$(Resolve-Path sample_repos/buglens-demo-app.bundle)" `
+  "+refs/heads/*:refs/remotes/fixture/*" "+refs/tags/*:refs/tags/*"
+git -C sample_repos/buglens-demo-app checkout -f -B main refs/remotes/fixture/main
+```
+
+On macOS/Linux, use the bundle path directly:
+
+```bash
+git init sample_repo
+git -C sample_repo fetch "$PWD/sample_repo/history.bundle" \
+  '+refs/heads/*:refs/remotes/fixture/*' '+refs/tags/*:refs/tags/*'
+git -C sample_repo checkout -f -B baseline refs/tags/baseline
+
+git init sample_repos/buglens-demo-app
+git -C sample_repos/buglens-demo-app fetch "$PWD/sample_repos/buglens-demo-app.bundle" \
+  '+refs/heads/*:refs/remotes/fixture/*' '+refs/tags/*:refs/tags/*'
+git -C sample_repos/buglens-demo-app checkout -f -B main refs/remotes/fixture/main
+```
+
+If you already have the repositories with their local `.git` history (as in the original
+development workspace), skip this step. Verify the expected tags exist:
+
+```bash
+git -C sample_repo tag --list        # baseline, fixed
+git -C sample_repos/buglens-demo-app tag --list   # buggy-baseline, fixed
+```
 
 ### Python and package setup
 
@@ -338,9 +442,19 @@ This pulls in `smolagents` (with the LiteLLM model backend), which is intentiona
 
 ### Run the backend
 
+With PostgreSQL available (for example `docker compose up -d postgres`), apply the migrations and
+start the API:
+
 ```bash
+cp .env.example .env
+# Set SAMPLE_REPO_PATH to the fixture path when running outside Docker
+python scripts/migrate.py
 uvicorn backend.app.main:app --reload
 ```
+
+The migrations are additive and idempotent; the backend Docker command runs them automatically
+before starting Uvicorn. `scripts/migrate.py --check` reports pending migrations without creating
+the migration ledger.
 
 ### Run the frontend
 
@@ -367,7 +481,15 @@ npm run dev
 | Variable | Description | Default |
 |---|---|---|
 | `OPENROUTER_MODEL` | Model identifier | `anthropic/claude-3.5-sonnet` |
+| `PATCH_AGENT_PROVIDER` | `heuristic` (offline, default) or `llm` | `heuristic` |
+| `GITHUB_TOKEN` | Fine-grained token for draft PR creation | *(empty = draft PR disabled)* |
+| `GITHUB_DEFAULT_REPO` | `OWNER/REPOSITORY` allowed to receive draft PRs | *(empty)* |
 | `CORS_ALLOW_ORIGINS` | Comma-separated origins | `http://localhost:5173,http://localhost:8080` |
+| `FRONTEND_PORT` | Host port for the dev frontend | `5173` |
+| `INSTALL_ML` | Install the CPU-only ML extra for vector search | `false` |
+| `EMBEDDING_MODEL` | Embedding model used for indexing/search | `sentence-transformers/all-MiniLM-L6-v2` |
+| `SAMPLE_REPO_PATH` | Path to the BL-001 fixture inside the container | `/app/sample_repo` |
+| `REPOSITORY_WORKSPACE_PATH` | Root for registered repository clones | `/app/data/repositories` |
 | `ENVIRONMENT` | `development` or `production` | `development` |
 | `LOG_LEVEL` | Logging verbosity | `INFO` |
 | `SECRET_KEY` | JWT signing key (production) | *(generate secure key)* |
@@ -385,7 +507,11 @@ npm run dev
 - `docker-compose.prod.yml` — production override stack
 - `.env.example` — base environment configuration
 - `docker/README.md` — Docker-specific notes
+- `docs/STAGE1_PLATFORM.md` — Stage 1 platform guide and demo flow
+- `docs/REAL_FIX_AND_GITHUB_FLOW.md` — patch, verification and draft PR workflow
+- `docs/api/API_CONTRACTS.md` — request/response contracts
 - `docs/decisions/0006-demo-runtime.md` — demo architecture rationale
+- `sample_repo/history.bundle` and `sample_repos/buglens-demo-app.bundle` — bundled fixture Git histories
 
 ## Contributing
 
