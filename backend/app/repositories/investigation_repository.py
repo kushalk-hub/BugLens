@@ -53,6 +53,13 @@ class InvestigationRecord:
     repo_url: str | None = None
     commit_sha: str | None = None
     project_id: str = LEGACY_PROJECT_ID
+    severity: str | None = None
+    expected_behavior: str | None = None
+    actual_behavior: str | None = None
+    affected_service: str | None = None
+    environment: str | None = None
+    time_range_start: datetime | None = None
+    time_range_end: datetime | None = None
 
 
 class InvestigationRepository:
@@ -187,8 +194,9 @@ class PostgresInvestigationRepository(InvestigationRepository):
                     """
                     INSERT INTO bug_reports
                         (investigation_id, title, description, repro_steps, stack_trace,
-                         source, jira_key)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s)
+                         source, jira_key, severity, expected_behavior, actual_behavior,
+                         affected_service, environment, time_range_start, time_range_end)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                     """,
                     (
                         record.id,
@@ -198,6 +206,13 @@ class PostgresInvestigationRepository(InvestigationRepository):
                         record.stack_trace,
                         record.source,
                         record.jira_key,
+                        record.severity,
+                        record.expected_behavior,
+                        record.actual_behavior,
+                        record.affected_service,
+                        record.environment,
+                        record.time_range_start,
+                        record.time_range_end,
                     ),
                 )
                 conn.commit()
@@ -215,7 +230,9 @@ class PostgresInvestigationRepository(InvestigationRepository):
                     SELECT i.id::text, i.status, i.verification_status, i.repo_url, i.commit_sha,
                            i.created_at, i.updated_at,
                            b.title, b.description, b.repro_steps, b.stack_trace, b.source,
-                           b.jira_key, i.project_id::text
+                           b.jira_key, i.project_id::text,
+                           b.severity, b.expected_behavior, b.actual_behavior,
+                           b.affected_service, b.environment, b.time_range_start, b.time_range_end
                     FROM investigations i
                     JOIN bug_reports b ON b.investigation_id = i.id
                     WHERE i.id = %s
@@ -243,6 +260,13 @@ class PostgresInvestigationRepository(InvestigationRepository):
             source=row[11],
             jira_key=row[12],
             project_id=row[13],
+            severity=row[14],
+            expected_behavior=row[15],
+            actual_behavior=row[16],
+            affected_service=row[17],
+            environment=row[18],
+            time_range_start=row[19],
+            time_range_end=row[20],
         )
 
     def list_records(self, project_id: str | None = None) -> list[InvestigationRecord]:
@@ -253,10 +277,12 @@ class PostgresInvestigationRepository(InvestigationRepository):
                     SELECT i.id::text, i.status, i.verification_status, i.repo_url, i.commit_sha,
                            i.created_at, i.updated_at,
                            b.title, b.description, b.repro_steps, b.stack_trace, b.source,
-                           b.jira_key, i.project_id::text
+                           b.jira_key, i.project_id::text,
+                           b.severity, b.expected_behavior, b.actual_behavior,
+                           b.affected_service, b.environment, b.time_range_start, b.time_range_end
                     FROM investigations i
                     JOIN bug_reports b ON b.investigation_id = i.id
-                    WHERE (%s IS NULL OR i.project_id=%s)
+                    WHERE (%s::uuid IS NULL OR i.project_id=%s::uuid)
                     ORDER BY i.created_at DESC
                     """,
                     (project_id, project_id),
@@ -272,6 +298,13 @@ class PostgresInvestigationRepository(InvestigationRepository):
                 description=r[8], repro_steps=r[9], stack_trace=r[10], source=r[11],
                 jira_key=r[12],
                 project_id=r[13],
+                severity=r[14],
+                expected_behavior=r[15],
+                actual_behavior=r[16],
+                affected_service=r[17],
+                environment=r[18],
+                time_range_start=r[19],
+                time_range_end=r[20],
             )
             for r in rows
         ]
@@ -280,8 +313,24 @@ class PostgresInvestigationRepository(InvestigationRepository):
         with connection() as conn:
             try:
                 conn.execute(
-                    "UPDATE investigations SET plan=%s WHERE id=%s",
-                    (plan.model_dump_json(), investigation_id),
+                    """
+                    INSERT INTO investigation_plans
+                        (investigation_id, facts, hypotheses, steps, unknowns, source, llm_calls)
+                    VALUES (%s, %s::jsonb, %s::jsonb, %s::jsonb, %s::jsonb, %s, %s::jsonb)
+                    ON CONFLICT (investigation_id) DO UPDATE SET
+                        facts=EXCLUDED.facts, hypotheses=EXCLUDED.hypotheses,
+                        steps=EXCLUDED.steps, unknowns=EXCLUDED.unknowns,
+                        source=EXCLUDED.source, llm_calls=EXCLUDED.llm_calls
+                    """,
+                    (
+                        investigation_id,
+                        json.dumps(plan.facts),
+                        json.dumps([item.model_dump(mode="json") for item in plan.hypotheses]),
+                        json.dumps([item.model_dump(mode="json") for item in plan.steps]),
+                        json.dumps(plan.unknowns),
+                        plan.source,
+                        json.dumps([item.model_dump(mode="json") for item in plan.llm_calls]),
+                    ),
                 )
                 conn.commit()
             except _db_errors() as exc:
@@ -293,18 +342,23 @@ class PostgresInvestigationRepository(InvestigationRepository):
         with connection() as conn:
             try:
                 row = conn.execute(
-                    "SELECT plan FROM investigations WHERE id=%s",
+                    """
+                    SELECT facts, hypotheses, steps, unknowns, source, llm_calls
+                    FROM investigation_plans WHERE investigation_id=%s
+                    """,
                     (investigation_id,),
                 ).fetchone()
             except _db_errors() as exc:
                 raise BugLensError(
                     ErrorCode.INTERNAL_ERROR, "Could not load investigation plan."
                 ) from exc
-        if row is None or row[0] is None:
+        if row is None:
             return None
         try:
-            data = json.loads(row[0]) if isinstance(row[0], str) else row[0]
-            return InvestigationPlan.model_validate(data)
+            return InvestigationPlan.model_validate({
+                "facts": row[0], "hypotheses": row[1], "steps": row[2],
+                "unknowns": row[3], "source": row[4], "llm_calls": row[5] or [],
+            })
         except (ValueError, TypeError, json.JSONDecodeError):
             return None
 
@@ -312,24 +366,24 @@ class PostgresInvestigationRepository(InvestigationRepository):
         with connection() as conn:
             try:
                 conn.execute(
-                    "DELETE FROM history_matches WHERE investigation_id=%s",
+                    "DELETE FROM investigation_history_matches WHERE investigation_id=%s",
                     (investigation_id,),
                 )
                 for match in matches:
                     conn.execute(
                         """
-                        INSERT INTO history_matches
+                        INSERT INTO investigation_history_matches
                             (investigation_id, record_id, title, source_url, source_type, score,
                              snippet, affected_files, external_id, space, component, section,
-                             root_cause, resolution, source_modified_at, rerank_score)
-                        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                             root_cause, resolution, source_modified_at, rerank_score, synthetic)
+                        VALUES (%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s,%s,%s,%s,%s,%s,%s,%s,%s)
                         """,
                         (
                             investigation_id, match.record_id, match.title, match.source_url,
                             match.source_type.value, match.score, match.snippet,
                             json.dumps(match.affected_files), match.external_id, match.space,
                             match.component, match.section, match.root_cause, match.resolution,
-                            match.source_modified_at, match.rerank_score,
+                            match.source_modified_at, match.rerank_score, match.synthetic,
                         ),
                     )
                 conn.commit()
@@ -344,8 +398,8 @@ class PostgresInvestigationRepository(InvestigationRepository):
                 rows = conn.execute(
                     "SELECT record_id,title,source_url,source_type,score,snippet,"
                     "affected_files,external_id,space,component,section,root_cause,resolution,"
-                    "source_modified_at,rerank_score "
-                    "FROM history_matches WHERE investigation_id=%s ORDER BY id",
+                    "source_modified_at,rerank_score,synthetic "
+                    "FROM investigation_history_matches WHERE investigation_id=%s ORDER BY id",
                     (investigation_id,),
                 ).fetchall()
             except _db_errors() as exc:
@@ -355,10 +409,13 @@ class PostgresInvestigationRepository(InvestigationRepository):
         return [
             HistoryMatch(
                 record_id=r[0], title=r[1], source_url=r[2], source_type=r[3], score=r[4],
-                snippet=r[5], affected_files=json.loads(r[6]) if r[6] else [],
+                snippet=r[5],
+                affected_files=(
+                    json.loads(r[6]) if isinstance(r[6], str) else (r[6] or [])
+                ),
                 external_id=r[7], space=r[8], component=r[9], section=r[10],
                 root_cause=r[11], resolution=r[12], source_modified_at=r[13],
-                rerank_score=r[14],
+                rerank_score=r[14], synthetic=r[15],
             )
             for r in rows
         ]
@@ -369,7 +426,7 @@ class PostgresInvestigationRepository(InvestigationRepository):
         with connection() as conn:
             try:
                 conn.execute(
-                    "UPDATE investigations SET retrieval_diagnostics=%s WHERE id=%s",
+                    "UPDATE investigation_plans SET retrieval=%s::jsonb WHERE investigation_id=%s",
                     (diagnostics.model_dump_json(), investigation_id),
                 )
                 conn.commit()
@@ -382,7 +439,7 @@ class PostgresInvestigationRepository(InvestigationRepository):
         with connection() as conn:
             try:
                 row = conn.execute(
-                    "SELECT retrieval_diagnostics FROM investigations WHERE id=%s",
+                    "SELECT retrieval FROM investigation_plans WHERE investigation_id=%s",
                     (investigation_id,),
                 ).fetchone()
             except _db_errors() as exc:
@@ -392,7 +449,8 @@ class PostgresInvestigationRepository(InvestigationRepository):
         if row is None or row[0] is None:
             return None
         try:
-            return RetrievalDiagnostics.model_validate(row[0])
+            data = json.loads(row[0]) if isinstance(row[0], str) else row[0]
+            return RetrievalDiagnostics.model_validate(data)
         except ValueError:
             return None
 
@@ -478,9 +536,6 @@ class PostgresInvestigationRepository(InvestigationRepository):
             )
             conn.commit()
 
-    _candidate_patches: dict[str, dict] = {}
-    _impact_analyses: dict[str, dict] = {}
-
     def save_review_decision(
         self,
         investigation_id: str,
@@ -531,22 +586,56 @@ class PostgresInvestigationRepository(InvestigationRepository):
         files_changed: list[str],
         agent_runtime: str,
     ) -> None:
-        self._candidate_patches[investigation_id] = {
-            "investigation_id": investigation_id,
-            "diff": diff,
-            "files_changed": files_changed,
-            "agent_runtime": agent_runtime,
-            "ran_tests": False,
-        }
+        with connection() as conn:
+            conn.execute(
+                """
+                INSERT INTO candidate_patches
+                    (investigation_id, diff, files_changed, agent_runtime, ran_tests)
+                VALUES (%s, %s, %s::jsonb, %s, false)
+                ON CONFLICT (investigation_id) DO UPDATE SET
+                    diff=EXCLUDED.diff, files_changed=EXCLUDED.files_changed,
+                    agent_runtime=EXCLUDED.agent_runtime, ran_tests=false,
+                    updated_at=now()
+                """,
+                (investigation_id, diff, json.dumps(files_changed), agent_runtime),
+            )
+            conn.commit()
 
     def get_candidate_patch(self, investigation_id: str) -> dict | None:
-        return self._candidate_patches.get(investigation_id)
+        with connection() as conn:
+            row = conn.execute(
+                "SELECT diff,files_changed,agent_runtime,ran_tests "
+                "FROM candidate_patches WHERE investigation_id=%s",
+                (investigation_id,),
+            ).fetchone()
+        if row is None:
+            return None
+        files = json.loads(row[1]) if isinstance(row[1], str) else row[1]
+        return {
+            "investigation_id": investigation_id, "diff": row[0],
+            "files_changed": files or [], "agent_runtime": row[2], "ran_tests": row[3],
+        }
 
     def save_impact_analysis(self, investigation_id: str, impact: dict) -> None:
-        self._impact_analyses[investigation_id] = impact
+        with connection() as conn:
+            conn.execute(
+                """INSERT INTO impact_analyses (investigation_id, impact)
+                   VALUES (%s, %s::jsonb)
+                   ON CONFLICT (investigation_id) DO UPDATE SET
+                       impact=EXCLUDED.impact, updated_at=now()""",
+                (investigation_id, json.dumps(impact, default=str)),
+            )
+            conn.commit()
 
     def get_impact_analysis(self, investigation_id: str) -> dict | None:
-        return self._impact_analyses.get(investigation_id)
+        with connection() as conn:
+            row = conn.execute(
+                "SELECT impact FROM impact_analyses WHERE investigation_id=%s",
+                (investigation_id,),
+            ).fetchone()
+        if row is None:
+            return None
+        return json.loads(row[0]) if isinstance(row[0], str) else row[0]
 
     def save_limitations(self, investigation_id: str, limitations: list[str]) -> None:
         with connection() as conn:

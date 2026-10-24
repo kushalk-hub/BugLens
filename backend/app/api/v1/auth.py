@@ -144,5 +144,9 @@ def logout(
         secure=get_settings().secure_auth_cookie(),
         samesite=get_settings().auth_cookie_samesite,
     )
+    # The route declares 204, but the injected Response still carries the
+    # default 200. Set it explicitly: returning the injected response as-is
+    # leaves the status undefined for some ASGI test clients.
+    response.status_code = 204
     return response
 

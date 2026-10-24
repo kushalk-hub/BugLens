@@ -1,3 +1,13 @@
+import os
+
+# `backend.app.main` reads settings at import time, so pin the switches the
+# suite depends on before it is imported. Without this, a developer's local
+# .env (real LLM key, AUTH_ENABLED=false) changes test behaviour.
+os.environ["AUTH_ENABLED"] = "true"
+os.environ["LLM_PROVIDER"] = "heuristic"
+os.environ["OPENROUTER_API_KEY"] = ""
+os.environ["PATCH_AGENT_PROVIDER"] = "heuristic"
+
 import pytest
 from fastapi.testclient import TestClient
 

@@ -12,7 +12,7 @@ from backend.app.services.graphify_render import graph_stats, truncate_graph
 from code_intelligence.graph.builder import build_repo_graph
 from shared.api_contracts.models import GraphifyMetaResponse
 
-FIXTURE = "tests/fixtures/graph_fixture_repo"
+SAMPLE_REPO = "sample_repo"
 BUG = {"title": "Coupon total is wrong", "description": "Total ignores the coupon."}
 
 
@@ -37,7 +37,7 @@ def test_meta_unavailable_when_no_artifact(monkeypatch):
 
 
 def test_meta_matches_artifact_stats(monkeypatch):
-    monkeypatch.setenv("SAMPLE_REPO_PATH", FIXTURE)
+    monkeypatch.setenv("SAMPLE_REPO_PATH", SAMPLE_REPO)
     with TestClient(app) as client:
         created = client.post("/api/v1/investigations", json=BUG)
         assert created.status_code == 201
@@ -50,7 +50,7 @@ def test_meta_matches_artifact_stats(monkeypatch):
     assert m1.available is True
     assert m1 == m2  # never disagrees between calls
 
-    expected = graph_stats(truncate_graph(build_repo_graph(FIXTURE), 2000))
+    expected = graph_stats(truncate_graph(build_repo_graph(SAMPLE_REPO), 2000))
     assert m1.files == expected["files"]
     assert m1.symbols == expected["symbols"]
     assert m1.edges == expected["edges"]

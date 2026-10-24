@@ -266,6 +266,9 @@ The response includes a persisted `context_pack` (`buglens.context-pack.v1`) con
 historical evidence, code context, observability state, risk-signal state, unknowns, provenance,
 and limitations. Historical and code evidence are bounded in the pack; unavailable metrics and
 unconfigured risk scoring are explicitly labelled rather than represented as zero-valued evidence.
+After `POST /api/v1/investigations/{investigation_id}/propose`, `candidate_diff` contains the
+persisted candidate unified diff and `candidate_agent_runtime` identifies the provider that
+generated it. Both are `null` until a proposal exists. Generating a diff does not apply or commit it.
 The project review queue is `GET /api/v1/projects/{project_id}/review-queue`. A reviewer records
 `APPROVED`, `REJECTED`, or `CHANGES_REQUESTED` through `POST
 /api/v1/investigations/{investigation_id}/review`; decisions are attributed to the authenticated
@@ -343,6 +346,9 @@ user and persist with notes. Review approval does not apply a patch or write to 
     "History matches are synthetic and do not prove a shared root cause.",
     "No code location reached high confidence."
   ],
+  "candidate_diff": null,
+  "candidate_agent_runtime": null,
+  "impact": null,
   "policy_version": "v1",
   "generated_at": "2026-10-12T09:30:10Z"
 }

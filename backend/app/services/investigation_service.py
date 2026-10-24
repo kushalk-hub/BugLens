@@ -244,6 +244,13 @@ def create_investigation(
         repo_url=request.repo_url,
         commit_sha=request.commit_sha,
         project_id=request.project_id or "00000000-0000-0000-0000-000000000001",
+        severity=request.severity.value if request.severity else None,
+        expected_behavior=request.expected_behavior,
+        actual_behavior=request.actual_behavior,
+        affected_service=request.affected_service,
+        environment=request.environment,
+        time_range_start=request.time_range_start,
+        time_range_end=request.time_range_end,
     )
     repository.create(record)
 
@@ -282,7 +289,7 @@ def _set_stage(repository: InvestigationRepository, investigation_id: str, plan:
 
 def run_investigation_background(investigation_id: str, request: InvestigationCreateRequest,
                                  repository: InvestigationRepository) -> None:
-    """Execute demo workflow and persist each real stage transition."""
+    """Run the investigation pipeline at a pinned repository revision."""
     plan = repository.get_plan(investigation_id)
     if plan is None or not plan.steps:
         plan = investigation_graph.heuristic_plan(request)
@@ -313,7 +320,31 @@ def run_investigation_background(investigation_id: str, request: InvestigationCr
 
     threading.Thread(target=_watchdog, daemon=True).start()
 
+    repo_root = os.getenv("SAMPLE_REPO_PATH", "").strip()
+    analysis_root = repo_root
+    analysis_overlay: Path | None = None
+    actual_sha = ""
     try:
+        if repo_root and Path(repo_root).is_dir():
+            from code_intelligence.repository.repo import (
+                checkout_revision,
+                current_sha,
+                open_repository,
+                verify_commit,
+            )
+
+            handle = open_repository(repo_root)
+            actual_sha = (
+                request.commit_sha
+                or os.getenv("SAMPLE_REPO_COMMIT_SHA", "").strip()
+                or current_sha(handle)
+            )
+            if not verify_commit(handle, actual_sha):
+                raise ValueError(f"Configured investigation revision does not exist: {actual_sha}")
+            analysis_overlay = checkout_revision(handle, actual_sha)
+            analysis_root = str(analysis_overlay)
+            repository.save_commit_sha(investigation_id, actual_sha)
+
         _set_stage(repository, investigation_id, plan, 0, StepStatus.RUNNING)
         matches, diagnostics = evidence_service.retrieve_evidence(request)
         repository.save_history_matches(investigation_id, matches)
@@ -322,7 +353,7 @@ def run_investigation_background(investigation_id: str, request: InvestigationCr
 
         _set_stage(repository, investigation_id, plan, 1, StepStatus.RUNNING)
         if request.project_id == LEGACY_PROJECT_ID:
-            locations = _localize_sample_repo(request, matches)
+            locations = _localize_sample_repo(request, matches, repo_path=analysis_root)
         else:
             locations = []
             limitations.append(
@@ -343,7 +374,13 @@ def run_investigation_background(investigation_id: str, request: InvestigationCr
         try:
             if request.project_id != LEGACY_PROJECT_ID:
                 raise RuntimeError("No repository is configured for this project")
-            _generate_graph(investigation_id, locations, request.title)
+            _generate_graph(
+                investigation_id,
+                locations,
+                request.title,
+                repo_root=analysis_root,
+                graph_version=actual_sha,
+            )
             _set_stage(repository, investigation_id, plan, 2, StepStatus.DONE)
         except Exception as exc:  # graph failures must not fail the investigation
             limitations.append(f"graphify: unavailable ({str(exc)[:300]})")
@@ -354,22 +391,12 @@ def run_investigation_background(investigation_id: str, request: InvestigationCr
 
         _set_stage(repository, investigation_id, plan, 3, StepStatus.RUNNING)
         test_runs: list[TestRun] = []
-        repo_root = os.getenv("SAMPLE_REPO_PATH", "").strip()
-        actual_sha = request.commit_sha or ""
         if repo_root and Path(repo_root).is_dir():
-            try:
-                from code_intelligence.repository.repo import current_sha, open_repository
-                handle = open_repository(repo_root)
-                actual_sha = current_sha(handle)
-                repository.save_commit_sha(investigation_id, actual_sha)
-            except Exception:
-                actual_sha = request.commit_sha or ""
-
             try:
                 from code_intelligence.test_runner.runner import run_tests
                 test_runs = [
                     run_tests(
-                        repo_root,
+                        analysis_root,
                         "pytest tests/test_blueprints.py -q",
                         actual_sha,
                     )
@@ -433,22 +460,36 @@ def run_investigation_background(investigation_id: str, request: InvestigationCr
             repository.update_progress(investigation_id, InvestigationStatus.FAILED.value, current)
         except Exception:
             logger.exception("Could not persist failed workflow state: %s", investigation_id)
+    finally:
+        if analysis_overlay is not None and analysis_overlay.exists():
+            import shutil
+
+            shutil.rmtree(analysis_overlay, ignore_errors=True)
 
 
-def _localize_sample_repo(request: InvestigationCreateRequest, matches: list) -> list:
+def _localize_sample_repo(
+    request: InvestigationCreateRequest,
+    matches: list,
+    *,
+    repo_path: str | None = None,
+) -> list:
     """Delegate to the code_intelligence seam, which resolves the repo from
     SAMPLE_REPO_PATH and degrades to [] (honest localization, never guesses)."""
     try:
         from code_intelligence.localization import localize
 
-        return list(localize(request, matches))
+        return list(localize(request, matches, repo_path=repo_path))
     except Exception:  # noqa: BLE001 - localization must never abort the run
         logger.exception("Code localization seam unavailable; continuing without locations.")
         return []
 
 
 def _generate_graph(
-    investigation_id: str, locations: list, title: str, repo_root: str | None = None
+    investigation_id: str,
+    locations: list,
+    title: str,
+    repo_root: str | None = None,
+    graph_version: str = "",
 ) -> Path:
     target_dir = (_GRAPH_ROOT / investigation_id).resolve()
     if not target_dir.is_relative_to(_GRAPH_ROOT):
@@ -472,7 +513,7 @@ def _generate_graph(
         )
         from code_intelligence.graph.builder import build_repo_graph
 
-        graph = truncate_graph(build_repo_graph(root), 2000)
+        graph = truncate_graph(build_repo_graph(root, allow_external_root=True), 2000)
         flagged = list(locations or [])
         html_text = render_graphify_html(graph, flagged, title or "Code graph")
         artifact.write_text(html_text, encoding="utf-8")
@@ -506,12 +547,17 @@ def _generate_graph(
             if is_reachable():
                 from code_intelligence.graph.graphify_to_db import ingest_graphify_from_file
                 with connection() as conn:
+                    repo_name = Path(os.getenv("SAMPLE_REPO_PATH", "") or root).name
                     ingest_graphify_from_file(
-                        repo=Path(root).name or "sample_repo",
+                        repo=repo_name or "sample_repo",
                         json_path=target_dir / "graph.json",
-                        graph_version=os.getenv("SAMPLE_REPO_COMMIT_SHA", "HEAD"),
+                        graph_version=graph_version
+                        or os.getenv("SAMPLE_REPO_COMMIT_SHA", "HEAD"),
                         conn=conn,
                     )
+                    # The context manager only closes the connection; without an
+                    # explicit commit the ingest is rolled back on close.
+                    conn.commit()
         except Exception as exc:
             logger.warning("Graph DB persistence skipped: %s", exc)
         return artifact
@@ -529,7 +575,10 @@ def graphify_artifact(investigation_id: str, repository: InvestigationRepository
     started = time.monotonic()
     try:
         artifact = _generate_graph(
-            investigation_id, repository.get_code_locations(investigation_id), record.title
+            investigation_id,
+            repository.get_code_locations(investigation_id),
+            record.title,
+            graph_version=record.commit_sha or "",
         )
         if time.monotonic() - started > 120:
             raise TimeoutError("generation timed out")
@@ -653,6 +702,7 @@ def _get_investigation_report_impl(
 
     candidate_patch = repository.get_candidate_patch(investigation_id)
     candidate_diff = candidate_patch.get("diff") if candidate_patch else None
+    candidate_agent_runtime = candidate_patch.get("agent_runtime") if candidate_patch else None
 
     impact = repository.get_impact_analysis(investigation_id)
     context_pack = repository.get_context_pack(investigation_id)
@@ -670,7 +720,19 @@ def _get_investigation_report_impl(
     return ReportResponse(
         investigation_id=record.id,
         project_id=record.project_id,
-        bug=ReportBugSummary(title=record.title, description=record.description),
+        bug=ReportBugSummary(
+            title=record.title,
+            description=record.description,
+            severity=record.severity,
+            expected_behavior=record.expected_behavior,
+            actual_behavior=record.actual_behavior,
+            affected_service=record.affected_service,
+            environment=record.environment,
+            repro_steps=record.repro_steps,
+            stack_trace=record.stack_trace,
+            time_range_start=record.time_range_start,
+            time_range_end=record.time_range_end,
+        ),
         commit_sha=record.commit_sha,
         verification_status=verification_status,
         review_decision=review_decision,
@@ -685,6 +747,7 @@ def _get_investigation_report_impl(
         retrieval=diagnostics,
         context_pack=context_pack,
         candidate_diff=candidate_diff,
+        candidate_agent_runtime=candidate_agent_runtime,
         impact=impact,
         policy_version="v1",
         llm_calls=plan.llm_calls if plan else [],
@@ -736,11 +799,23 @@ def verify_investigation(
     if existing_runs:
         baseline_run = existing_runs[0]
     else:
-        baseline_run = run_tests(repo_root, command, baseline_sha)
+        baseline_overlay = checkout_revision(handle, baseline_sha)
+        try:
+            baseline_run = run_tests(baseline_overlay, command, baseline_sha)
+        finally:
+            import shutil
+            shutil.rmtree(baseline_overlay, ignore_errors=True)
         repository.save_test_runs(canonical, [baseline_run])
 
     target_test_files = ["tests/test_blueprints.py"]
-    baseline_hashes = hash_test_files(repo_root, target_test_files)
+    # Integrity must compare the exact pinned baseline against the candidate,
+    # never the developer's moving checkout (which may already contain a fix).
+    baseline_overlay = checkout_revision(handle, baseline_sha)
+    try:
+        baseline_hashes = hash_test_files(str(baseline_overlay), target_test_files)
+    finally:
+        import shutil
+        shutil.rmtree(baseline_overlay, ignore_errors=True)
     candidate_run = None
     candidate_hashes = dict(baseline_hashes)
     overlay_path = None
@@ -764,7 +839,7 @@ def verify_investigation(
             try:
                 import subprocess
                 subprocess.run(
-                    ["git", "-C", str(overlay_path), "apply", patch_file],
+                    ["git", "-C", str(overlay_path), "apply", "--recount", patch_file],
                     check=True,
                     capture_output=True,
                 )
@@ -783,7 +858,7 @@ def verify_investigation(
                 try:
                     import subprocess
                     subprocess.run(
-                        ["git", "-C", str(overlay_path), "apply", patch_file],
+                        ["git", "-C", str(overlay_path), "apply", "--recount", patch_file],
                         check=True,
                         capture_output=True,
                     )
@@ -886,36 +961,83 @@ def propose_patch(
     code_locs = repository.get_code_locations(canonical)
     test_runs = repository.get_test_runs(canonical)
     history_matches = repository.get_history_matches(canonical)
+    test_observations = []
+    for test_run in test_runs:
+        test_observations.append(
+            f"{test_run.command}: {test_run.outcome.value}; "
+            f"passed={test_run.passed}, failed={test_run.failed}, skipped={test_run.skipped}"
+        )
+        test_observations.extend(
+            f"{item.node_id} [{item.status}]: {(item.message or '')[:500]}"
+            for item in test_run.per_test
+            if item.status in {"failed", "error"}
+        )
+        if test_run.outcome.value == "FAILED" and not test_run.per_test and test_run.stdout:
+            test_observations.extend(
+                line[:500]
+                for line in test_run.stdout.splitlines()
+                if "AssertionError:" in line or line.startswith("FAILED ")
+            )
 
     context_pack = {
         "bug_statement": f"{record.title}\n{record.description}",
         "code_locations": [loc.model_dump() for loc in code_locs],
         "test_runs": [r.model_dump() for r in test_runs],
         "history_matches": [m.model_dump() for m in history_matches],
-        "summary": record.title,
+        "summary": "\n".join([record.title, *test_observations]),
     }
 
-    # Resolve effective provider: auto-fall-back to heuristic when an LLM
-    # provider is requested but no API key is configured (CI / demo mode).
-    effective_provider = request.provider
-    if not effective_provider:
-        api_key = os.getenv("OPENROUTER_API_KEY", "").strip()
-        if not api_key:
-            effective_provider = "heuristic"
-            logger.info(
-                "OPENROUTER_API_KEY not set — using heuristic-fallback patch agent."
-            )
+    from code_intelligence.repository.repo import (
+        checkout_revision,
+        current_sha,
+        open_repository,
+        verify_commit,
+    )
 
+    handle = open_repository(repo_root)
+    baseline_sha = (
+        record.commit_sha
+        or os.getenv("SAMPLE_REPO_COMMIT_SHA", "").strip()
+        or current_sha(handle)
+    )
+    if not verify_commit(handle, baseline_sha):
+        raise BugLensError(ErrorCode.VALIDATION_ERROR, "Pinned repository revision is unavailable.")
+    workspace = checkout_revision(handle, baseline_sha)
+    effective_provider = (
+        request.provider
+        or os.getenv("PATCH_AGENT_PROVIDER", "").strip()
+        or ("llm" if get_settings().llm_provider in {"openrouter", "ollama"} else "heuristic")
+    )
     try:
         agent = build_patch_agent(provider=effective_provider)
-        result = agent.generate_patch(
-            bug_statement=record.title,
-            context_pack=context_pack,
-            workspace_path=repo_root,
-        )
+        try:
+            result = agent.generate_patch(
+                bug_statement=record.title,
+                context_pack=context_pack,
+                workspace_path=str(workspace),
+            )
+        except Exception as exc:
+            # A hosted model can be slow, rate-limited, or return an invalid
+            # diff. The deterministic oracle agent keeps the workflow usable and
+            # is explicitly labelled in agent_runtime; it never claims to be LLM.
+            if effective_provider == "heuristic":
+                raise
+            logger.exception("Patch agent generation failed: %s", exc)
+            logger.warning("Falling back to the deterministic heuristic patch agent.")
+            fallback = build_patch_agent(provider="heuristic")
+            result = fallback.generate_patch(
+                bug_statement=record.title,
+                context_pack=context_pack,
+                workspace_path=str(workspace),
+            )
     except Exception as exc:
         logger.exception("Patch agent generation failed: %s", exc)
         raise BugLensError(ErrorCode.INTERNAL_ERROR, f"Patch generation failed: {exc}") from exc
+    finally:
+        if workspace.exists():
+            import shutil
+
+            shutil.rmtree(workspace, ignore_errors=True)
 
     repository.save_candidate_patch(
         canonical,
@@ -950,10 +1072,15 @@ def analyze_investigation_impact(
         changed_symbols = list(patch_data["files_changed"])
     if not changed_symbols:
         locations = repository.get_code_locations(canonical)
-        changed_symbols = [
-            f"{loc.file_path}::{loc.symbol}" if loc.symbol else loc.file_path
-            for loc in locations
-        ]
+        # A changed symbol also changes its file. Include both keys so the
+        # forward traversal can follow file-level `defines`/`imports` edges
+        # even before a candidate patch exists.
+        seen: set[str] = set()
+        for loc in locations:
+            for key in (loc.file_path, f"{loc.file_path}::{loc.symbol}" if loc.symbol else None):
+                if key and key not in seen:
+                    seen.add(key)
+                    changed_symbols.append(key)
 
     graph_version = record.commit_sha or "HEAD"
 
@@ -1051,7 +1178,10 @@ def record_investigation_review(
         reviewer=reviewer,
         notes=request.notes,
         policy_version="v1",
-        reviewer_user_id=reviewer_user_id,
+        # In demo mode the principal id is a synthetic string, not a UUID, and
+        # the reviewer_user_id column is a UUID FK. Keep the email as the audit
+        # identity and leave the FK null.
+        reviewer_user_id=reviewer_user_id if get_settings().auth_enabled else None,
     )
 
     return ReviewDecisionResponse(
@@ -1080,6 +1210,13 @@ def create_investigation_draft_pr(
             details=[{"field": "review_decision", "issue": "current decision is not APPROVED"}],
         )
 
+    if record.verification_status != VerificationStatus.VERIFIED.value:
+        raise BugLensError(
+            ErrorCode.CONFLICT,
+            "A verified candidate is required before opening a draft PR.",
+            details=[{"field": "verification_status", "issue": "candidate must pass verification"}],
+        )
+
     locations = repository.get_code_locations(canonical)
     test_runs = repository.get_test_runs(canonical)
     baseline_run = test_runs[0] if test_runs else None
@@ -1098,6 +1235,7 @@ def create_investigation_draft_pr(
         )
 
     limitations = repository.get_limitations(canonical)
+    context_pack = repository.get_context_pack(canonical)
     from code_intelligence.pr.draft_pr import build_pr_body, open_draft_pr
 
     body = build_pr_body(
@@ -1106,21 +1244,62 @@ def create_investigation_draft_pr(
         baseline=baseline_run,
         candidate=candidate_run,
         impact=impact_report,
+        context_pack=context_pack,
         risks=[],
         limitations=limitations,
     )
 
-    repo_root = os.getenv("SAMPLE_REPO_PATH", "").strip()
     title = request.title or f"[BugLens Fix Candidate] {record.title}"
 
+    configured_target = os.getenv("GITHUB_DEFAULT_REPO", "").strip()
+    requested_target = (request.target_repo or "").strip()
+    if requested_target and requested_target.rstrip("/") != configured_target.rstrip("/"):
+        raise BugLensError(
+            ErrorCode.VALIDATION_ERROR,
+            "The requested target differs from the configured GitHub repository.",
+            details=[{"field": "target_repo", "issue": "must match GITHUB_DEFAULT_REPO"}],
+        )
+    target_repo = configured_target
+    if not target_repo:
+        raise BugLensError(
+            ErrorCode.CONFLICT,
+            "No target GitHub repository is configured; no pull request was created.",
+            details=[
+                {"field": "target_repo", "issue": "configure an authorized GitHub repository"}
+            ],
+        )
+    if not os.getenv("GITHUB_TOKEN", "").strip():
+        raise BugLensError(
+            ErrorCode.CONFLICT,
+            "GitHub credentials are not configured; no pull request was created.",
+            details=[
+                {"field": "GITHUB_TOKEN", "issue": "configure a repository-scoped token in .env"}
+            ],
+        )
+    candidate_patch = repository.get_candidate_patch(canonical)
+    if not candidate_patch or not candidate_patch.get("diff"):
+        raise BugLensError(
+            ErrorCode.CONFLICT,
+            "A candidate patch is required before creating a draft PR.",
+        )
+
+    import tempfile
+
+    with tempfile.NamedTemporaryFile(
+        "w", suffix=".diff", encoding="utf-8", delete=False
+    ) as patch_file:
+        patch_file.write(candidate_patch["diff"])
+        patch_path = patch_file.name
     try:
         pr_result = open_draft_pr(
-            repo_path=repo_root or ".",
+            target_repo=target_repo,
             branch=f"buglens/fix-{canonical[:8]}",
-            base="main",
             title=title,
             body=body,
+            patch_path=patch_path,
         )
+        if not pr_result.pr_url or not pr_result.pr_number:
+            raise RuntimeError("GitHub CLI did not return a created pull request URL.")
         return DraftPRResponse(
             investigation_id=canonical,
             pr_url=pr_result.pr_url,
@@ -1130,14 +1309,10 @@ def create_investigation_draft_pr(
             body=body,
         )
     except Exception as exc:
-        logger.info(
-            "Opening GitHub PR via CLI skipped (%s); returning generated draft PR body.", exc
-        )
-        return DraftPRResponse(
-            investigation_id=canonical,
-            pr_url="https://github.com/example/sample_repo/pull/1",
-            pr_number=1,
-            draft=True,
-            merged=False,
-            body=body,
-        )
+        logger.exception("Draft PR creation failed for investigation %s", canonical)
+        raise BugLensError(
+            ErrorCode.UPSTREAM_ERROR,
+            f"Draft PR was not created: {type(exc).__name__}.",
+        ) from exc
+    finally:
+        Path(patch_path).unlink(missing_ok=True)

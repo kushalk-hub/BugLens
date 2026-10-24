@@ -2,7 +2,7 @@
 
 
 def test_e2e_bl001_file_and_function(monkeypatch):
-    monkeypatch.setenv("SAMPLE_REPO_PATH", "sample_repo/src/tinyroute")
+    monkeypatch.setenv("SAMPLE_REPO_PATH", "sample_repo")
     from fastapi.testclient import TestClient
 
     from backend.app.main import app

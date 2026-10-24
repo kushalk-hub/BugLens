@@ -13,6 +13,7 @@ from backend.app.auth.schemas import (
     ProjectCreateRequest,
     ProjectMemberRequest,
 )
+from backend.app.core.config import get_settings
 from backend.app.dependencies.providers import (
     get_auth_repository_dependency,
     get_repository_dependency,
@@ -30,6 +31,19 @@ def list_projects(
     principal: Annotated[Principal, Depends(get_current_principal)],
     auth_repository: Annotated[AuthRepository, Depends(get_auth_repository_dependency)],
 ) -> list[ProjectAccessResponse]:
+    if not get_settings().auth_enabled:
+        # Demo mode: the singleton legacy project is available to everyone and
+        # the synthetic principal id is not a UUID, so it must never be used in
+        # a project_members lookup.
+        project = auth_repository.get_project(LEGACY_PROJECT_ID)
+        return [
+            ProjectAccessResponse(
+                id=LEGACY_PROJECT_ID,
+                name=project.name if project else "Legacy BugLens Project",
+                slug=project.slug if project else "legacy",
+                role=ProjectRole.ADMIN,
+            )
+        ]
     return [
         ProjectAccessResponse(id=p.id, name=p.name, slug=p.slug, role=role)
         for p, role in auth_repository.list_projects(principal.user_id)

@@ -2,7 +2,7 @@
 
 
 def test_report_contains_blueprints_location(monkeypatch):
-    monkeypatch.setenv("SAMPLE_REPO_PATH", "sample_repo/src/tinyroute")
+    monkeypatch.setenv("SAMPLE_REPO_PATH", "sample_repo")
     from fastapi.testclient import TestClient
 
     from backend.app.main import app
