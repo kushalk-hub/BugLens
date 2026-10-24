@@ -12,12 +12,9 @@ MAX_FILE_BYTES = 500 * 1024
 MAX_SYMBOLS_PER_FILE = 1000
 
 
-def _display_path(path: Path) -> str:
-    """Stable forward-slash path, relative to cwd when possible."""
-    try:
-        return path.relative_to(Path.cwd().resolve()).as_posix()
-    except ValueError:
-        return path.as_posix()
+def _display_path(path: Path, root: Path) -> str:
+    """Stable repository-relative path, independent of checkout location."""
+    return path.resolve().relative_to(root).as_posix()
 
 
 def _file_symbols(tree: ast.Module) -> list[
@@ -70,7 +67,11 @@ def _resolve_local_module(root: Path, dotted: str) -> Path | None:
     return None
 
 
-def build_repo_graph(repo_path: str | Path) -> RepoGraph:
+def build_repo_graph(
+    repo_path: str | Path,
+    *,
+    allow_external_root: bool = False,
+) -> RepoGraph:
     """Index `*.py` files under `repo_path` into a :class:`RepoGraph`.
 
     Raises :class:`ValueError` if `repo_path` escapes the current working
@@ -80,10 +81,11 @@ def build_repo_graph(repo_path: str | Path) -> RepoGraph:
     raw = Path(repo_path)
     cwd = Path.cwd().resolve()
     root = raw.resolve() if raw.is_absolute() else (cwd / raw).resolve()
-    try:
-        root.relative_to(cwd)
-    except ValueError:
-        raise ValueError(f"repo_path escapes repository root: {repo_path!r}") from None
+    if not allow_external_root:
+        try:
+            root.relative_to(cwd)
+        except ValueError:
+            raise ValueError(f"repo_path escapes repository root: {repo_path!r}") from None
     if not root.is_dir():
         raise ValueError(f"repo_path is not a directory: {repo_path!r}")
 
@@ -113,20 +115,21 @@ def build_repo_graph(repo_path: str | Path) -> RepoGraph:
         except (OSError, UnicodeError):
             graph.skipped_files += 1
             continue
+        rel_path = _display_path(path, root)
         try:
-            tree = ast.parse(source, filename=_display_path(path))
+            tree = ast.parse(source, filename=rel_path)
         except (SyntaxError, ValueError):
             graph.skipped_files += 1
             continue
 
         file_idx = len(graph.nodes)
-        graph.nodes.append(GraphNode(kind="file", file_path=_display_path(path)))
+        graph.nodes.append(GraphNode(kind="file", file_path=rel_path))
         file_index[str(resolved)] = file_idx
         for kind, name, start, end in _file_symbols(tree):
             graph.nodes.append(
                 GraphNode(
                     kind=kind,
-                    file_path=_display_path(path),
+                    file_path=rel_path,
                     symbol=name,
                     start_line=start,
                     end_line=end,

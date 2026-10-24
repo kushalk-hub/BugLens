@@ -14,8 +14,8 @@ import psycopg
 
 from code_intelligence.graph.graphify_adapter import load_graphify_json
 from code_intelligence.graph.persisted_graph import (
-    CodeNode,
     CodeEdge,
+    CodeNode,
 )
 
 
@@ -27,26 +27,35 @@ class IngestStats:
     skipped: int = 0
 
 
-def _graphify_node_to_code_node(node: dict, repo: str) -> CodeNode:
-    """Convert a Graphify node to our CodeNode format."""
-    file_path = node.get("file", "")
-    name = node.get("name", "")
-    kind = node.get("kind", "function")
-
-    # Map Graphify kinds to our kinds
-    kind_map = {
+def _our_kind(kind: str | None) -> str:
+    return {
         "function": "function",
         "class": "class",
         "method": "function",
         "file": "file",
-    }
-    our_kind = kind_map.get(kind, "function")
+    }.get(kind or "function", "function")
 
-    # Build key: file path for files, file::symbol for functions/classes
-    if our_kind == "file":
-        key = file_path
-    else:
-        key = f"{file_path}::{name}" if file_path else name
+
+def _node_key(node: dict) -> str:
+    """Stable key for either Graphify-CLI or BugLens repo-graph node shapes."""
+    file_path = node.get("file") or node.get("file_path") or ""
+    name = node.get("name") or node.get("symbol") or ""
+    return file_path if _our_kind(node.get("kind")) == "file" else (
+        f"{file_path}::{name}" if file_path else name
+    )
+
+
+def _graphify_node_to_code_node(node: dict, repo: str) -> CodeNode:
+    """Convert a Graphify node to our CodeNode format."""
+    kind = _our_kind(node.get("kind"))
+    file_path = node.get("file") or node.get("file_path") or ""
+    if kind == "file" and (
+        file_path.startswith("tests/")
+        or "/tests/" in file_path
+        or Path(file_path).name.startswith("test_")
+    ):
+        # The impact analyzer identifies affected tests by node kind.
+        kind = "test"
 
     # Location info
     loc = None
@@ -58,7 +67,7 @@ def _graphify_node_to_code_node(node: dict, repo: str) -> CodeNode:
             "end_line": node.get("end_line", 0),
         }
 
-    return CodeNode(repo=repo, kind=our_kind, key=key, loc=loc)
+    return CodeNode(repo=repo, kind=kind, key=_node_key(node), loc=loc)
 
 
 def _graphify_link_to_code_edge(link: dict, repo: str, graph_version: str) -> CodeEdge:
@@ -146,7 +155,29 @@ def ingest_graphify_from_file(
     stats = IngestStats()
 
     nodes_data = data.get("nodes", [])
-    links_data = data.get("links", [])
+    # Graphify CLI emits `links`; BugLens' own repo-graph uses `edges` with
+    # integer src/dst indexes. Support both instead of silently ingesting zero
+    # edges for our own artifacts.
+    links_data = data.get("links")
+    if links_data is None:
+        links_data = data.get("edges", [])
+
+    key_by_id: dict[object, str] = {}
+    for index, node in enumerate(nodes_data):
+        key = _node_key(node)
+        key_by_id[index] = key
+        key_by_id[str(index)] = key
+        if "id" in node:
+            key_by_id[node["id"]] = key
+            key_by_id[str(node["id"])] = key
+
+    def _resolve_endpoint(value: object) -> str:
+        if isinstance(value, str) and not value.isdigit():
+            return value
+        try:
+            return key_by_id[int(value)]  # type: ignore[arg-type]
+        except (KeyError, TypeError, ValueError):
+            return str(value) if value is not None else ""
 
     # Convert and upsert nodes
     code_nodes = [_graphify_node_to_code_node(node, repo) for node in nodes_data]
@@ -156,7 +187,15 @@ def ingest_graphify_from_file(
 
     # Convert and upsert edges
     code_edges = [
-        _graphify_link_to_code_edge(link, repo, graph_version)
+        _graphify_link_to_code_edge(
+            {
+                "source": _resolve_endpoint(link.get("source", link.get("src"))),
+                "target": _resolve_endpoint(link.get("target", link.get("dst"))),
+                "relation": link.get("relation") or link.get("kind") or "calls",
+            },
+            repo,
+            graph_version,
+        )
         for link in links_data
     ]
     from code_intelligence.graph.persisted_graph import upsert_edges

@@ -63,8 +63,8 @@ def build_patch_agent(provider: str | None = None) -> PatchAgent:
     Factory to build a PatchAgent implementation.
 
     Args:
-        provider: "smolagents" | "openhands" | "heuristic" | None
-            Defaults to env PATCH_AGENT_PROVIDER or "smolagents".
+        provider: "llm" | "smolagents" | "openhands" | "heuristic" | None
+            Defaults to env PATCH_AGENT_PROVIDER or "heuristic".
             Use "heuristic" for offline / CI environments without an LLM API key.
 
     Returns:
@@ -76,7 +76,11 @@ def build_patch_agent(provider: str | None = None) -> PatchAgent:
     import os
     import sys
 
-    provider = provider or os.getenv("PATCH_AGENT_PROVIDER", "smolagents").lower()
+    provider = provider or os.getenv("PATCH_AGENT_PROVIDER", "heuristic").lower()
+
+    if provider == "llm":
+        from code_intelligence.patch_agent.llm_adapter import LlmPatchAgent
+        return LlmPatchAgent()
 
     if provider == "openhands":
         if sys.version_info < (3, 12):

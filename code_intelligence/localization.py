@@ -16,17 +16,27 @@ logger = logging.getLogger(__name__)
 
 
 def localize(
-    request: InvestigationCreateRequest, matches: list[HistoryMatch]
+    request: InvestigationCreateRequest,
+    matches: list[HistoryMatch],
+    *,
+    repo_path: str | None = None,
 ) -> list[CodeLocation]:
     """Rank indexed symbols against a bug report, or return ``[]``."""
 
-    repo_path = os.environ.get("SAMPLE_REPO_PATH")
+    repo_path = repo_path or os.environ.get("SAMPLE_REPO_PATH")
     if not repo_path or not os.path.isdir(repo_path):
         return []
     try:
         from code_intelligence.symbols.localize import localize as _localize
 
-        return list(_localize(request, history=matches, repo_path=repo_path))
+        return list(
+            _localize(
+                request,
+                history=matches,
+                repo_path=repo_path,
+                allow_external_root=repo_path is not None,
+            )
+        )
     except Exception:
         logger.exception("Code localization failed; continuing without locations.")
         return []

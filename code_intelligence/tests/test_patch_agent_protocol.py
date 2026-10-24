@@ -1,7 +1,8 @@
 """Test PatchAgent protocol and adapters."""
 
-import pytest
 import sys
+
+import pytest
 
 
 def test_protocol_contract_shape():
@@ -28,21 +29,30 @@ def test_openhands_adapter_refuses_on_py311():
         OpenHandsPatchAgent()
 
 
-def test_build_patch_agent_defaults_to_smolagents():
-    """build_patch_agent should default to smolagents."""
+def test_build_patch_agent_defaults_to_heuristic(monkeypatch):
+    """build_patch_agent defaults to the offline, dependency-free provider."""
+    from code_intelligence.patch_agent.heuristic_adapter import HeuristicPatchAgent
     from code_intelligence.patch_agent.protocol import build_patch_agent
 
+    monkeypatch.delenv("PATCH_AGENT_PROVIDER", raising=False)
     agent = build_patch_agent()
-    from code_intelligence.patch_agent.smolagents_adapter import SmolagentsPatchAgent
-    assert isinstance(agent, SmolagentsPatchAgent)
+    assert isinstance(agent, HeuristicPatchAgent)
 
 
 def test_build_patch_agent_explicit_smolagents():
-    """build_patch_agent should return smolagents when explicitly requested."""
+    """build_patch_agent honours smolagents; without the extra it fails loudly."""
+    import importlib.util
+
     from code_intelligence.patch_agent.protocol import build_patch_agent
 
-    agent = build_patch_agent("smolagents")
+    if importlib.util.find_spec("smolagents") is None:
+        with pytest.raises(RuntimeError, match="smolagents not installed"):
+            build_patch_agent("smolagents")
+        return
+
     from code_intelligence.patch_agent.smolagents_adapter import SmolagentsPatchAgent
+
+    agent = build_patch_agent("smolagents")
     assert isinstance(agent, SmolagentsPatchAgent)
 
 

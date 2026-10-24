@@ -16,31 +16,23 @@ from code_intelligence.patch_agent.protocol import ContextPack, PatchResult
 _BL001_DIFF = """\
 --- a/src/tinyroute/blueprints.py
 +++ b/src/tinyroute/blueprints.py
-@@ -17,13 +17,14 @@ class Blueprint:
-
-
+@@ -17,11 +17,13 @@ class Blueprint:
  def register_blueprint(parent, child, url_prefix=None):
--    \"\"\"Register a child blueprint with a parent.
-+    \"\"\"Register a child blueprint with a parent.
-
--    DEFECT (BL-001): Child blueprint doesn't inherit parent url_prefix.
--    When child.routes has entries, they should include parent prefix.
--    But currently child.routes remain at root level.
--    \"\"\"
--    # DEFECT: Should combine prefixes but doesn't
+     \"\"\"Register a child blueprint with a parent.
+ 
+-    BUG (BL-001): the child's routes are left at the root instead of inheriting
+-    the parent's url_prefix. The combined prefix is stored on the child but is
+-    never applied to the registered route keys.
 +    The child inherits the parent's url_prefix (BL-001 fix): its routes are
 +    re-keyed under the combined prefix directly on the parent, so an App that
 +    registers the parent sees e.g. ``/shop/items``.
-+    \"\"\"
+     \"\"\"
      combined_prefix = parent.url_prefix + (url_prefix or \"\")
--    # BUG: We don't apply combined_prefix to child's registered routes
      child.url_prefix = combined_prefix
      parent.child_blueprints.append(child)
--    # BUG: We don't propagate prefix to child.routes keys
--    return child
 +    for rule, func in child.routes.items():
 +        parent.routes[combined_prefix + rule] = func
-+    return child
+     return child
 """
 
 _BL001_FILES = ["src/tinyroute/blueprints.py"]

@@ -18,6 +18,7 @@ def test_pr_body_carries_evidence():
         baseline=TestRun(command="pytest", commit_sha="abc", outcome=TestOutcome.FAILED, exit_code=1, passed=0, failed=1, skipped=0, per_test=[]),
         candidate=TestRun(command="pytest", commit_sha="def", outcome=TestOutcome.PASSED, exit_code=0, passed=1, failed=0, skipped=0, per_test=[]),
         impact=None,
+        context_pack=None,
         risks=["Potential regression in nested blueprints"],
         limitations=["Synthetic data only"],
     )
@@ -54,6 +55,7 @@ def test_pr_body_includes_per_test_diff():
         baseline=baseline,
         candidate=candidate,
         impact=None,
+        context_pack=None,
         risks=[],
         limitations=[],
     )
@@ -80,6 +82,7 @@ def test_pr_body_includes_impact_report():
         baseline=None,
         candidate=None,
         impact=impact,
+        context_pack=None,
         risks=[],
         limitations=[],
     )

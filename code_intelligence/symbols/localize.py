@@ -136,14 +136,31 @@ def _history_hint(symbol_path: str, history: list[HistoryMatch] | None) -> bool:
     )
 
 
+def _is_test_path(path: str) -> bool:
+    """True for test modules; they stay candidates but never outrank source.
+
+    A failing assertion is a symptom, not the defect site: when a report names
+    both the test and the implementation, the implementation should be the
+    first thing a reviewer inspects. Test files remain in the candidate list.
+    """
+
+    parts = path.replace("\\", "/").lower().split("/")
+    if not parts:
+        return False
+    name = parts[-1]
+    return "tests" in parts[:-1] or name.startswith("test_") or name.endswith("_test.py")
+
+
 def _read_file_texts(
     file_paths: set[str],
+    repo_path: str | Path | None = None,
 ) -> dict[str, str]:
     """Map each display path to its full file text, or "" when unreadable."""
     texts: dict[str, str] = {}
     for display in file_paths:
         try:
-            texts[display] = Path(display).read_text(encoding="utf-8").lower()
+            path = Path(repo_path) / display if repo_path is not None else Path(display)
+            texts[display] = path.read_text(encoding="utf-8").lower()
         except (OSError, UnicodeError):
             texts[display] = ""
     return texts
@@ -163,6 +180,7 @@ def localize(
     history: list[HistoryMatch] | None = None,
     repo_path: str | Path | None = None,
     symbols: list[Symbol] | None = None,
+    allow_external_root: bool = False,
 ) -> list[CodeLocation]:
     """Rank indexed symbols against a bug report, or return ``[]``.
 
@@ -176,12 +194,15 @@ def localize(
     if not terms:
         return []
     if symbols is None:
-        symbols = index_symbols(repo_path if repo_path is not None else Path.cwd())
+        symbols = index_symbols(
+            repo_path if repo_path is not None else Path.cwd(),
+            allow_external_root=allow_external_root,
+        )
     if not symbols:
         return []
 
     ranked: list[tuple[float, int, str, str, int, CodeLocation]] = []
-    texts = _read_file_texts({s.file_path for s in symbols})
+    texts = _read_file_texts({s.file_path for s in symbols}, repo_path)
 
     ranked: list[tuple[float, int, str, str, int, CodeLocation]] = []
     for sym in symbols:
@@ -216,5 +237,14 @@ def localize(
                 ),
             )
         )
-    ranked.sort(key=lambda row: (-row[0], -row[1], row[2], row[3], row[4]))
+    ranked.sort(
+        key=lambda row: (
+            _is_test_path(row[3]),
+            -row[0],
+            -row[1],
+            row[2],
+            row[3],
+            row[4],
+        )
+    )
     return [loc for _, _, _, _, _, loc in ranked[:MAX_CANDIDATES]]

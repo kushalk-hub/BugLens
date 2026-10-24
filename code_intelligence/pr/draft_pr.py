@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Optional
 
 from code_intelligence.change_impact.models import ImpactReport
-from shared.api_contracts.models import TestRun, CodeLocation
+from shared.api_contracts.models import TestRun, CodeLocation, ContextPack
 
 
 @dataclass(frozen=True)
@@ -28,6 +28,7 @@ def build_pr_body(
     baseline: Optional[TestRun],
     candidate: Optional[TestRun],
     impact: Optional[ImpactReport],
+    context_pack: Optional[ContextPack],
     risks: list[str],
     limitations: list[str],
 ) -> str:
@@ -54,6 +55,43 @@ def build_pr_body(
     if locations:
         parts.append("### Located Code")
         parts.append("")
+
+    # Carry the persisted, versioned context pack into the PR so reviewers can
+    # inspect which history, code revision, metrics, and unknowns informed it.
+    if context_pack:
+        parts.extend([
+            "### Context Pack",
+            "",
+            f"- **Schema:** `{context_pack.schema_version}`",
+            f"- **Repository revision:** `{context_pack.code_context.revision or 'unknown'}`",
+            f"- **Graph status:** `{context_pack.code_context.graph_status}`",
+            f"- **Historical evidence records:** {len(context_pack.historical_evidence)}",
+        ])
+        if context_pack.historical_evidence:
+            parts.extend(["", "| Evidence | Source | Score | Reference |", "|---|---|---:|---|"])
+            for item in context_pack.historical_evidence[:12]:
+                reference = item.source_url or item.evidence_id
+                parts.append(f"| {item.title} | {item.source_type.value} | {item.score:.3f} | {reference} |")
+        parts.append("")
+        if context_pack.observability.metrics:
+            parts.extend(["### Observability evidence", ""])
+            for metric in context_pack.observability.metrics[:12]:
+                value = "unavailable" if metric.value is None else f"{metric.value:g} {metric.unit}"
+                observed = metric.observed_at.isoformat() if metric.observed_at else "timestamp unavailable"
+                parts.append(f"- `{metric.name}`: {value} ({observed}; source: {metric.source or 'unspecified'})")
+            parts.append("")
+        if context_pack.risk_signals:
+            parts.extend(["### Risk signals", ""])
+            for signal in context_pack.risk_signals[:12]:
+                value = "unavailable" if signal.value is None else f"{signal.value:g} {signal.unit or ''}".strip()
+                parts.append(f"- **{signal.name}** ({signal.status}): {value} — {signal.explanation}")
+            parts.append("")
+        if context_pack.unknowns:
+            parts.extend(["### Context pack unknowns", "", *[f"- {item}" for item in context_pack.unknowns[:20]], ""])
+
+    # The located code table is evidence in its own right and must be present
+    # even when no context pack was persisted.
+    if locations:
         parts.append("| File | Symbol | Lines | Reason |")
         parts.append("|------|--------|-------|--------|")
         for loc in locations:
@@ -171,9 +209,19 @@ def open_draft_pr(
     with tempfile.TemporaryDirectory() as tmpdir:
         repo_path = Path(tmpdir) / "repo"
         # Clone target repo
-        result = subprocess.run(
-            ["git", "clone", target_repo, str(repo_path)],
+        # `gh repo clone` honors GH_TOKEN from the container environment, so
+        # private targets work without embedding credentials into clone URLs.
+        subprocess.run(
+            ["gh", "repo", "clone", target_repo, str(repo_path)],
             capture_output=True, text=True, check=True,
+        )
+
+        # The backend container receives GH_TOKEN at runtime. Configure the
+        # official GitHub CLI credential helper for this disposable checkout
+        # so `git push` can use the same token without embedding it in a URL.
+        subprocess.run(
+            ["gh", "auth", "setup-git"],
+            cwd=repo_path, capture_output=True, text=True, check=True,
         )
 
         # Apply patch
@@ -187,6 +235,9 @@ def open_draft_pr(
             ["git", "checkout", "-b", branch],
             cwd=repo_path, capture_output=True, text=True, check=True,
         )
+
+        subprocess.run(["git", "config", "user.name", "BugLens"], cwd=repo_path, check=True)
+        subprocess.run(["git", "config", "user.email", "buglens[bot]@users.noreply.github.com"], cwd=repo_path, check=True)
 
         # Commit changes
         result = subprocess.run(
@@ -204,9 +255,17 @@ def open_draft_pr(
             cwd=repo_path, capture_output=True, text=True, check=True,
         )
 
+        # Use the repository's actual default branch rather than assuming main.
+        default_branch = subprocess.run(
+            ["gh", "repo", "view", target_repo, "--json", "defaultBranchRef", "--jq", ".defaultBranchRef.name"],
+            cwd=repo_path, capture_output=True, text=True, check=True,
+        ).stdout.strip()
+        if not default_branch:
+            raise RuntimeError("GitHub did not return the target repository's default branch.")
+
         # Create draft PR
         result = subprocess.run(
-            ["gh", "pr", "create", "--draft", "--title", title, "--body", body, "--base", "main", "--head", branch],
+            ["gh", "pr", "create", "--repo", target_repo, "--draft", "--title", title, "--body", body, "--base", default_branch, "--head", branch],
             cwd=repo_path, capture_output=True, text=True, check=True,
         )
 
