@@ -43,9 +43,17 @@ def _has_baseline(conn: psycopg.Connection) -> bool:
     return bool(row and row[0])
 
 
-def _applied(conn: psycopg.Connection) -> set[str]:
-    conn.execute(_TRACKING_TABLE)
-    conn.commit()
+def _applied(conn: psycopg.Connection, *, create_tracking: bool = True) -> set[str]:
+    if create_tracking:
+        conn.execute(_TRACKING_TABLE)
+        conn.commit()
+    else:
+        # `--check` must be safe against a shared/remote database. Do not create
+        # the migration ledger just to inspect it; without one, all migrations
+        # are reported as pending and an owner can decide how to proceed.
+        exists = conn.execute("SELECT to_regclass('public.schema_migrations')").fetchone()
+        if not exists or not exists[0]:
+            return set()
     rows = conn.execute("SELECT filename FROM schema_migrations").fetchall()
     return {row[0] for row in rows}
 
@@ -78,7 +86,7 @@ def migrate(conn: psycopg.Connection, *, check: bool = False) -> list[str]:
             _record(conn, path.name)
         return performed
 
-    applied = _applied(conn)
+    applied = _applied(conn, create_tracking=not check)
     for path in migration_files():
         if path.name in applied:
             continue

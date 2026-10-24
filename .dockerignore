@@ -59,7 +59,13 @@ test_artifacts/
 *.log
 !data/sample_app.log
 
+# --- Local state / backups (never part of an image) ---
+backups/
+.buglens/
+
 # --- Docs & reports (small, but not required at runtime) ---
 docs/
 *.md
 !README.md
+
+data/repositories/

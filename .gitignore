@@ -56,6 +56,7 @@ models/
 docker/volumes/
 *.sql.gz
 pgdata/
+backups/
 
 # --- Test artifacts ---
 sample_repo/.pytest_cache/
@@ -84,3 +85,5 @@ verify_state.py
 
 graphify.html
 
+
+data/repositories/

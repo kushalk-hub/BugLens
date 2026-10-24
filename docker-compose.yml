@@ -36,6 +36,7 @@ services:
       args:
         # Set INSTALL_ML=true in .env for real vector search (larger image).
         INSTALL_ML: ${INSTALL_ML:-false}
+        EMBEDDING_MODEL: ${EMBEDDING_MODEL:-sentence-transformers/all-MiniLM-L6-v2}
     restart: unless-stopped
     depends_on:
       postgres:
@@ -54,6 +55,10 @@ services:
       LLM_PROVIDER: ${LLM_PROVIDER:-openrouter}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openai/gpt-4o-mini}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-60}
+      SAMPLE_REPO_PATH: /app/sample_repo
+      SAMPLE_REPO_COMMIT_SHA: ${SAMPLE_REPO_COMMIT_SHA:-}
+      PATCH_AGENT_PROVIDER: ${PATCH_AGENT_PROVIDER:-llm}
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-sentence-transformers/all-MiniLM-L6-v2}
       RETRIEVAL_EMBEDDINGS_ENABLED: ${RETRIEVAL_EMBEDDINGS_ENABLED:-true}
       RETRIEVAL_TOP_K: ${RETRIEVAL_TOP_K:-10}
@@ -70,7 +75,13 @@ services:
       JIRA_EMAIL: ${JIRA_EMAIL:-}
       JIRA_API_TOKEN: ${JIRA_API_TOKEN:-}
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      GH_TOKEN: ${GITHUB_TOKEN:-}
       GITHUB_DEFAULT_REPO: ${GITHUB_DEFAULT_REPO:-}
+      REPOSITORY_WORKSPACE_PATH: /app/data/repositories
+      # Windows bind mounts use CRLF; make git treat them as LF in-container.
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: "true"
     ports:
       - "${APP_PORT:-8000}:8000"
     volumes:
@@ -83,6 +94,12 @@ services:
       # brought up to date without rebuilding the image.
       - ./database:/app/database:ro
       - ./scripts:/app/scripts:ro
+      # The fixture Git history is required for revision-pinned analysis/verification.
+      - ./sample_repo:/app/sample_repo:ro
+      # Graph artifacts must survive container recreation (reports reference them).
+      - buglens_graphs:/app/.buglens
+      # Cloned repositories + their per-repo graph artifacts.
+      - buglens_repos:/app/data/repositories
     # Apply pending migrations before serving; the API is meaningless against an
     # out-of-date schema. Re-running is safe (every migration is idempotent).
     command: sh -c "python scripts/migrate.py && exec uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --workers 4"
@@ -97,7 +114,7 @@ services:
     environment:
       VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000/api/v1}
     ports:
-      - "5173:5173"
+      - "${FRONTEND_PORT:-5173}:5173"
     volumes:
       - ./frontend:/app
       - /app/node_modules
@@ -105,3 +122,5 @@ services:
 
 volumes:
   buglens_pgdata:
+  buglens_graphs:
+  buglens_repos:
