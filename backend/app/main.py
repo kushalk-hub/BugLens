@@ -6,10 +6,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.requests import Request
 from fastapi.responses import JSONResponse
 
+from backend.app.api.v1.documentation import router as documentation_router
+from backend.app.api.v1.health import _llm_status
 from backend.app.api.v1.health import router as health_router
 from backend.app.api.v1.investigations import router as investigations_router
 from backend.app.api.v1.metrics import router as metrics_router
 from backend.app.api.v1.projects import router as projects_router
+from backend.app.api.v1.repositories import router as repositories_router
+from backend.app.api.v1.risk import router as risk_router
 from backend.app.api.v1.search import router as search_router
 from backend.app.api.v1.webhooks import router as webhook_router
 from backend.app.core.config import get_settings
@@ -52,7 +56,17 @@ def create_app() -> FastAPI:
         allow_credentials=True,
     )
 
-    routers = [health_router, investigations_router, metrics_router, projects_router, search_router, webhook_router]
+    routers = [
+        health_router,
+        investigations_router,
+        metrics_router,
+        projects_router,
+        documentation_router,
+        repositories_router,
+        risk_router,
+        search_router,
+        webhook_router,
+    ]
     if settings.auth_enabled:
         from backend.app.api.v1.auth import router as auth_router
 
@@ -81,7 +95,7 @@ def create_app() -> FastAPI:
         db = "ok" if is_reachable() else "down"
         return HealthResponse(
             status="ok" if db == "ok" else "down",
-            components={"database": db, "llm": "unconfigured"},
+            components={"database": db, "llm": _llm_status(settings)},
             time=datetime.now(UTC),
         )
 
