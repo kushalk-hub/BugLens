@@ -22,8 +22,14 @@ services:
       postgres:
         condition: service_healthy
     environment:
+      INVESTIGATION_REPOSITORY: ${INVESTIGATION_REPOSITORY:-postgres}
+      AUTH_ENABLED: ${AUTH_ENABLED:-false}
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-buglens}:${POSTGRES_PASSWORD:-buglens}@postgres:5432/${POSTGRES_DB:-buglens}
       APP_PORT: 8000
+      AUTH_COOKIE_NAME: ${AUTH_COOKIE_NAME:-buglens_session}
+      AUTH_SESSION_TTL_SECONDS: ${AUTH_SESSION_TTL_SECONDS:-28800}
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-true}
+      AUTH_COOKIE_SAMESITE: ${AUTH_COOKIE_SAMESITE:-lax}
       PYTHONPATH: /app
       SAMPLE_REPO_PATH: /app/sample_repo
       LLM_PROVIDER: ${LLM_PROVIDER:-openrouter}

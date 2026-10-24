@@ -65,7 +65,7 @@ def test_vector_candidate_limit_caps_semantic_stage(conn, monkeypatch) -> None:
     conn.execute("DELETE FROM indexed_documents")
     captured: dict[str, int] = {}
 
-    def _fake_semantic(_conn, _query, top_k, _sources):
+    def _fake_semantic(_conn, _query, top_k, sources=None, filters=None):
         captured["top_k"] = top_k
         return [], {}
 

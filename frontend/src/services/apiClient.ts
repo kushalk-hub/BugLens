@@ -1,6 +1,12 @@
 export const BASE_URL =
   (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? 'http://localhost:8000/api/v1';
 
+let csrfToken: string | null = null;
+
+export function setCsrfToken(value: string | null): void {
+  csrfToken = value;
+}
+
 export interface ApiErrorDetail {
   field?: string | null;
   issue: string;
@@ -42,9 +48,13 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     res = await fetch(`${BASE_URL}${path}`, {
       ...init,
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
         Accept: 'application/json',
+        ...(init?.method && !['GET', 'HEAD', 'OPTIONS'].includes(init.method.toUpperCase()) && csrfToken
+          ? { 'X-CSRF-Token': csrfToken }
+          : {}),
         ...(init?.headers ?? {}),
       },
     });

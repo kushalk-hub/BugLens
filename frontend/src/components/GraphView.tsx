@@ -18,7 +18,7 @@ export function GraphView({ src, className }: GraphViewProps) {
   useEffect(() => {
     if (!src) return undefined;
     let cancelled = false;
-    fetch(src)
+    fetch(src, { credentials: 'include' })
       .then((res) => {
         if (cancelled) return;
         const contentType = res.headers.get('content-type') ?? '';

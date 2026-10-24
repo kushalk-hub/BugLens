@@ -1,5 +1,6 @@
 """Application module — route lookup and blueprints."""
 
+from .blueprints import Blueprint, register_blueprint
 
 class App:
     def __init__(self, url_prefix=""):

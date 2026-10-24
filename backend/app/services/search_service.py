@@ -39,6 +39,7 @@ def run_search(request: SearchRequest) -> SearchResponse:
             verification_status=request.verification_status,
             related_bug_id=request.related_bug_id,
             component=request.component,
+            project_id=request.project_id,
         )
     except (psycopg.OperationalError, psycopg.InterfaceError, OSError) as exc:
         logger.warning("Search index unreachable: %s", exc)

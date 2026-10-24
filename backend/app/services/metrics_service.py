@@ -18,8 +18,8 @@ from shared.api_contracts.models import MetricsResponse
 _TERMINAL_STATUSES = {"COMPLETED", "BLOCKED", "FAILED", "NEEDS_REVIEW"}
 
 
-def build_metrics(repository: InvestigationRepository) -> MetricsResponse:
-    records = repository.list_records()
+def build_metrics(repository: InvestigationRepository, project_id: str) -> MetricsResponse:
+    records = repository.list_records(project_id=project_id)
     by_status: Counter[str] = Counter(record.status for record in records)
 
     outcomes: Counter[str] = Counter()

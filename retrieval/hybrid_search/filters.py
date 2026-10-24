@@ -126,6 +126,7 @@ class DocumentFilters:
     verification_statuses: tuple[str, ...] | None = None
     related_bug_id: str | None = None
     component: str | None = None
+    project_id: str | None = None
 
     @classmethod
     def build(
@@ -137,6 +138,7 @@ class DocumentFilters:
         verification_statuses: Iterable[str] | None = None,
         related_bug_id: str | None = None,
         component: str | None = None,
+        project_id: str | None = None,
     ) -> DocumentFilters:
         """Construct filters, dropping unknown values instead of erroring."""
 
@@ -149,6 +151,7 @@ class DocumentFilters:
             ),
             related_bug_id=_clean_scalar(related_bug_id),
             component=_clean_scalar(component),
+            project_id=_clean_scalar(project_id),
         )
 
     def with_sources(self, sources: Iterable[str] | None) -> DocumentFilters:
@@ -161,6 +164,7 @@ class DocumentFilters:
             verification_statuses=self.verification_statuses,
             related_bug_id=self.related_bug_id,
             component=self.component,
+            project_id=self.project_id,
         )
 
     @property
@@ -175,6 +179,7 @@ class DocumentFilters:
                 self.verification_statuses,
                 self.related_bug_id,
                 self.component,
+                self.project_id,
             )
         )
 
@@ -207,6 +212,9 @@ class DocumentFilters:
         if self.component:
             parts.append(f" AND {alias}component = %s")
             params.append(self.component)
+        if self.project_id:
+            parts.append(f" AND {alias}project_id = %s")
+            params.append(self.project_id)
 
         return "".join(parts), params
 

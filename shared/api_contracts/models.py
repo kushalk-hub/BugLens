@@ -58,6 +58,7 @@ def _normalize_source_list(value: object) -> object:
 
 
 class InvestigationCreateRequest(_StrictModel):
+    project_id: str | None = Field(default=None, max_length=64)
     title: str = Field(min_length=1, max_length=200)
     description: str = Field(min_length=1, max_length=10_000)
     repro_steps: str | None = Field(default=None, max_length=5_000)
@@ -116,6 +117,7 @@ class InvestigationStep(BaseModel):
 
 class InvestigationSummary(BaseModel):
     id: str
+    project_id: str | None = None
     status: InvestigationStatus
     verification_status: VerificationStatus | None = None
     repo_url: str | None = None
@@ -124,8 +126,13 @@ class InvestigationSummary(BaseModel):
     updated_at: datetime
 
 
+class InvestigationListItem(InvestigationSummary):
+    title: str
+
+
 class InvestigationStatusResponse(BaseModel):
     id: str
+    project_id: str | None = None
     status: InvestigationStatus
     verification_status: VerificationStatus | None = None
     repo_url: str | None = None
@@ -177,6 +184,79 @@ class CodeLocation(BaseModel):
     reason: str = ""
 
 
+class ContextIssue(BaseModel):
+    title: str
+    description: str
+    reproduction_steps: str | None = None
+    stack_trace: str | None = None
+    source: str
+    jira_key: str | None = None
+
+
+class ContextHistoricalEvidence(BaseModel):
+    evidence_id: str
+    source_type: SourceType
+    title: str
+    source_url: str | None = None
+    score: float
+    snippet: str
+    synthetic: bool
+
+
+class ContextCodeEvidence(BaseModel):
+    repository_url: str | None = None
+    revision: str | None = None
+    locations: list[CodeLocation] = Field(default_factory=list)
+    graph_status: Literal["AVAILABLE", "UNAVAILABLE", "NOT_CONFIGURED"] = "NOT_CONFIGURED"
+
+
+class ContextMetric(BaseModel):
+    name: str
+    value: float | None = None
+    unit: str
+    observed_at: datetime | None = None
+    source: str | None = None
+    freshness_seconds: int | None = Field(default=None, ge=0)
+
+
+class ContextObservability(BaseModel):
+    status: Literal["AVAILABLE", "UNAVAILABLE", "NOT_CONFIGURED"] = "NOT_CONFIGURED"
+    metrics: list[ContextMetric] = Field(default_factory=list)
+    diagnostics: list[str] = Field(default_factory=list)
+
+
+class ContextRiskSignal(BaseModel):
+    name: str
+    status: Literal["AVAILABLE", "UNAVAILABLE", "NOT_CONFIGURED"]
+    value: float | None = None
+    unit: str | None = None
+    evidence_ids: list[str] = Field(default_factory=list)
+    explanation: str
+
+
+class ContextProvenance(BaseModel):
+    evidence_id: str
+    source: str
+    reference: str | None = None
+    revision: str | None = None
+
+
+class ContextPack(BaseModel):
+    """Versioned, validated evidence contract used by reports and agents."""
+
+    schema_version: Literal["buglens.context-pack.v1"] = "buglens.context-pack.v1"
+    project_id: str
+    investigation_id: str
+    issue: ContextIssue
+    historical_evidence: list[ContextHistoricalEvidence] = Field(default_factory=list)
+    code_context: ContextCodeEvidence = Field(default_factory=ContextCodeEvidence)
+    observability: ContextObservability = Field(default_factory=ContextObservability)
+    risk_signals: list[ContextRiskSignal] = Field(default_factory=list)
+    unknowns: list[str] = Field(default_factory=list)
+    provenance: list[ContextProvenance] = Field(default_factory=list)
+    limitations: list[str] = Field(default_factory=list)
+
+
 class Hypothesis(BaseModel):
     statement: str
     status: HypothesisStatus = HypothesisStatus.PROPOSED
@@ -204,6 +284,14 @@ class InvestigationPlan(BaseModel):
     llm_calls: list[LLMCallTelemetry] = Field(default_factory=list)
 
 
+class TestOutcomeDetail(BaseModel):
+    """Per-test outcome detail from JUnit XML or similar."""
+    node_id: str
+    status: str  # "passed", "failed", "skipped", "error"
+    duration_ms: int | None = None
+    message: str | None = None
+
+
 class TestRun(BaseModel):
     command: str
     commit_sha: str
@@ -218,11 +306,12 @@ class TestRun(BaseModel):
     error: str | None = None
     started_at: datetime | None = None
     finished_at: datetime | None = None
+    per_test: list[TestOutcomeDetail] = Field(default_factory=list)
 
 
 class CodeEvidence(BaseModel):
     """Structured code evidence for investigation reports."""
-    
+
     code_locations: list[CodeLocation] = Field(default_factory=list)
     test_runs: list[TestRun] = Field(default_factory=list)
     history_matches: list[HistoryMatch] = Field(default_factory=list)
@@ -242,9 +331,15 @@ class SearchRequest(_StrictModel):
     """
 
     query: str = Field(min_length=1, max_length=4_000)
+    project_id: str | None = Field(default=None, max_length=64)
     sources: list[SourceType] | None = Field(default=None, max_length=6)
     top_k: int = Field(default=10, ge=1, le=50)
     investigation_id: str | None = Field(default=None, max_length=64)
+    document_types: list[str] | None = Field(default=None, max_length=20)
+    data_origins: list[str] | None = Field(default=None, max_length=6)
+    related_bug_id: str | None = Field(default=None, max_length=128)
+    component: str | None = Field(default=None, max_length=128)
+    verification_status: VerificationStatus | None = None
 
     @field_validator("sources", mode="before")
     @classmethod
@@ -305,6 +400,7 @@ class ReportBugSummary(BaseModel):
 
 class ReportResponse(BaseModel):
     investigation_id: str
+    project_id: str | None = None
     bug: ReportBugSummary
     commit_sha: str | None = None
     test_outcome: TestOutcome = TestOutcome.NOT_RUN
@@ -318,9 +414,95 @@ class ReportResponse(BaseModel):
     test_runs: list[TestRun] = Field(default_factory=list)
     limitations: list[str] = Field(default_factory=list)
     retrieval: RetrievalDiagnostics | None = None
+    context_pack: ContextPack | None = None
     policy_version: str = "v1"
     llm_calls: list[LLMCallTelemetry] = Field(default_factory=list)
+    candidate_diff: str | None = None
+    impact: dict | None = None
     generated_at: datetime
+
+
+# ---------------------------------------------------------------------------
+# Phase 2: Verification, Patch Proposal, Impact, Review Decisions & Draft PR
+# ---------------------------------------------------------------------------
+
+
+class VerificationRequest(_StrictModel):
+    candidate_patch: str | None = None
+    candidate_sha: str | None = None
+    command: str | None = None
+    policy_version: str = "v1"
+
+
+class VerificationResponse(BaseModel):
+    investigation_id: str
+    verdict: VerificationStatus
+    reasons: list[str] = Field(default_factory=list)
+    baseline_run: TestRun | None = None
+    candidate_run: TestRun | None = None
+    integrity: dict | None = None
+    policy_version: str = "v1"
+
+
+class PatchProposalRequest(_StrictModel):
+    provider: str | None = None
+
+
+class PatchProposalResponse(BaseModel):
+    investigation_id: str
+    diff: str
+    files_changed: list[str] = Field(default_factory=list)
+    agent_runtime: str
+    ran_tests: bool = False
+
+
+class ImpactAnalysisResponse(BaseModel):
+    investigation_id: str
+    repo: str
+    graph_version: str
+    direct: list[dict] = Field(default_factory=list)
+    transitive: list[dict] = Field(default_factory=list)
+    affected_tests: list[str] = Field(default_factory=list)
+    disclaimer: str = "Absence of an edge is not evidence of absence."
+
+
+class ReviewDecisionRequest(_StrictModel):
+    decision: ReviewDecision
+    # Kept optional for older clients; authenticated API identity is authoritative.
+    reviewer: str | None = Field(default=None, max_length=128)
+    notes: str = Field(default="", max_length=2000)
+
+
+class ReviewDecisionResponse(BaseModel):
+    investigation_id: str
+    decision: ReviewDecision
+    reviewer: str
+    notes: str
+    decided_at: datetime
+
+
+class ReviewQueueItem(BaseModel):
+    investigation_id: str
+    project_id: str
+    title: str
+    status: InvestigationStatus
+    decision: ReviewDecision = ReviewDecision.PENDING
+    created_at: datetime
+    updated_at: datetime
+
+
+class DraftPRRequest(_StrictModel):
+    target_repo: str | None = None
+    title: str | None = None
+
+
+class DraftPRResponse(BaseModel):
+    investigation_id: str
+    pr_url: str
+    pr_number: int | None = None
+    draft: bool = True
+    merged: bool = False
+    body: str
 
 
 # ---------------------------------------------------------------------------

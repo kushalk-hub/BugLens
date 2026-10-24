@@ -23,6 +23,7 @@ import {
   type RecentInvestigation,
 } from '@/services/investigations';
 import type { MetricsResponse } from '@/types';
+import { useAuth } from '@/contexts/AuthContext';
 import './OverviewPage.css';
 
 const investigationStatuses = [
@@ -184,6 +185,7 @@ function DistributionPanel({
 }
 
 export function OverviewPage() {
+  const { activeProject } = useAuth();
   const [items, setItems] = useState<RecentInvestigation[]>([]);
   const [metrics, setMetrics] = useState<MetricsResponse | null>(null);
   const [metricsError, setMetricsError] = useState<string | null>(null);
@@ -214,7 +216,8 @@ export function OverviewPage() {
         if (!cancelled) setApiStatus('unavailable');
       });
 
-    getMetrics()
+    if (!activeProject) return () => { cancelled = true; };
+    getMetrics(activeProject.id)
       .then((result) => {
         if (!cancelled) setMetrics(result);
       })
@@ -225,7 +228,7 @@ export function OverviewPage() {
         if (!cancelled) setMetricsLoading(false);
       });
 
-    getRecentInvestigations()
+    getRecentInvestigations(activeProject.id)
       .then((result) => {
         if (!cancelled) setItems(result);
       })
@@ -239,7 +242,7 @@ export function OverviewPage() {
     return () => {
       cancelled = true;
     };
-  }, [reloadTick]);
+  }, [reloadTick, activeProject?.id]);
 
   const recent = [...items]
     .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))

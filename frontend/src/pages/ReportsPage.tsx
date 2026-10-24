@@ -4,22 +4,25 @@ import { AlertTriangle, ArrowRight, FileBarChart2, Shield } from 'lucide-react';
 import { StatusBadge } from '@/components/StatusBadge';
 import { getRecentInvestigations, getReport, type RecentInvestigation } from '@/services/investigations';
 import type { ReportResponse } from '@/types';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface LoadedReport { investigation: RecentInvestigation; report: ReportResponse }
 
 export function ReportsPage() {
+  const { activeProject } = useAuth();
   const [reports, setReports] = useState<LoadedReport[]>([]);
   const [pending, setPending] = useState(0);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
-    getRecentInvestigations().then(async (items) => {
+    if (!activeProject) return;
+    getRecentInvestigations(activeProject.id).then(async (items) => {
       const results = await Promise.all(items.map(async (investigation) => {
         try { return { investigation, report: await getReport(investigation.id) }; } catch { return null; }
       }));
       setReports(results.filter((item): item is LoadedReport => item !== null));
       setPending(items.length - results.filter(Boolean).length);
     }).catch(() => setPending(0)).finally(() => setLoading(false));
-  }, []);
+  }, [activeProject?.id]);
   const verified = reports.filter(({ report }) => report.verification_status === 'VERIFIED').length;
   const review = reports.filter(({ report }) => report.review_decision === 'PENDING').length;
   return <div className="mx-auto max-w-5xl space-y-5 p-5 md:p-7">

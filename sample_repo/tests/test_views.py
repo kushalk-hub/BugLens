@@ -1,6 +1,6 @@
 """Tests for views (BL-006 wrapped function comparison, BL-010 Method inheritance)."""
+from src.tinyroute import App
 from src.tinyroute.views import MethodView, view_decorator
-
 
 class TestMethodInheritance:
     def test_method_inherited_from_subclass(self):

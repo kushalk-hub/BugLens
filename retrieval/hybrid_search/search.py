@@ -202,7 +202,7 @@ def _integration_configured(source: str) -> bool:
 
 
 def source_availability(
-    conn: psycopg.Connection, sources: Sequence[str] | None
+    conn: psycopg.Connection, sources: Sequence[str] | None, project_id: str | None = None
 ) -> tuple[list[str], dict[str, str]]:
     """Split requested sources into ``(searched, unavailable_with_reason)``.
 
@@ -216,11 +216,12 @@ def source_availability(
             """
             SELECT DISTINCT source_type FROM indexed_documents
             WHERE indexing_status <> 'DELETED'
+              AND (%s IS NULL OR project_id=%s)
             """
-        ).fetchall()
+        , (project_id, project_id)).fetchall()
         return sorted(row[0] for row in rows), {}
 
-    counts = _source_counts(conn, sources)
+    counts = _source_counts(conn, sources, project_id)
 
     searched: list[str] = []
     unavailable: dict[str, str] = {}
@@ -241,16 +242,19 @@ def source_availability(
     return searched, unavailable
 
 
-def _source_counts(conn: psycopg.Connection, sources: Sequence[str]) -> dict[str, int]:
+def _source_counts(
+    conn: psycopg.Connection, sources: Sequence[str], project_id: str | None = None
+) -> dict[str, int]:
     rows = conn.execute(
         """
         SELECT source_type, count(*)
         FROM indexed_documents
         WHERE source_type = ANY(%s::text[])
           AND indexing_status <> 'DELETED'
+          AND (%s IS NULL OR project_id=%s)
         GROUP BY source_type
         """,
-        (list(sources),),
+        (list(sources), project_id, project_id),
     ).fetchall()
     return {row[0]: int(row[1]) for row in rows}
 
@@ -330,6 +334,7 @@ def search_history_detailed(
     verification_status: Iterable[str] | str | None = None,
     related_bug_id: str | None = None,
     component: str | None = None,
+    project_id: str | None = None,
 ) -> RetrievalOutcome:
     """Run the full hybrid pipeline and return every diagnostic it produced."""
 
@@ -356,13 +361,14 @@ def search_history_detailed(
         verification_statuses=verification_status,
         related_bug_id=related_bug_id,
         component=component,
+        project_id=project_id,
     )
 
     owns_connection = conn is None
     active = conn if conn is not None else connect()
     try:
         outcome.sources_searched, outcome.sources_unavailable = source_availability(
-            active, normalized_sources
+            active, normalized_sources, project_id
         )
         if normalized_sources and not outcome.sources_searched:
             return outcome
@@ -377,7 +383,7 @@ def search_history_detailed(
         outcome.stages = stages
         outcome.embedding_backend = semantic_backend(active)
         outcome.embedded_documents, outcome.indexed_documents = index_embedding_coverage(
-            active
+            active, project_id=project_id
         )
         if outcome.embedding_backend == "tfidf-fallback (no stored vectors)":
             outcome.warnings.append(
@@ -533,6 +539,7 @@ def search_history(
     verification_status: Iterable[str] | str | None = None,
     related_bug_id: str | None = None,
     component: str | None = None,
+    project_id: str | None = None,
 ) -> list[HistoryMatch]:
     """Return ranked historical matches for a bug query.
 
@@ -560,4 +567,5 @@ def search_history(
         verification_status=verification_status,
         related_bug_id=related_bug_id,
         component=component,
+        project_id=project_id,
     ).matches

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from functools import lru_cache
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -29,6 +30,11 @@ class Settings(BaseSettings):
     investigation_repository: str = "memory"
 
     cors_allow_origins: str = "http://localhost:5173"
+    auth_cookie_name: str = "buglens_session"
+    auth_enabled: bool = False
+    auth_session_ttl_seconds: int = 28800
+    auth_cookie_secure: bool = False
+    auth_cookie_samesite: Literal["lax", "strict", "none"] = "lax"
 
     llm_provider: str = "heuristic"
     openrouter_api_key: str = ""
@@ -49,6 +55,9 @@ class Settings(BaseSettings):
 
     def cors_origins(self) -> list[str]:
         return [item.strip() for item in self.cors_allow_origins.split(",") if item.strip()]
+
+    def secure_auth_cookie(self) -> bool:
+        return self.auth_cookie_secure or self.app_env.strip().lower() == "production"
 
 
 @lru_cache(maxsize=1)

@@ -5,6 +5,7 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { ApiError } from '@/services/apiClient';
 import { getHealth, getRecentInvestigations, type RecentInvestigation } from '@/services/investigations';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/contexts/AuthContext';
 
 function Metric({ label, value, icon, detail, accent = false }: { label: string; value: string | number; icon: React.ReactNode; detail: string; accent?: boolean }) {
   return <div className={cn('rounded-lg border bg-bg-card p-4', accent ? 'border-accent-green/25 bg-accent-green/5' : 'border-border')}>
@@ -15,13 +16,14 @@ function Metric({ label, value, icon, detail, accent = false }: { label: string;
 }
 
 export function DashboardPage() {
+  const { activeProject } = useAuth();
   const [items, setItems] = useState<RecentInvestigation[]>([]);
   const [health, setHealth] = useState<'checking' | 'online' | 'offline'>('checking');
   const [loadError, setLoadError] = useState('');
   useEffect(() => {
     getHealth().then((result) => setHealth(result.status === 'down' ? 'offline' : 'online')).catch(() => setHealth('offline'));
-    getRecentInvestigations().then(setItems).catch((error: unknown) => setLoadError(error instanceof ApiError ? error.message : 'Could not load recent investigations.'));
-  }, []);
+    if (activeProject) getRecentInvestigations(activeProject.id).then(setItems).catch((error: unknown) => setLoadError(error instanceof ApiError ? error.message : 'Could not load recent investigations.'));
+  }, [activeProject?.id]);
   const active = items.filter((item) => ['PENDING', 'RUNNING'].includes(item.status)).length;
   const completed = items.filter((item) => item.status === 'COMPLETED').length;
   const recent = [...items].sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at)).slice(0, 6);

@@ -7,7 +7,7 @@ class Config:
     def from_file(self, path):
         # DEFECT (BL-002): Silently ignores errors when file has wrong encoding
         try:
-            with open(path) as f:
+            with open(path, 'r') as f:
                 content = f.read()
             # Minimal parsing
             for line in content.split('\n'):

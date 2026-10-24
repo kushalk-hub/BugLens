@@ -25,7 +25,7 @@ RUN npm run build
 EXPOSE 5173
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=5 \
-    CMD wget -q -O /dev/null http://localhost:5173/ || exit 1
+    CMD wget -q -O /dev/null http://127.0.0.1:5173/ || exit 1
 
 # Serve production build via preview
 CMD ["npm", "run", "preview", "--", "--host", "0.0.0.0"]

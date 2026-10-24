@@ -32,6 +32,8 @@ RUN pip install --no-cache-dir \
     "pydantic>=2.6" \
     "pydantic-settings>=2.6" \
     "httpx>=0.27" \
+    "pwdlib[argon2]>=0.2.1" \
+    "email-validator>=2.1" \
     "psycopg[binary]>=3.1" \
     "pgvector>=0.2.5"
 

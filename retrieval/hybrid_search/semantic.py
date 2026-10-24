@@ -188,7 +188,9 @@ def embeddings_backend() -> str:
     return semantic_backend()
 
 
-def index_embedding_coverage(conn: psycopg.Connection) -> tuple[int, int]:
+def index_embedding_coverage(
+    conn: psycopg.Connection, project_id: str | None = None
+) -> tuple[int, int]:
     """Return ``(embedded, total)`` indexed-document counts.
 
     Counts only non-deleted documents, matching what the retrievers consider.
@@ -199,7 +201,9 @@ def index_embedding_coverage(conn: psycopg.Connection) -> tuple[int, int]:
         SELECT count(*) FILTER (WHERE embedding IS NOT NULL), count(*)
         FROM indexed_documents
         WHERE indexing_status <> 'DELETED'
+          AND (%s IS NULL OR project_id=%s)
         """
+        , (project_id, project_id)
     ).fetchone()
     return int(row[0]), int(row[1])
 

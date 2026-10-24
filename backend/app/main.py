@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from backend.app.api.v1.health import router as health_router
 from backend.app.api.v1.investigations import router as investigations_router
 from backend.app.api.v1.metrics import router as metrics_router
+from backend.app.api.v1.projects import router as projects_router
 from backend.app.api.v1.search import router as search_router
 from backend.app.api.v1.webhooks import router as webhook_router
 from backend.app.core.config import get_settings
@@ -46,11 +47,16 @@ def create_app() -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins(),
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Content-Type", "X-CSRF-Token"],
+        allow_credentials=True,
     )
 
-    routers = (health_router, investigations_router, metrics_router, search_router, webhook_router)
+    routers = [health_router, investigations_router, metrics_router, projects_router, search_router, webhook_router]
+    if settings.auth_enabled:
+        from backend.app.api.v1.auth import router as auth_router
+
+        routers.append(auth_router)
     for router in routers:
         app.include_router(router, prefix=settings.api_v1_prefix)
 

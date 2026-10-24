@@ -21,7 +21,7 @@ def test_allowlist_rejects_invalid_commands():
     assert validate_test_command("python -c 'import os; os.system(\"rm -rf /\")'")[0] is False
     assert validate_test_command("rm -rf /")[0] is False
     assert validate_test_command("ls -la")[0] is False
-    
+
     # Shell metacharacters
     assert validate_test_command("pytest; cat /etc/passwd")[0] is False
     assert validate_test_command("pytest && cat /etc/passwd")[0] is False

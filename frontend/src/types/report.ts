@@ -52,6 +52,40 @@ export interface ReportBugSummary {
   description: string;
 }
 
+export interface ContextPack {
+  schema_version: 'buglens.context-pack.v1';
+  project_id: string;
+  investigation_id: string;
+  issue: {
+    title: string;
+    description: string;
+    reproduction_steps: string | null;
+    stack_trace: string | null;
+    source: string;
+    jira_key: string | null;
+  };
+  historical_evidence: Array<{
+    evidence_id: string;
+    source_type: SourceType;
+    title: string;
+    source_url: string | null;
+    score: number;
+    snippet: string;
+    synthetic: boolean;
+  }>;
+  code_context: {
+    repository_url: string | null;
+    revision: string | null;
+    locations: CodeLocation[];
+    graph_status: 'AVAILABLE' | 'UNAVAILABLE' | 'NOT_CONFIGURED';
+  };
+  observability: { status: 'AVAILABLE' | 'UNAVAILABLE' | 'NOT_CONFIGURED'; metrics: Array<Record<string, unknown>>; diagnostics: string[] };
+  risk_signals: Array<{ name: string; status: 'AVAILABLE' | 'UNAVAILABLE' | 'NOT_CONFIGURED'; value: number | null; unit: string | null; evidence_ids: string[]; explanation: string }>;
+  unknowns: string[];
+  provenance: Array<{ evidence_id: string; source: string; reference: string | null; revision: string | null }>;
+  limitations: string[];
+}
+
 export interface RetrievalDiagnostics {
   retrieval_methods?: string[];
   reranker?: string;
@@ -88,6 +122,7 @@ export interface ReportResponse {
   test_runs: TestRun[];
   limitations: string[];
   retrieval?: RetrievalDiagnostics | null;
+  context_pack?: ContextPack | null;
   llm_calls?: LLMCallTelemetry[];
   policy_version: string;
   generated_at: string;

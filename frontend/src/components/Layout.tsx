@@ -19,6 +19,7 @@ import {
   ExternalLink,
   FolderGit2,
   TicketCheck,
+  ClipboardCheck,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -41,6 +42,7 @@ const navGroups: NavGroup[] = [
       { to: '/app', icon: <LayoutDashboard className="w-4 h-4" />, label: 'Overview', end: true },
       { to: '/tickets', icon: <TicketCheck className="w-4 h-4" />, label: 'Tickets' },
       { to: '/investigations', icon: <Search className="w-4 h-4" />, label: 'Investigations' },
+      { to: '/review-queue', icon: <ClipboardCheck className="w-4 h-4" />, label: 'Review Queue' },
     ],
   },
   {
@@ -233,7 +235,6 @@ export function Layout() {
               <Menu className="h-4 w-4" />
             </button>
 
-            {/* Repo context selector */}
             {/* Search */}
             <form onSubmit={submitSearch} className="relative hidden md:flex">
               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-ws-text-faint" aria-hidden="true" />
@@ -262,10 +263,6 @@ export function Layout() {
               <Bell className="w-4 h-4" />
             </button>
 
-            {/* User avatar placeholder */}
-            <div className="w-8 h-8 rounded-full bg-ws-cobalt-light border border-ws-cobalt-subtle flex items-center justify-center text-[10px] font-bold text-ws-cobalt uppercase">
-              BL
-            </div>
           </div>
         </header>
 

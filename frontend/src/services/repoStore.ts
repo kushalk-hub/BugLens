@@ -29,22 +29,6 @@ function newId(): string {
   }
 }
 
-function seedRepos(): RepoEntry[] {
-  const now = new Date().toISOString();
-  return [
-    {
-      id: newId(),
-      name: 'BugLens demo corpus (demo)',
-      path: 'sample_repo',
-      description:
-        'Single synthetic demo repository for the BL-001 walkthrough. Catalogue only — no code is uploaded.',
-      language: 'Python',
-      synthetic: true,
-      createdAt: now,
-    },
-  ];
-}
-
 function isRepoEntry(value: unknown): value is RepoEntry {
   if (typeof value !== 'object' || value === null) return false;
   const v = value as Record<string, unknown>;
@@ -66,13 +50,13 @@ function readRaw(): RepoEntry[] | null {
 export function loadRepos(): RepoEntry[] {
   const existing = readRaw();
   if (existing !== null) {
-    return existing;
+    // Remove the old walkthrough-only entry from existing browser storage.
+    const realRepos = existing.filter((repo) => repo.name !== 'BugLens demo corpus (demo)');
+    if (realRepos.length !== existing.length) saveRepos(realRepos);
+    return realRepos;
   }
-  // First visit: seed the clearly-labelled synthetic demo entries so the
-  // walkthrough works out of the box. They are persisted like real entries.
-  const seeded = seedRepos();
-  saveRepos(seeded);
-  return seeded;
+  saveRepos([]);
+  return [];
 }
 
 export function saveRepos(repos: RepoEntry[]): void {

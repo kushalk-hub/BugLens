@@ -44,9 +44,9 @@ def test_extract_evidence_combines_locations_and_tests():
             affected_files=["sample_repo/src/tinyroute/blueprints.py"],
         )
     ]
-    
+
     evidence = extract_evidence(locs, tests, bug, hist)
-    
+
     assert evidence.code_locations == locs
     assert evidence.test_runs == tests
     assert evidence.history_matches == hist
@@ -57,9 +57,9 @@ def test_extract_evidence_combines_locations_and_tests():
 def test_extract_evidence_handles_empty_lists():
     """extract_evidence handles empty lists gracefully."""
     bug = InvestigationCreateRequest(title="x", description="y")
-    
+
     evidence = extract_evidence([], [], bug, [])
-    
+
     assert evidence.code_locations == []
     assert evidence.test_runs == []
     assert evidence.history_matches == []
@@ -91,9 +91,9 @@ def test_extract_evidence_summary_includes_key_info():
         ),
     ]
     bug = InvestigationCreateRequest(title="test", description="desc")
-    
+
     evidence = extract_evidence(locs, tests, bug, [])
-    
+
     summary = evidence.summary
     assert "2 code location" in summary
     assert "func1" in summary or "func2" in summary

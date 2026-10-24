@@ -44,6 +44,7 @@ class VerificationStatus(StrEnum):
     VERIFIED = "VERIFIED"
     NOT_VERIFIED = "NOT_VERIFIED"
     NEEDS_REVIEW = "NEEDS_REVIEW"
+    BLOCKED = "BLOCKED"
 
 
 class ReviewDecision(StrEnum):

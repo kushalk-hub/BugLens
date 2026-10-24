@@ -15,9 +15,10 @@ BUG = {"title": "Payment total is wrong", "description": "Total ignores the coup
 def test_create_investigation_forwards_the_source_filter(monkeypatch):
     captured: dict = {}
 
-    def fake(query, sources=None):
+    def fake(query, sources=None, project_id=None):
         captured["query"] = query
         captured["sources"] = sources
+        captured["project_id"] = project_id
         return [], RetrievalDiagnostics()
 
     monkeypatch.setattr(SEARCH_EVIDENCE, fake)
@@ -36,8 +37,9 @@ def test_create_investigation_forwards_the_source_filter(monkeypatch):
 def test_create_investigation_searches_everything_by_default(monkeypatch):
     captured: dict = {}
 
-    def fake(query, sources=None):
+    def fake(query, sources=None, project_id=None):
         captured["sources"] = sources
+        captured["project_id"] = project_id
         return [], RetrievalDiagnostics()
 
     monkeypatch.setattr(SEARCH_EVIDENCE, fake)

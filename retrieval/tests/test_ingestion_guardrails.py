@@ -129,6 +129,13 @@ def test_filters_are_emitted_with_the_document_alias() -> None:
     assert params == [["SYNTHETIC"], ["LOG"], ["synthetic"]]
 
 
+def test_project_scope_is_emitted_with_the_document_alias() -> None:
+    filters = DocumentFilters.build(project_id="project-123")
+    clause, params = filters.clause("d.")
+    assert "d.project_id = %s" in clause
+    assert params == ["project-123"]
+
+
 def test_empty_filter_set_emits_no_clause() -> None:
     filters = DocumentFilters.build()
     assert filters.is_empty is True
