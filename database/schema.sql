@@ -275,6 +275,55 @@ CREATE TABLE IF NOT EXISTS source_references (
 CREATE INDEX IF NOT EXISTS idx_source_refs_investigation ON source_references (investigation_id);
 
 -- ---------------------------------------------------------------------------
+-- investigation_history_matches (retrieved evidence snapshot with full metadata)
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS investigation_history_matches (
+    id                  uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    investigation_id    uuid NOT NULL REFERENCES investigations (id) ON DELETE CASCADE,
+    record_id           text NOT NULL,
+    title               text NOT NULL,
+    source_url          text,
+    source_type         text NOT NULL CHECK (source_type IN
+                        ('MANUAL','JIRA','GITHUB_ISSUE','GITHUB_PR','CONFLUENCE','RCA','SYNTHETIC','BUGZILLA')),
+    score               double precision NOT NULL DEFAULT 0,
+    snippet             text NOT NULL DEFAULT '',
+    affected_files      jsonb NOT NULL DEFAULT '[]',
+    synthetic           boolean NOT NULL DEFAULT false,
+    external_id         text,
+    space               text,
+    component           text,
+    section             text,
+    root_cause          text,
+    resolution          text,
+    source_modified_at  timestamptz,
+    rerank_score        double precision,
+    created_at          timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_investigation_history_matches
+    ON investigation_history_matches (investigation_id, id);
+
+-- ---------------------------------------------------------------------------
+-- Candidate artifacts must survive requests handled by different API workers.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS candidate_patches (
+    investigation_id uuid PRIMARY KEY REFERENCES investigations (id) ON DELETE CASCADE,
+    diff             text NOT NULL,
+    files_changed    jsonb NOT NULL DEFAULT '[]',
+    agent_runtime    text NOT NULL,
+    ran_tests        boolean NOT NULL DEFAULT false,
+    created_at       timestamptz NOT NULL DEFAULT now(),
+    updated_at       timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS impact_analyses (
+    investigation_id uuid PRIMARY KEY REFERENCES investigations (id) ON DELETE CASCADE,
+    impact           jsonb NOT NULL,
+    created_at       timestamptz NOT NULL DEFAULT now(),
+    updated_at       timestamptz NOT NULL DEFAULT now()
+);
+
+-- ---------------------------------------------------------------------------
 -- code_evidence (candidate locations)
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS code_evidence (
@@ -317,6 +366,7 @@ CREATE TABLE IF NOT EXISTS investigation_plans (
     unknowns         jsonb NOT NULL DEFAULT '[]',
     source           text NOT NULL DEFAULT 'heuristic'
                      CHECK (source IN ('heuristic','llm','fallback')),
+    llm_calls        jsonb NOT NULL DEFAULT '[]',
     retrieval        jsonb,
     created_at       timestamptz NOT NULL DEFAULT now(),
     updated_at       timestamptz NOT NULL DEFAULT now()
@@ -552,3 +602,69 @@ END $$;
 
 -- Additive migration 0009: persisted versioned investigation context packs.
 ALTER TABLE investigations ADD COLUMN IF NOT EXISTS context_pack jsonb;
+
+-- Additive migration 0012: Stage 1 platform tables and richer bug intake.
+ALTER TABLE bug_reports ADD COLUMN IF NOT EXISTS severity text;
+ALTER TABLE bug_reports ADD COLUMN IF NOT EXISTS expected_behavior text;
+ALTER TABLE bug_reports ADD COLUMN IF NOT EXISTS actual_behavior text;
+ALTER TABLE bug_reports ADD COLUMN IF NOT EXISTS affected_service text;
+ALTER TABLE bug_reports ADD COLUMN IF NOT EXISTS environment text;
+ALTER TABLE bug_reports ADD COLUMN IF NOT EXISTS time_range_start timestamptz;
+ALTER TABLE bug_reports ADD COLUMN IF NOT EXISTS time_range_end timestamptz;
+DO $$ BEGIN
+    ALTER TABLE bug_reports ADD CONSTRAINT bug_reports_severity_check
+        CHECK (severity IS NULL OR severity IN ('CRITICAL','HIGH','MEDIUM','LOW','INFO'));
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+CREATE TABLE IF NOT EXISTS repositories (
+    id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    project_id      uuid NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001'
+                    REFERENCES projects(id) ON DELETE CASCADE,
+    name            text NOT NULL,
+    url             text NOT NULL,
+    branch          text NOT NULL DEFAULT 'main',
+    status          text NOT NULL DEFAULT 'REGISTERED'
+                    CHECK (status IN ('REGISTERED','CLONING','INDEXING','READY','FAILED')),
+    workspace_path  text,
+    commit_sha      text,
+    files_indexed   integer NOT NULL DEFAULT 0,
+    symbols_indexed integer NOT NULL DEFAULT 0,
+    edges_indexed   integer NOT NULL DEFAULT 0,
+    last_error      text,
+    indexed_at      timestamptz,
+    created_at      timestamptz NOT NULL DEFAULT now(),
+    updated_at      timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (project_id, url, branch)
+);
+CREATE INDEX IF NOT EXISTS idx_repositories_project_created ON repositories(project_id, created_at DESC);
+CREATE TABLE IF NOT EXISTS documentation_pages (
+    id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    project_id       uuid NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001'
+                     REFERENCES projects(id) ON DELETE CASCADE,
+    investigation_id uuid REFERENCES investigations(id) ON DELETE SET NULL,
+    title            text NOT NULL,
+    slug             text NOT NULL,
+    body_markdown    text NOT NULL,
+    status           text NOT NULL DEFAULT 'DRAFT' CHECK (status IN ('DRAFT','PUBLISHED')),
+    generated_from   jsonb NOT NULL DEFAULT '{}'::jsonb,
+    created_at       timestamptz NOT NULL DEFAULT now(),
+    updated_at       timestamptz NOT NULL DEFAULT now(),
+    published_at     timestamptz,
+    UNIQUE (project_id, slug)
+);
+CREATE INDEX IF NOT EXISTS idx_documentation_pages_project_created ON documentation_pages(project_id, created_at DESC);
+CREATE TABLE IF NOT EXISTS risk_analyses (
+    id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    project_id      uuid NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001'
+                    REFERENCES projects(id) ON DELETE CASCADE,
+    repository_id   uuid REFERENCES repositories(id) ON DELETE SET NULL,
+    scope           text NOT NULL DEFAULT 'project',
+    score           integer NOT NULL CHECK (score BETWEEN 0 AND 100),
+    level           text NOT NULL CHECK (level IN ('LOW','MEDIUM','HIGH','CRITICAL')),
+    modules         jsonb NOT NULL DEFAULT '[]'::jsonb,
+    evidence        jsonb NOT NULL DEFAULT '[]'::jsonb,
+    recommendations jsonb NOT NULL DEFAULT '[]'::jsonb,
+    inputs          jsonb NOT NULL DEFAULT '{}'::jsonb,
+    created_at      timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_risk_analyses_project_created ON risk_analyses(project_id, created_at DESC);
