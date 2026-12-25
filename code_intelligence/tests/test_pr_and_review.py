@@ -1,6 +1,7 @@
 """Test draft PR creation and review decisions."""
 
 import pytest
+import psycopg
 
 from code_intelligence.pr.draft_pr import build_pr_body, DraftPRResult
 from code_intelligence.pr.review_decisions import record_review_decision

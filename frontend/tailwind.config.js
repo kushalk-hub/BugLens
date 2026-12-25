@@ -8,146 +8,115 @@ export default {
   theme: {
     extend: {
       colors: {
-        // BugLens Light Workspace Design System
-        ws: {
-          // Core surfaces
-          bg: '#f8fafc',           // slate-50 - page background
-          surface: '#ffffff',       // white - cards, panels
-          elevated: '#f1f5f9',      // slate-100 - subtle elevation
-          hover: '#e2e8f0',         // slate-200 - hover states
-
-          // Borders
-          border: '#e2e8f0',        // slate-200 - default borders
-          'border-strong': '#cbd5e1', // slate-300 - emphasized borders
-          'border-subtle': '#f1f5f9', // slate-100 - subtle dividers
-
-          // Text
-          'text-primary': '#0f172a',   // slate-900 - primary text
-          'text-secondary': '#334155', // slate-700 - secondary text
-          'text-muted': '#64748b',     // slate-500 - muted text
-          'text-faint': '#94a3b8',     // slate-400 - faint text
-
-          // Brand - Electric Cobalt
-          cobalt: '#385bff',
-          'cobalt-hover': '#2d4ae8',
-          'cobalt-light': '#eef1ff',
-          'cobalt-subtle': '#dbe4ff',
-
-          // Accent - Glacier Cyan
-          cyan: '#a9e8ff',
-          'cyan-light': '#f0faff',
-
-          // Accent - Restrained Lime
-          lime: '#c8f36a',
-          'lime-light': '#f5fcd9',
-
-          // Status colors (for investigation status badges)
-          status: {
-            pending: '#64748b',     // slate-500
-            running: '#385bff',     // cobalt
-            completed: '#16a34a',   // green-600
-            failed: '#dc2626',      // red-600
-            blocked: '#ea580c',     // orange-600
-            needs_review: '#ca8a04', // yellow-600
-          },
-
-          // Severity (for report badges)
-          severity: {
-            critical: '#dc2626',
-            high: '#ea580c',
-            medium: '#ca8a04',
-            low: '#385bff',
-            info: '#64748b',
-          },
-        },
-
-        /**
-         * Intelligence Console design system (from frontend/design/ …
-         * buglens_intelligence_console/DESIGN.md — "Brand & Style" palette).
-         * Named namespaces (bg/surface/text/border) back the utility classes the
-         * page code already references; values match the design tokens file.
-         */
-        accent: {
-          green: '#15966A',            // success / resolved
-          'green-dim': '#0f6b4b',
-          blue: '#2463eb',             // interactive blue
-          amber: '#E7A328',            // warning / flaky
-          red: '#D94B54',              // critical / regression
-          slate: '#8792A5',            // inactive / suppressed
-        },
+        // Bauhaus light system (Stitch source of truth)
         bg: {
-          base: '#F4F7FB',             // main canvas ground
-          card: '#ffffff',             // elevated working surfaces
-          elevated: '#FFFFFF',
-          surface: '#F4F7FB',
-          subtle: '#E8EEF6',           // slightly darker canvas band
+          base: '#f5f0e8',
+          surface: '#ffffff',
+          elevated: '#eee9e0',
+          card: '#ffffff',
+          hover: '#e8e3da',
         },
-        shell: {
-          navy: '#10213F',             // primary deep navy frame
-          navy2: '#0B1930',            // nested sub-rail / terminal
+        ink: {
+          DEFAULT: '#1a1a1a',
+          muted: '#555555',
+          faint: '#777777',
         },
-        text: {
-          primary: '#17243B',          // dark navy high-contrast text
-          secondary: '#44546E',
-          muted: '#66758D',            // metadata / auxiliary labels
-          faint: '#8792A5',
-          inverse: '#ECF0FF',
+        accent: {
+          yellow: '#ffcc00',
+          'yellow-hover': '#ffd633',
+          'yellow-active': '#e6b800',
+          red: '#e63b2e',
+          blue: '#0055ff',
+          green: '#10b981',
         },
         border: {
-          DEFAULT: '#E1E7F0',          // hairline 1px structural boundaries
-          bright: '#C7D0DE',
+          DEFAULT: '#1a1a1a',
+          subtle: '#d0cbc3',
+          bright: '#1a1a1a',
+          muted: '#e8e3da',
         },
-        status: {                      // design-doc semantic states
-          failed: '#D94B54',
-          passed: '#15966A',
-          running: '#2463EB',
-          queued: '#8792A5',
-          needs_review: '#E7A328',
-          planned: '#8792A5',
-          skipped: '#8792A5',
+        text: {
+          primary: '#1a1a1a',
+          secondary: '#4a4a4a',
+          muted: '#555555',
+          accent: '#0055ff',
+          dim: '#777777',
         },
+        // Legacy names remapped onto the light system (removed as pages are rebuilt)
         severity: {
-          high: '#D94B54',
-          medium: '#E7A328',
-          low: '#8792A5',
+          critical: '#cc0000',
+          high: '#e63b2e',
+          medium: '#ffcc00',
+          low: '#0055ff',
+          info: '#4a4a4a',
+        },
+        status: {
+          pending: '#6b6b6b',
+          running: '#0055ff',
+          completed: '#10b981',
+          failed: '#e63b2e',
+          blocked: '#e63b2e',
+          needs_review: '#ffcc00',
+        },
+        surface: {
+          DEFAULT: '#f5f0e8',
+          bright: '#faf7f2',
+          container: '#eee9e0',
+          high: '#e8e3da',
+          highest: '#e2ddd4',
+          low: '#f2ede5',
+          lowest: '#ffffff',
+        },
+        outline: {
+          DEFAULT: '#1a1a1a',
+          variant: '#d0cbc3',
         },
       },
       fontFamily: {
-        sans: ['IBM Plex Sans', 'Inter', 'system-ui', 'sans-serif'],
-        mono: ['IBM Plex Mono', 'JetBrains Mono', 'Fira Code', 'monospace'],
-        headline: ['Inter', 'IBM Plex Sans', 'system-ui', 'sans-serif'],
-        body: ['Inter', 'IBM Plex Sans', 'system-ui', 'sans-serif'],
-        code: ['JetBrains Mono', 'IBM Plex Mono', 'monospace'],
+        sans: ['Inter', 'system-ui', 'sans-serif'],
+        headline: ['Space Grotesk', 'Inter', 'sans-serif'],
+        display: ['Space Grotesk', 'Inter', 'sans-serif'],
+        body: ['Inter', 'system-ui', 'sans-serif'],
+        mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
       },
       boxShadow: {
-        'ws-card': '0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04)',
-        'ws-card-hover': '0 4px 12px rgba(15, 23, 42, 0.08), 0 2px 4px rgba(15, 23, 42, 0.04)',
-        'ws-elevated': '0 10px 30px rgba(15, 23, 42, 0.08), 0 4px 8px rgba(15, 23, 42, 0.04)',
-        'ws-sidebar': '4px 0 20px rgba(15, 23, 42, 0.04)',
-        // Intelligence Console elevation levels (navy-tinted micro shadows)
-        'ic-1': '0 1px 3px 0 rgba(16, 33, 63, 0.06)',
-        'ic-2': '0 4px 12px 0 rgba(16, 33, 63, 0.10)',
-        'ic-3': '0 12px 32px -4px rgba(16, 33, 63, 0.16)',
+        'brutal-sm': '2px 2px 0px #1a1a1a',
+        'brutal': '3px 3px 0px #1a1a1a',
+        'brutal-lg': '5px 5px 0px #1a1a1a',
+        'brutal-xl': '6px 6px 0px #1a1a1a',
+        'card': '3px 3px 0px #1a1a1a',
+        'card-hover': '5px 5px 0px #1a1a1a',
       },
       borderRadius: {
-        'ws': '6px',
-        'ws-sm': '4px',
-        'ws-lg': '8px',
-        'ws-xl': '12px',
+        DEFAULT: '2px',
+        sm: '2px',
+        md: '4px',
+        lg: '4px',
+        xl: '6px',
       },
-      spacing: {
-        'ws-xs': '4px',
-        'ws-sm': '8px',
-        'ws-md': '12px',
-        'ws-lg': '16px',
-        'ws-xl': '24px',
-        'ws-2xl': '32px',
+      animation: {
+        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+        'spin-slow': 'spin 2s linear infinite',
+        'fade-in': 'fadeIn 0.3s ease-out',
+        'slide-in': 'slideIn 0.3s ease-out',
       },
-      transitionDuration: {
-        'ws-fast': '120ms',
-        'ws-normal': '180ms',
-        'ws-slow': '240ms',
+      keyframes: {
+        fadeIn: {
+          '0%': { opacity: '0', transform: 'translateY(4px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        slideIn: {
+          '0%': { opacity: '0', transform: 'translateX(-8px)' },
+          '100%': { opacity: '1', transform: 'translateX(0)' },
+        },
       },
+      backgroundImage: {
+        'grid-pattern': 'radial-gradient(#1a1a1a 1px, transparent 1px)',
+        'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
+      },
+      backgroundSize: {
+        'grid': '28px 28px',
+      }
     },
   },
   plugins: [],

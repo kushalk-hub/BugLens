@@ -11,11 +11,14 @@ from pathlib import Path
 from typing import Any
 
 import psycopg
+from psycopg.rows import dict_row
 
 from code_intelligence.graph.graphify_adapter import load_graphify_json
 from code_intelligence.graph.persisted_graph import (
     CodeNode,
     CodeEdge,
+    upsert_nodes,
+    upsert_edges,
 )
 
 
@@ -29,6 +32,7 @@ class IngestStats:
 
 def _graphify_node_to_code_node(node: dict, repo: str) -> CodeNode:
     """Convert a Graphify node to our CodeNode format."""
+    node_id = node.get("id", "")
     file_path = node.get("file", "")
     name = node.get("name", "")
     kind = node.get("kind", "function")
@@ -113,6 +117,7 @@ def ingest_graphify(
         code_nodes.append(code_node)
 
     # Upsert nodes
+    from code_intelligence.graph.persisted_graph import upsert_nodes as _upsert_nodes
     # We need a connection - this function is meant to be called with a DB connection
     # The actual upsert will be done by the caller with a connection
     stats.nodes_written = len(code_nodes)

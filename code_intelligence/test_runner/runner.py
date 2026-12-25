@@ -13,7 +13,7 @@ from pathlib import Path
 
 from code_intelligence.test_runner.allowlist import validate_test_command
 from code_intelligence.test_runner.junit_parser import parse_junit_xml
-from shared.api_contracts.models import TestRun
+from shared.api_contracts.models import TestRun, TestOutcomeDetail
 from shared.enums.status import TestOutcome
 
 

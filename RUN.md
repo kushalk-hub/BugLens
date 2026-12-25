@@ -247,6 +247,43 @@ docker compose up        # postgres + backend + frontend
 The backend container runs `python scripts/migrate.py` before starting, so an existing database
 volume is upgraded on every boot (migrations are idempotent).
 
+Since the demo work the container runs the **real product stack**, not the laptop
+fallbacks:
+
+| Setting | Container value | Why |
+|---|---|---|
+| `INVESTIGATION_REPOSITORY` | `postgres` (literal) | Investigations persist in Postgres. Literal on purpose: an untracked local `.env` may say `memory` for laptop runs, and interpolation would leak it into the container. |
+| `SAMPLE_REPO_PATH` | `/app/sample_repo` | Code localisation, test execution and the graph need the repository; it is mounted read-only. |
+| `BUGLENS_GRAPHIFY_DIR` | `/app/.buglens/graphify` | Graphify artifacts on the `buglens_graphify` named volume, so they survive a restart. |
+| `LLM_REQUEST_TIMEOUT_SECONDS` / `LLM_MAX_RETRIES` | interpolated from `.env` | One attempt may take up to the timeout; the planner's worst case is `(1 + retries) × timeout`, which must stay under the workflow deadline. |
+
+Production-style stack (nginx-served frontend build, same Postgres):
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+docker compose -f docker-compose.yml -f docker-compose.prod.yml run --rm backend python scripts/load_seeds.py --no-embed
+docker compose -f docker-compose.yml -f docker-compose.prod.yml down
+```
+
+Frontend on <http://localhost:8080> (API proxied same-origin via nginx); backend direct on
+<http://localhost:8000>.
+
+### Verify the container is really on Postgres
+
+```powershell
+docker compose exec postgres psql -U buglens -d buglens -c "SELECT i.status, p.source FROM investigations i JOIN investigation_plans p ON p.investigation_id = i.id;"
+docker compose exec postgres psql -U buglens -d buglens -c "SELECT count(*) FROM code_evidence;"
+```
+
+Both return rows for a completed investigation, and they survive `docker compose restart backend`.
+
+### Tests
+
+Backend tests stay **in-memory and hermetic** regardless of the container: `backend/tests/conftest.py`
+overrides `LLM_PROVIDER`, blanks `OPENROUTER_API_KEY`, and swaps in
+`InMemoryInvestigationRepository`, so `pytest` needs no database. `backend/tests/test_compose_config.py`
+asserts the compose wiring above as static text, so the stack cannot silently regress.
+
 By default the backend image installs only the core + `db` dependencies, so containerized retrieval
 uses keyword + fuzzy search and reports the TF-IDF fallback honestly. To enable real vector search
 (torch + sentence-transformers, a much larger image):

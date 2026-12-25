@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
+from code_intelligence.verification.test_integrity import compute_integrity, IntegrityResult
+from code_intelligence.verification.verdict import VerificationFacts, decide, VerdictPolicy
 from code_intelligence.verification.policy import VerdictPolicy
-from code_intelligence.verification.test_integrity import IntegrityResult, compute_integrity
-from code_intelligence.verification.verdict import VerificationFacts, decide
-from shared.api_contracts.models import TestRun
 from shared.enums.status import VerificationStatus
+from shared.api_contracts.models import TestRun
 
 
 def compare_runs(
@@ -33,7 +33,7 @@ def compare_runs(
         baseline_test_hashes,
         candidate_test_hashes,
     )
-
+    
     # Determine if target test passed in candidate
     target_passed = False
     if candidate.per_test:
@@ -43,7 +43,7 @@ def compare_runs(
             if t is not None and t.status == "passed":
                 target_passed = True
                 break
-
+    
     # Build facts for verdict
     facts = VerificationFacts(
         baseline_outcome=baseline.outcome.value,
@@ -58,9 +58,9 @@ def compare_runs(
         same_command=same_command,
         same_policy=same_policy,
     )
-
+    
     verdict = decide(facts, policy)
-
+    
     return ComparisonResult(
         verdict=verdict,
         integrity=integrity,

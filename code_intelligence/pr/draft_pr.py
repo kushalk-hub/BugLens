@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 import subprocess
-import tempfile
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 from code_intelligence.change_impact.models import ImpactReport
 from shared.api_contracts.models import TestRun, CodeLocation
@@ -44,7 +43,7 @@ def build_pr_body(
         "",
         "---",
         "",
-        "## Bug Report",
+        f"## Bug Report",
         f"{bug}",
         "",
         "## Evidence",

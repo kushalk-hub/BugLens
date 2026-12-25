@@ -8,6 +8,7 @@ import tempfile
 import shutil
 import subprocess
 from pathlib import Path
+from typing import Any
 
 from code_intelligence.patch_agent.protocol import ContextPack, PatchResult
 
@@ -108,7 +109,7 @@ class OpenHandsPatchAgent:
                 with workspace:
                     conversation.send_message(prompt)
                     conversation.run()
-            except Exception:
+            except Exception as e:
                 return PatchResult(
                     diff="",
                     files_changed=[],

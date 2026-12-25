@@ -193,9 +193,10 @@ def run_investigation(
 
     ``planner`` is any callable ``(bug, history_matches, code_locations)`` that
     returns an :class:`InvestigationPlan` or ``None`` (e.g. the LLM planner from
-    :func:`ai.llm.client.get_planner`). If it is absent, returns ``None``, or
-    raises, the deterministic :func:`heuristic_plan` is used instead, so a
-    planning request never fails on account of the model.
+    :func:`ai.llm.fallback.get_fallback_planner`, which also records *why* it fell
+    back). If it is absent, returns ``None``, or raises, the deterministic
+    :func:`heuristic_plan` is used instead, so a planning request never fails on
+    account of the model.
     """
 
     if planner is not None:

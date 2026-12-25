@@ -1,9 +1,11 @@
 """Test Graphify → persisted graph ingestion."""
 
 import pytest
+import psycopg
 
 from code_intelligence.graph.graphify_to_db import (
     ingest_graphify_from_file,
+    IngestStats,
 )
 from code_intelligence.graph.graphify_adapter import load_graphify_json
 

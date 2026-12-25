@@ -1,0 +1,32 @@
+{
+  "investigation_id": "BL-001-2026-10-14",
+  "issue_key": "BL-001",
+  "symptom": "Nested blueprint routes lose parent url_prefix; child routes registered at root instead of combined path",
+  "historical_matches": [
+    {
+      "record_id": "FLASK-4935",
+      "source_project": "pallets/flask",
+      "issue_url": "https://github.com/pallets/flask/issues/4856",
+      "pr_url": "https://github.com/pallets/flask/pull/4935",
+      "fix_commit_sha": "merge_commit_of_4935",
+      "match_reasoning": "Synthetic tinyroute/blueprints.py reproduces nested blueprint inheritance pattern from FLASK-4935 (subdomain inheritance for nested blueprints). Source file path differs (tinyroute vs src/flask/blueprints.py).",
+      "confidence": "supported",
+      "limitations": "Synthetic case is simplified; no subdomain handling; source paths different; not direct reproduction"
+    }
+  ],
+  "source_repository": "pallets/flask",
+  "synthetic_source_commit": "7dd41da",
+  "file_path": "src/tinyroute/blueprints.py",
+  "symbol": "register_blueprint",
+  "start_line": 18,
+  "end_line": 28,
+  "root_cause": "register_blueprint does not propagate combined prefix to child.routes keys",
+  "root_cause_confidence": "high",
+  "command": "pytest tests/test_blueprints.py::TestNestedBlueprintPrefix -v",
+  "stdout": "assert None == '/shop/items' ... FAILED",
+  "stderr": "",
+  "exit_code": 1,
+  "duration_ms": 184,
+  "test_counts": {"passed": 10, "failed": 2},
+  "failing_tests": ["tests/test_blueprints.py::TestNestedBlueprintPrefix::test_child_inherits_parent_prefix"]
+}

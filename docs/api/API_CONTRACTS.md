@@ -61,6 +61,17 @@ These are defined once in `shared/enums/status.py` and must not be re-declared a
 | `NOT_RUN` | No test was executed |
 | `INCONCLUSIVE` | Ran but result is ambiguous (e.g. collection error, timeout) |
 
+### TestOutcomeDetail (new in Phase 2)
+
+Per-test outcome detail from JUnit XML, attached to `TestRun.per_test`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `node_id` | string | pytest-style node id, e.g. `tests.test_blueprints::TestNestedBlueprintPrefix::test_child_inherits_parent_prefix` |
+| `status` | string | One of `passed`, `failed`, `skipped`, `error` |
+| `duration_ms` | integer \| null | Test duration in milliseconds |
+| `message` | string \| null | Failure/error/skip message if applicable |
+
 ### VerificationStatus
 
 | Value | Meaning |
@@ -68,6 +79,10 @@ These are defined once in `shared/enums/status.py` and must not be re-declared a
 | `VERIFIED` | Evidence and policy support the claim |
 | `NOT_VERIFIED` | Evidence and policy do not support the claim |
 | `NEEDS_REVIEW` | Insufficient or conflicting evidence; a human must decide |
+| `BLOCKED` | The verification run could not execute (timeout, repo missing, sandbox down) |
+
+> **Rule:** verification status is computed by a deterministic function. A passing test alone never
+> yields `VERIFIED`. `BLOCKED` indicates the sandbox/run could not execute, not a judgment on the fix.
 
 > **Rule:** verification status is computed by a deterministic function. A passing test alone never
 > yields `VERIFIED`.
@@ -220,6 +235,10 @@ analysis and test execution have not run. History retrieval *is* integrated: the
 
 Retrieve status, step progress, and summary results. Used for polling.
 
+`steps` are the **backend's own lifecycle stages**, not the planner's step list.
+They are addressed by `key` in the order the stages actually run, and each carries
+a `summary` of what it produced.
+
 ### Path params
 
 | Param | Type | Validation |
@@ -236,16 +255,30 @@ Retrieve status, step progress, and summary results. Used for polling.
   "repo_url": "https://github.com/example/shop",
   "commit_sha": "a1b2c3d",
   "steps": [
-    { "name": "Retrieval",         "status": "DONE",    "started_at": "2026-10-12T09:30:01Z", "finished_at": "2026-10-12T09:30:04Z", "error": null },
-    { "name": "Code analysis",     "status": "DONE",    "started_at": "2026-10-12T09:30:04Z", "finished_at": "2026-10-12T09:30:06Z", "error": null },
-    { "name": "AI planning",       "status": "RUNNING", "started_at": "2026-10-12T09:30:06Z", "finished_at": null, "error": null },
-    { "name": "Test execution",    "status": "PENDING", "started_at": null, "finished_at": null, "error": null },
-    { "name": "Verification",      "status": "PENDING", "started_at": null, "finished_at": null, "error": null }
+    { "key": "submit",    "name": "Submit Bug",       "status": "DONE",    "summary": "Created via POST /investigations (201).", "started_at": "2026-10-12T09:30:00Z", "finished_at": "2026-10-12T09:30:00Z", "error": null },
+    { "key": "retrieve",  "name": "Retrieve History",  "status": "DONE",    "summary": "3 historical matches · top score 0.91", "started_at": "2026-10-12T09:30:01Z", "finished_at": "2026-10-12T09:30:03Z", "error": null },
+    { "key": "localize",  "name": "Localize Code",     "status": "DONE",    "summary": "2 code locations across 1 file", "started_at": "2026-10-12T09:30:03Z", "finished_at": "2026-10-12T09:30:04Z", "error": null },
+    { "key": "plan",      "name": "Plan Hypotheses",   "status": "DONE",    "summary": "source=llm · nvidia/nemotron-3:free · 2.4s", "started_at": "2026-10-12T09:30:04Z", "finished_at": "2026-10-12T09:30:07Z", "error": null },
+    { "key": "graph",     "name": "Code Graph",        "status": "DONE",    "summary": "21 files · 118 symbols · 184 edges · Graphify-Labs", "started_at": "2026-10-12T09:30:07Z", "finished_at": "2026-10-12T09:30:10Z", "error": null },
+    { "key": "tests",     "name": "Run Tests",         "status": "SKIPPED", "summary": "Skipped: SAMPLE_REPO_PATH is unset or unavailable.", "started_at": "2026-10-12T09:30:10Z", "finished_at": "2026-10-12T09:30:10Z", "error": "SAMPLE_REPO_PATH is unset or unavailable" },
+    { "key": "report",    "name": "Evidence Report",   "status": "RUNNING", "summary": null, "started_at": "2026-10-12T09:30:10Z", "finished_at": null, "error": null }
   ],
   "created_at": "2026-10-12T09:30:00Z",
-  "updated_at": "2026-10-12T09:30:06Z"
+  "updated_at": "2026-10-12T09:30:10Z"
 }
 ```
+
+| Field | Notes |
+|---|---|
+| `key` | One of `submit`, `retrieve`, `localize`, `plan`, `graph`, `tests`, `report`. Execution addresses stages by key, so a planner's step list can never shift progress onto the wrong label. |
+| `name` | The canvas's stage label. |
+| `status` | `PENDING` / `RUNNING` / `DONE` / `SKIPPED` / `FAILED`. |
+| `summary` | What the stage produced, in the reader's words (`null` until it finishes). |
+| `started_at` / `finished_at` | Wall-clock stage timings, not LLM timings. |
+| `error` | Set when the stage was skipped or failed; `null` otherwise. |
+
+Records created before `key`/`summary` existed return steps without them; readers
+then fall back to name matching, so old investigations stay renderable.
 
 ### Errors
 
@@ -336,7 +369,11 @@ user and persist with notes. Review approval does not apply a patch or write to 
       "stderr": "",
       "error": null,
       "started_at": "2026-10-12T09:30:07Z",
-      "finished_at": "2026-10-12T09:30:09Z"
+      "finished_at": "2026-10-12T09:30:09Z",
+      "per_test": [
+        { "node_id": "tests.test_pricing::test_calculate_total", "status": "failed", "duration_ms": 45, "message": "assert 110 == 100" },
+        { "node_id": "tests.test_pricing::test_discount", "status": "passed", "duration_ms": 12 }
+      ]
     }
   ],
   "limitations": [
@@ -489,18 +526,29 @@ metric in this payload is ever extrapolated or fabricated.
 Metadata for the generated graphify artifact. Returns `200 {available: false}` for an
 existing investigation whose artifact has not been (or could not be) generated; returns
 the standard 404 error envelope for an unknown investigation id. Counts are read from
-the artifact's own `graph.json` `stats` object, so they can never disagree with the
-rendered graph.
+the artifact's own `graph.json`, so they can never disagree with the rendered page.
+
+Two renderers can produce the page, and `origin` says which one did:
+
+| `origin` | Artifact | Counts read from |
+|---|---|---|
+| `graphify-labs` | the real Graphify-Labs CLI output | `nodes` (symbols), `links` (edges), distinct `nodes[].source_file` (files) |
+| `buglens` | the built-in fallback renderer | `stats` object, `truncated`, `dropped_symbols`, `dropped_files` |
+| `unknown` | an artifact written before `origin` existed | whichever shape the file has |
+
+The report never presents one as the other: when `buglens` produced the page, a
+`graphify: ...` limitation naming the reason for the fallback is present in the report.
 
 ### Response — `200 OK` — `GraphifyMetaResponse`
 
 ```json
 {
   "available": true,
-  "schema_version": "buglens.repo-graph.v1",
-  "files": 4,
-  "symbols": 7,
-  "edges": 9,
+  "origin": "graphify-labs",
+  "schema_version": "graphify-labs",
+  "files": 21,
+  "symbols": 118,
+  "edges": 184,
   "invalid_files": 0,
   "truncated": false,
   "dropped_symbols": 0,
@@ -509,11 +557,16 @@ rendered graph.
 ```
 
 - `available`: `true` iff `graphify.html` exists for this investigation.
-- `schema_version`: graph schema version (`buglens.repo-graph.v1`) when available.
-- `files` / `symbols` / `edges` / `invalid_files`: counts from `graph.json.stats`,
-  computed **after** edge cleanup during truncation. `invalid_files` counts files
-  that failed to read or parse (not truncation drops).
-- `truncated`: `true` when the graph exceeded the 2000-node cap and was truncated.
+- `origin`: which renderer produced the page (see the table above).
+- `schema_version`: `graphify-labs` for the real CLI artifact, `buglens.repo-graph.v1`
+  for the fallback renderer (taken from the artifact's own `schema` field when present).
+- `files` / `symbols` / `edges` / `invalid_files`: counts from the artifact. For the
+  fallback renderer these come from `graph.json.stats`, computed **after** edge cleanup
+  during truncation; `invalid_files` counts files that failed to read or parse (not
+  truncation drops). The real Graphify artifact reports `invalid_files: 0` because it
+  records no equivalent field.
+- `truncated`: `true` when the graph exceeded the 2000-node cap and was truncated
+  (fallback renderer only; the real Graphify artifact is untruncated).
 - `dropped_symbols` / `dropped_files`: counts of nodes removed by truncation
   (symbols first, then files). Removed nodes' edges are also removed.
 
@@ -522,6 +575,25 @@ rendered graph.
 | Status | code | Cause |
 |---|---|---|
 | 404 | `VALIDATION_ERROR` | unknown investigation id |
+
+---
+
+## 8d. `GET /api/v1/investigations/{investigation_id}/graphify/report`
+
+Graphify-Labs' own `GRAPH_REPORT.md` for an investigation, as `text/markdown`.
+
+Returned verbatim rather than re-rendered as cards: it is Graphify's report, not a
+BugLens structure, and restyling it would imply we produced those insights.
+
+### Errors
+
+| Status | code | Cause |
+|---|---|---|
+| 404 | `VALIDATION_ERROR` | unknown investigation id |
+| 404 | `NOT_FOUND` | no Graphify-Labs report exists — the built-in renderer writes none, so an investigation whose page is the fallback has no report |
+
+The two 404 causes share a `code`; the `message` says which. The frontend treats
+"no report" as an explicit state and says so, rather than rendering an empty panel.
 
 ---
 

@@ -4,7 +4,7 @@ from shared.api_contracts.models import TestRun, TestOutcome, TestOutcomeDetail
 
 
 def _run(statuses: list[str]) -> TestRun:
-    _total = len(statuses)
+    total = len(statuses)
     passed = sum(1 for s in statuses if s == "passed")
     failed = sum(1 for s in statuses if s == "failed")
     skipped = sum(1 for s in statuses if s == "skipped")

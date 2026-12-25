@@ -5,6 +5,7 @@ export interface UsePollingOptions<T> {
   intervalMs: number;
   enabled?: boolean;
   stopWhen?: (data: T) => boolean;
+  maxPolls?: number;
 }
 
 export interface UsePollingResult<T> {
@@ -12,19 +13,24 @@ export interface UsePollingResult<T> {
   error: ApiError | null;
   loading: boolean;
   refresh: () => void;
+  pollCount: number;
+  stalled: boolean;
 }
 
 export function usePolling<T>(
   fn: () => Promise<T>,
-  { intervalMs, enabled = true, stopWhen }: UsePollingOptions<T>
+  { intervalMs, enabled = true, stopWhen, maxPolls }: UsePollingOptions<T>
 ): UsePollingResult<T> {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [pollCount, setPollCount] = useState(0);
+  const [stalled, setStalled] = useState(false);
   const isFetchingRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mountedRef = useRef(true);
   const stoppedRef = useRef(false);
+  const pollCountRef = useRef(0);
 
   const clearTimer = () => {
     if (timerRef.current !== null) {
@@ -42,8 +48,16 @@ export function usePolling<T>(
       if (!mountedRef.current) return;
       setData(result);
       setError(null);
+      const next = pollCountRef.current + 1;
+      pollCountRef.current = next;
+      setPollCount(next);
       if (stopWhen && stopWhen(result)) {
         stoppedRef.current = true;
+        return;
+      }
+      if (maxPolls !== undefined && next >= maxPolls) {
+        stoppedRef.current = true;
+        setStalled(true);
         return;
       }
       if (enabled && !stoppedRef.current) {
@@ -65,6 +79,9 @@ export function usePolling<T>(
   const refresh = useCallback(() => {
     clearTimer();
     stoppedRef.current = false;
+    pollCountRef.current = 0;
+    setPollCount(0);
+    setStalled(false);
     setLoading(true);
     doFetch();
   }, [doFetch]);
@@ -83,5 +100,5 @@ export function usePolling<T>(
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled]);
 
-  return { data, error, loading, refresh };
+  return { data, error, loading, refresh, pollCount, stalled };
 }

@@ -37,6 +37,7 @@ from retrieval.hybrid_search.semantic import (
 )
 from retrieval.reranking.cross_encoder import rerank_with_status
 from shared.api_contracts.models import HistoryMatch
+from shared.errors import BugLensError
 
 logger = logging.getLogger(__name__)
 
@@ -365,7 +366,17 @@ def search_history_detailed(
     )
 
     owns_connection = conn is None
-    active = conn if conn is not None else connect()
+    if conn is not None:
+        active = conn
+    else:
+        try:
+            active = connect()
+        except BugLensError as exc:
+            outcome.sources_unavailable = {
+                "retrieval": str(exc),
+            }
+            outcome.stages = []
+            return outcome
     try:
         outcome.sources_searched, outcome.sources_unavailable = source_availability(
             active, normalized_sources, project_id

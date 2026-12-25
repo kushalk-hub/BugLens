@@ -12,8 +12,8 @@ import {
   Lightbulb,
   ShieldAlert,
 } from 'lucide-react';
-import { getReport, getGraphifyUrl, getGraphifyMeta } from '@/services/investigations';
-import { aggregateTestOutcome } from '@/services/reportAggregation';
+import { getReport, getGraphifyUrl, getGraphifyMeta, getGraphifyReport } from '@/services/investigations';
+import { aggregateTestOutcome, describeReasoningSource } from '@/services/reportAggregation';
 import { ApiError } from '@/services/apiClient';
 import { StatusPill } from '@/components/light/StatusPill';
 import { ErrorPanel } from '@/components/light/Panels';
@@ -152,6 +152,44 @@ function TestRunItem({ run }: { run: TestRun }) {
   );
 }
 
+function CopyPathButton({
+  file_path,
+  start_line,
+  end_line,
+}: {
+  file_path: string;
+  start_line: number | null;
+  end_line: number | null;
+}) {
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const target = `${file_path}:${start_line ?? end_line ?? ''}`;
+
+  const handleClick = () => {
+    if (!navigator.clipboard?.writeText) return;
+    navigator.clipboard.writeText(target).then(() => {
+      setCopied(true);
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => setCopied(false), 2000);
+    });
+  };
+
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+
+  return (
+    <button
+      type="button"
+      onClick={handleClick}
+      title={`Copy ${target}`}
+      className="border-2 border-black bg-white px-2.5 py-1 font-headline text-[11px] font-bold text-black shadow-brutal-sm transition-all hover:bg-[#f5f0e8] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
+    >
+      {copied ? 'Copied!' : 'Copy path:line'}
+    </button>
+  );
+}
+
 function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -189,6 +227,10 @@ export function ReportPage() {
   const [retryCount, setRetryCount] = useState(0);
   const [topologyFull, setTopologyFull] = useState(false);
   const [graphifyMeta, setGraphifyMeta] = useState<GraphifyMetaResponse | null>(null);
+  // Graphify-Labs' own highlights: null = not fetched yet, undefined = none exists,
+  // string = the report text. Three states, because "no report" and "not asked yet"
+  // must not read as the same thing.
+  const [graphifyReport, setGraphifyReport] = useState<string | null | undefined>(null);
   const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -203,12 +245,16 @@ export function ReportPage() {
   const fetchReport = useCallback(() => {
     setLoading(true);
     setError(null);
+    setGraphifyReport(null);
     getReport(investigationId)
       .then((r) => {
         setReport(r);
         getGraphifyMeta(r.investigation_id)
           .then(setGraphifyMeta)
           .catch(() => setGraphifyMeta(null));
+        getGraphifyReport(r.investigation_id)
+          .then(setGraphifyReport)
+          .catch(() => setGraphifyReport(undefined));
       })
       .catch((err: ApiError) => setError(err))
       .finally(() => setLoading(false));
@@ -278,6 +324,9 @@ export function ReportPage() {
   if (!report) return null;
 
   const graphifySrc = getGraphifyUrl(report.investigation_id);
+  // Where the hypotheses came from. A model plan and the deterministic template
+  // must never look the same, so the provenance is stated on the card itself.
+  const reasoning = describeReasoningSource(report.llm_calls ?? []);
 
   const reportText = `BugLens Investigation Report
 Investigation ID: ${report.investigation_id}
@@ -380,10 +429,29 @@ Policy: ${report.policy_version}`;
                 <Lightbulb className="h-5 w-5 text-black" />
                 <h2 className="font-headline text-lg font-bold text-black">Root-Cause Hypotheses</h2>
               </div>
-              <span className="border border-black bg-[#f5f0e8] px-2 py-0.5 font-mono text-xs font-bold">
-                {report.hypotheses.length} CANDIDATES PROBED
-              </span>
+              <div className="flex items-center gap-2">
+                <span
+                  className={cn(
+                    'border-2 px-2 py-0.5 font-mono text-xs font-bold shadow-brutal-sm',
+                    reasoning.tone === 'llm'
+                      ? 'border-black bg-[#10b981] text-white'
+                      : 'border-black bg-[#ffcc00] text-black',
+                  )}
+                >
+                  {reasoning.label}
+                </span>
+                <span className="border border-black bg-[#f5f0e8] px-2 py-0.5 font-mono text-xs font-bold">
+                  {report.hypotheses.length} CANDIDATES PROBED
+                </span>
+              </div>
             </div>
+            <p className="font-body text-xs text-[#4a4a4a]">{reasoning.detail}</p>
+            {reasoning.tone === 'heuristic' && (
+              <p className="border-2 border-black bg-[#f5f0e8] p-2.5 font-body text-xs text-black shadow-brutal-sm">
+                These statements are the deterministic investigation template, not model
+                output. No LLM call produced them for this investigation.
+              </p>
+            )}
             {report.hypotheses.length === 0 ? (
               <p className="font-body text-sm italic text-[#555]">No hypotheses were generated.</p>
             ) : (
@@ -395,8 +463,45 @@ Policy: ${report.policy_version}`;
             )}
           </section>
 
-          {/* Code locations table */}
-          <section className="flex flex-col gap-4 border-2 border-black bg-white p-5 shadow-brutal-lg">
+        </div>
+
+        {/* Right column (5 cols): Test Runs and Limitations sit beside the
+            hypotheses, so the Interactive Code Topology card below can span the
+            full report width instead of sharing a 5/12 column. */}
+        <div className="flex flex-col gap-6 xl:col-span-5">
+          {/* Test runs */}
+          <section className="flex flex-col gap-3 border-2 border-black bg-white p-5 shadow-brutal-lg">
+            <SectionHeader icon={<FlaskConical className="h-5 w-5" />} title="Test Runs" count={report.test_runs.length} />
+            {report.test_runs.length === 0 ? (
+              <p className="font-body text-xs italic text-[#555]">No tests were run.</p>
+            ) : (
+              <div className="space-y-3">
+                {report.test_runs.map((run) => <TestRunItem key={`${run.command}:${run.started_at ?? ''}`} run={run} />)}
+              </div>
+            )}
+          </section>
+
+          {/* Limitations — always visible */}
+          <div className="border-2 border-black bg-[#ffdad6] p-5 shadow-brutal">
+            <SectionHeader icon={<ShieldAlert className="h-4 w-4 text-[#e63b2e]" />} title="Limitations & Caveats" count={report.limitations.length} />
+            <div className="space-y-2">
+              {report.limitations.length === 0 ? (
+                <p className="font-body text-sm text-[#555]">No limitations reported.</p>
+              ) : (
+                report.limitations.map((l) => (
+                  <div key={l.slice(0, 64)} className="flex items-start gap-2 font-body text-sm text-black">
+                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#e63b2e]" />
+                    {l}
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Code locations table — spans the report width, like the hero and the
+            historical evidence section, instead of sharing a 7/12 column. */}
+        <section className="flex flex-col gap-4 border-2 border-black bg-white p-5 shadow-brutal-lg xl:col-span-12">
             <div className="flex items-center justify-between border-b-2 border-black pb-3">
               <div className="flex items-center gap-2">
                 <FileCode2 className="h-5 w-5 text-black" />
@@ -410,11 +515,11 @@ Policy: ${report.policy_version}`;
               <table className="w-full table-fixed border-collapse text-left font-mono text-xs">
                 <thead className="bg-black text-white">
                   <tr>
-                    <th className="w-[30%] border-r-2 border-black py-2.5 px-3">Path</th>
+                    <th className="w-[34%] border-r-2 border-black py-2.5 px-3">Path</th>
                     <th className="w-[20%] border-r-2 border-black py-2.5 px-3">Symbol</th>
-                    <th className="w-[9%] border-r-2 border-black py-2.5 px-3">Lines</th>
-                    <th className="w-[32%] border-r-2 border-black py-2.5 px-3">Reason</th>
-                    <th className="w-[9%] py-2.5 px-3 text-right">Action</th>
+                    <th className="w-[8%] border-r-2 border-black py-2.5 px-3">Lines</th>
+                    <th className="w-[28%] border-r-2 border-black py-2.5 px-3">Reason</th>
+                    <th className="w-[10%] py-2.5 px-3 text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y-2 divide-black bg-white">
@@ -438,14 +543,11 @@ Policy: ${report.policy_version}`;
                         </td>
                         <td className="border-r-2 border-black py-3 px-3 whitespace-normal break-words font-body leading-relaxed text-[#4a4a4a]">{loc.reason}</td>
                         <td className="py-3 px-3 text-right">
-                          <button
-                            type="button"
-                            disabled
-                            title="Diff view is not available in this build"
-                            className="cursor-not-allowed border-2 border-black bg-white px-2.5 py-1 font-headline text-[11px] font-bold opacity-60 shadow-brutal-sm"
-                          >
-                            View Diff (unavailable)
-                          </button>
+                          <CopyPathButton
+                            file_path={loc.file_path}
+                            start_line={loc.start_line}
+                            end_line={loc.end_line}
+                          />
                         </td>
                       </tr>
                     ))
@@ -455,8 +557,8 @@ Policy: ${report.policy_version}`;
             </div>
           </section>
 
-          {/* Facts vs unknowns */}
-          <section className="grid grid-cols-1 gap-5">
+          {/* Facts vs unknowns — equal width, matching the full-width table above. */}
+          <section className="grid grid-cols-1 gap-5 xl:col-span-12 xl:grid-cols-2">
             <div className="flex flex-col gap-3 border-2 border-black bg-white p-5 shadow-brutal-lg">
               <div className="flex items-center gap-2 border-b-2 border-black pb-2">
                 <ShieldAlert className="h-5 w-5 text-[#10b981]" />
@@ -502,61 +604,89 @@ Policy: ${report.policy_version}`;
               </div>
             </div>
           </section>
-        </div>
 
-        {/* Right column (5 cols) */}
-        <div className="flex flex-col gap-6 xl:col-span-5">
-          {/* Graphify topology (probe + iframe) */}
-          <section className="flex flex-col gap-3 border-2 border-black bg-white p-5 shadow-brutal-lg">
-            <div className="flex flex-col gap-1 border-b-2 border-black pb-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <FileCode2 className="h-5 w-5 text-black" />
-                  <h2 className="font-headline text-lg font-bold text-black">Interactive Code Topology</h2>
-                </div>
-                <span className="border border-black bg-[#f5f0e8] px-2 py-0.5 font-mono text-xs font-bold">
-                  {graphifyMeta
-                    ? (graphifyMeta.available
-                      ? `${graphifyMeta.files} FILES · ${graphifyMeta.symbols} SYMBOLS · ${graphifyMeta.edges} EDGES`
-                      : 'GRAPH UNAVAILABLE')
-                    : 'GRAPH UNAVAILABLE'}
-                </span>
+        {/* Interactive Code Topology — full report width, like Flagged Source
+            Locations and the facts/unknowns row above. */}
+        <section className="flex flex-col gap-3 border-2 border-black bg-white p-5 shadow-brutal-lg xl:col-span-12">
+          <div className="flex flex-col gap-1 border-b-2 border-black pb-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <FileCode2 className="h-5 w-5 text-black" />
+                <h2 className="font-headline text-lg font-bold text-black">Interactive Code Topology</h2>
               </div>
-              <p className="font-body text-xs text-[#4a4a4a]">Live AST cluster and call graph dependency visualisation</p>
+              <span className="border border-black bg-[#f5f0e8] px-2 py-0.5 font-mono text-xs font-bold">
+                {graphifyMeta
+                  ? (graphifyMeta.available
+                    ? `${graphifyMeta.files} FILES · ${graphifyMeta.symbols} SYMBOLS · ${graphifyMeta.edges} EDGES`
+                    : 'GRAPH UNAVAILABLE')
+                  : 'GRAPH UNAVAILABLE'}
+              </span>
             </div>
-            <div id="repository-graph" className="overflow-hidden border-2 border-black bg-[#faf9f5] shadow-brutal-sm scroll-mt-20">
-              <div className="flex items-center justify-between border-b-2 border-black bg-white px-3 py-2 font-mono text-xs">
-                <div className="flex items-center gap-1.5">
-                  <button type="button" className="border border-black bg-black px-2.5 py-1 font-bold text-white">
-                    Code Graph (Active)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const iframe = document.querySelector<HTMLIFrameElement>('#repository-graph iframe');
-                      if (iframe) iframe.src = `${getGraphifyUrl(report.investigation_id)}#tree`;
-                    }}
-                    className="border border-black bg-white px-2.5 py-1 font-bold text-black hover:bg-[#f5f0e8]"
-                  >
-                    AST Tree View
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setTopologyFull(true)}
-                  disabled={!graphifySrc}
-                  title={graphifySrc ? 'Expand the topology to fullscreen' : 'Topology not generated yet'}
-                  className="flex items-center gap-1 border-2 border-black bg-white px-2.5 py-1 font-mono text-[11px] font-bold text-black shadow-brutal-sm transition-all hover:bg-[#ffcc00] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none disabled:hover:bg-white"
-                >
-                  <MaterialIcon name="open_fullscreen" className="text-[14px]" />
-                  Fullscreen
-                </button>
-              </div>
-              <div className="relative flex h-[420px] w-full items-center justify-center overflow-hidden">
-                <GraphView src={graphifySrc} />
-              </div>
+            {/* Who drew the page, and what it needs. The real Graphify-Labs page has
+                its own controls; the built-in fallback has different ones. */}
+            <p className="font-body text-xs text-[#4a4a4a]">
+              {graphifyMeta?.origin === 'graphify-labs'
+                ? 'Rendered by Graphify-Labs; its layout engine loads from unpkg.com, so this page needs internet access.'
+                : graphifyMeta?.origin === 'buglens'
+                  ? 'Rendered by the built-in fallback renderer because Graphify-Labs was unavailable.'
+                  : 'Repository graph, embedded from the investigation artifact.'}
+            </p>
+          </div>
+          <div id="repository-graph" className="overflow-hidden border-2 border-black bg-[#faf9f5] shadow-brutal-sm scroll-mt-20">
+            <div className="flex items-center justify-between border-b-2 border-black bg-white px-3 py-2 font-mono text-xs">
+              <a
+                href={graphifySrc}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-1 border-2 border-black bg-black px-2.5 py-1 font-bold text-white shadow-brutal-sm transition-all hover:bg-[#333] active:translate-x-[1px] active:translate-y-[1px]"
+              >
+                <MaterialIcon name="open_in_new" className="text-[14px]" />
+                Open in new tab
+              </a>
+              <button
+                type="button"
+                onClick={() => setTopologyFull(true)}
+                disabled={!graphifySrc}
+                title={graphifySrc ? 'Expand the topology to fullscreen' : 'Topology not generated yet'}
+                className="flex items-center gap-1 border-2 border-black bg-white px-2.5 py-1 font-mono text-[11px] font-bold text-black shadow-brutal-sm transition-all hover:bg-[#ffcc00] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none disabled:hover:bg-white"
+              >
+                <MaterialIcon name="open_fullscreen" className="text-[14px]" />
+                Fullscreen
+              </button>
             </div>
-          </section>
+            <div className="relative flex h-[560px] w-full items-center justify-center overflow-hidden">
+              <GraphView src={graphifySrc} />
+            </div>
+          </div>
+        </section>
+
+        {/* Graphify-Labs highlights: its own report, shown as-is. */}
+        <section className="flex flex-col gap-3 border-2 border-black bg-white p-5 shadow-brutal-lg xl:col-span-12">
+          <div className="flex items-center gap-2 border-b-2 border-black pb-3">
+            <BookOpen className="h-5 w-5 text-black" />
+            <h2 className="font-headline text-lg font-bold text-black">Graphify Report</h2>
+          </div>
+          {graphifyReport === null ? (
+            <p className="font-body text-sm italic text-[#555]">Graphify report loading…</p>
+          ) : graphifyReport === '' ? (
+            <p className="font-body text-sm italic text-[#555]">
+              Graphify-Labs produced no highlights for this repository.
+            </p>
+          ) : (
+            <pre className="max-h-72 overflow-auto border-2 border-black bg-[#faf9f5] p-3 font-mono text-[11px] leading-relaxed text-[#333] shadow-brutal-sm">
+              {graphifyReport}
+            </pre>
+          )}
+          {!graphifyReport && (
+            <p className="font-body text-xs italic text-[#555]">
+              No Graphify-Labs report exists for this investigation
+              {graphifyMeta?.origin === 'graphify-labs'
+                ? ' — the endpoint returned none.'
+                : ' — the page above was rendered by the built-in renderer, which writes none.'}
+            </p>
+          )}
+        </section>
+
 
           {/* Topology fullscreen overlay */}
           {topologyFull && (
@@ -585,35 +715,6 @@ Policy: ${report.policy_version}`;
             </div>
           )}
 
-          {/* Test runs */}
-          <section className="flex flex-col gap-3 border-2 border-black bg-white p-5 shadow-brutal-lg">
-            <SectionHeader icon={<FlaskConical className="h-5 w-5" />} title="Test Runs" count={report.test_runs.length} />
-            {report.test_runs.length === 0 ? (
-              <p className="font-body text-xs italic text-[#555]">No tests were run.</p>
-            ) : (
-              <div className="space-y-3">
-                {report.test_runs.map((run) => <TestRunItem key={`${run.command}:${run.started_at ?? ''}`} run={run} />)}
-              </div>
-            )}
-          </section>
-
-          {/* Limitations — always visible */}
-          <div className="border-2 border-black bg-[#ffdad6] p-5 shadow-brutal">
-            <SectionHeader icon={<ShieldAlert className="h-4 w-4 text-[#e63b2e]" />} title="Limitations & Caveats" count={report.limitations.length} />
-            <div className="space-y-2">
-              {report.limitations.length === 0 ? (
-                <p className="font-body text-sm text-[#555]">No limitations reported.</p>
-              ) : (
-                report.limitations.map((l) => (
-                  <div key={l.slice(0, 64)} className="flex items-start gap-2 font-body text-sm text-black">
-                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#e63b2e]" />
-                    {l}
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        </div>
       </div>
 
       {/* Historical evidence (full width, attached at bottom) */}

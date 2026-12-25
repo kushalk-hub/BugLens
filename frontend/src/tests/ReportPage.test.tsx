@@ -12,7 +12,8 @@ vi.mock('@/services/investigations', async (importOriginal) => {
     getReport: vi.fn(),
     getGraphifyMeta: vi.fn().mockResolvedValue({
       available: true,
-      schema_version: 'buglens.repo-graph.v1',
+      origin: 'graphify-labs',
+      schema_version: 'graphify-labs',
       files: 6,
       symbols: 12,
       edges: 9,
@@ -21,6 +22,7 @@ vi.mock('@/services/investigations', async (importOriginal) => {
       dropped_symbols: 0,
       dropped_files: 0,
     }),
+    getGraphifyReport: vi.fn().mockResolvedValue(undefined),
   };
 });
 
@@ -87,6 +89,102 @@ describe('ReportPage', () => {
     expect(screen.getByText('May involve blueprints.py')).toBeInTheDocument();
     expect(screen.getByText('Root cause unverified')).toBeInTheDocument();
     expect(screen.getByText('register_blueprint')).toBeInTheDocument();
+  });
+
+  it('names the model that produced the hypotheses', async () => {
+    vi.mocked(investigations.getReport).mockResolvedValue({
+      ...baseReport,
+      llm_calls: [
+        {
+          provider: 'openrouter',
+          model: 'nvidia/nemotron-3:free',
+          latency_ms: 23904.9,
+          prompt_tokens: 508,
+          completion_tokens: 1447,
+          succeeded: true,
+          error: null,
+        },
+      ],
+    });
+    renderReport();
+
+    await waitFor(() => {
+      expect(screen.getByText(/REASONED BY nvidia\/nemotron-3:free/)).toBeInTheDocument();
+    });
+    expect(screen.getByText(/23\.9s/)).toBeInTheDocument();
+    expect(screen.queryByText(/deterministic investigation template/i)).toBeNull();
+  });
+
+  it('says the hypotheses are the template when the model call was discarded', async () => {
+    vi.mocked(investigations.getReport).mockResolvedValue({
+      ...baseReport,
+      llm_calls: [
+        {
+          provider: 'openrouter',
+          model: 'openrouter/free',
+          latency_ms: 812,
+          prompt_tokens: 0,
+          completion_tokens: 0,
+          succeeded: false,
+          error: 'TimeoutError: LLM call exceeded 60.0s wall-clock limit',
+        },
+      ],
+    });
+    renderReport();
+
+    await waitFor(() => {
+      expect(screen.getByText('DETERMINISTIC TEMPLATE — NO LLM PLAN')).toBeInTheDocument();
+    });
+    expect(screen.getByText(/deterministic investigation template/i)).toBeInTheDocument();
+  });
+
+  it('says no LLM call was recorded when the report has none', async () => {
+    vi.mocked(investigations.getReport).mockResolvedValue(baseReport);
+    renderReport();
+
+    await waitFor(() => {
+      expect(screen.getByText('DETERMINISTIC TEMPLATE — NO LLM PLAN')).toBeInTheDocument();
+    });
+    expect(screen.getByText(/No LLM call was recorded/i)).toBeInTheDocument();
+  });
+
+  it('renders flagged source locations at the full report width', async () => {
+    vi.mocked(investigations.getReport).mockResolvedValue(baseReport);
+    renderReport();
+
+    await waitFor(() => {
+      expect(screen.getByText('register_blueprint')).toBeInTheDocument();
+    });
+    const flagged = screen.getByRole('heading', { name: /flagged source locations/i })
+      ?.closest('section');
+    expect(flagged).not.toBeNull();
+    // It must not be trapped in a 7/12 column any more.
+    expect(flagged!.className).not.toMatch(/xl:col-span-7|xl:col-span-5/);
+    expect(flagged!.className).toContain('xl:col-span-12');
+
+    const factsRow = screen.getByRole('heading', { name: /verified facts/i })
+      ?.closest('div[class*="border-2"]')
+      ?.parentElement;
+    const unknownsRow = screen.getByRole('heading', { name: /remaining unknowns/i })
+      ?.closest('div[class*="border-2"]')
+      ?.parentElement;
+    expect(factsRow).not.toBeNull();
+    expect(unknownsRow).not.toBeNull();
+    // Facts and unknowns sit side by side on wide screens, so their shared row is
+    // the same width as the table above them.
+    expect(factsRow!.className).toContain('xl:grid-cols-2');
+    expect(factsRow!.className).toContain('xl:col-span-12');
+  });
+
+  it('offers a working action instead of a dead diff button', async () => {
+    vi.mocked(investigations.getReport).mockResolvedValue(baseReport);
+    renderReport();
+
+    await waitFor(() => {
+      expect(screen.getByText('register_blueprint')).toBeInTheDocument();
+    });
+    expect(screen.queryByRole('button', { name: /view diff/i })).not.toBeInTheDocument();
+    expect(screen.queryAllByRole('button', { name: /copy path/i }).length).toBeGreaterThan(0);
   });
 
   it('shows the SYNTHETIC tag for synthetic history matches', async () => {

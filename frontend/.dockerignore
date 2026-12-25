@@ -1,13 +1,11 @@
-# Build context for docker/frontend.Dockerfile is ./frontend, so the
-# repository-root .dockerignore does NOT apply here. Without this file the
-# host's node_modules/ is copied into the image by `COPY . .` and overwrites
-# the lockfile-exact install from `npm ci` (that is how a stale lucide-react
-# broke the build).
+# Keep the frontend build context small (build stage runs npm ci itself).
 node_modules
 dist
 .vite
-*.log
-
-# Secrets / local config
+test-results
+playwright_output.txt
+tsconfig.tsbuildinfo
 .env
 .env.*
+*.md
+tests

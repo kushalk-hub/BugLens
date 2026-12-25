@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>BugLens</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary-container": "#ffcc00",
+            "on-secondary-fixed": "#1a1a1a",
+            "secondary-fixed": "#ffdad6",
+            "surface-variant": "#e8e3da",
+            "surface-container-highest": "#e2ddd4",
+            "surface-bright": "#faf7f2",
+            "primary-fixed-dim": "#e6b800",
+            "on-background": "#1a1a1a",
+            "on-primary-fixed-variant": "#1a1a1a",
+            "on-surface": "#1a1a1a",
+            "surface-dim": "#d6d1c9",
+            "surface-container-low": "#f2ede5",
+            "surface": "#f5f0e8",
+            "tertiary": "#0055ff",
+            "on-error": "#ffffff",
+            "primary-fixed": "#ffcc00",
+            "on-surface-variant": "#4a4a4a",
+            "secondary-container": "#ffdad6",
+            "on-error-container": "#93000a",
+            "surface-container-high": "#e8e3da",
+            "on-secondary-container": "#1a1a1a",
+            "on-primary": "#ffffff",
+            "surface-container-lowest": "#ffffff",
+            "on-tertiary-fixed": "#1a1a1a",
+            "tertiary-fixed": "#d6e3ff",
+            "error": "#cc0000",
+            "tertiary-container": "#d6e3ff",
+            "tertiary-fixed-dim": "#a8c6ff",
+            "inverse-on-surface": "#f5f0e8",
+            "on-secondary-fixed-variant": "#1a1a1a",
+            "on-tertiary-fixed-variant": "#1a1a1a",
+            "secondary": "#e63b2e",
+            "outline-variant": "#d0cbc3",
+            "inverse-surface": "#1a1a1a",
+            "on-primary-fixed": "#1a1a1a",
+            "surface-container": "#eee9e0",
+            "secondary-fixed-dim": "#ffb3ab",
+            "on-secondary": "#1a1a1a",
+            "error-container": "#ffdad6",
+            "outline": "#1a1a1a",
+            "on-primary-container": "#1a1a1a",
+            "primary": "#1a1a1a",
+            "inverse-primary": "#f5f0e8",
+            "background": "#f5f0e8",
+            "on-tertiary": "#ffffff",
+            "surface-tint": "#1a1a1a",
+            "on-tertiary-container": "#1a1a1a"
+          },
+          borderRadius: {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          spacing: {},
+          fontFamily: {
+            "headline": ["Space Grotesk"],
+            "display": ["Space Grotesk"],
+            "body": ["Inter"],
+            "label": ["Space Grotesk"]
+          },
+          fontSize: {}
+        },
+      },
+    };
+  </script>
+<style>
+    @layer base {
+      html, body {
+        margin: 0;
+        padding: 0;
+        background-color: #f5f0e8;
+        color: #1a1a1a;
+      }
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f5f0e8;
+      border-left: 2px solid #1a1a1a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1a1a1a;
+    }
+  </style>
+<meta content="web_dashboard" name="shell-type"/>
+</head>
+<body class="bg-background text-on-surface font-body antialiased min-h-screen selection:bg-primary-container selection:text-primary">
+<!-- PERSISTENT LEFT SIDEBAR: Bauhaus Neo-Brutalist Chrome -->
+<aside class="w-64 bg-surface-container-lowest border-r-2 border-outline flex flex-col justify-between fixed top-0 bottom-0 left-0 z-30">
+<div class="flex flex-col">
+<!-- Logo & App Header -->
+<div class="h-16 px-5 border-b-2 border-outline flex items-center justify-between bg-surface">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 bg-primary flex items-center justify-center text-on-primary font-headline font-bold text-lg border-2 border-outline shadow-[2px_2px_0px_#1a1a1a]">
+            B
+          </div>
+<span class="font-headline font-bold text-xl tracking-tight text-on-surface">BugLens</span>
+</div>
+<span class="font-label text-[11px] font-bold px-2 py-0.5 bg-primary-container border-2 border-outline shadow-[1.5px_1.5px_0px_#1a1a1a] text-on-primary-container">v2.4</span>
+</div>
+<!-- Navigation Menu -->
+<nav aria-label="Main Navigation" class="p-4 flex flex-col gap-2" data-active-classes="bg-primary-container font-bold shadow-[3px_3px_0px_#1a1a1a] text-on-surface">
+<a class="flex items-center px-3.5 py-2.5 bg-surface-bright border-2 border-outline font-label font-medium text-sm text-on-surface hover:bg-surface-container-high transition-colors" data-path="repositories" href="#repositories">
+          Repositories
+        </a>
+<a class="flex items-center px-3.5 py-2.5 bg-surface-bright border-2 border-outline font-label font-medium text-sm text-on-surface hover:bg-surface-container-high transition-colors" data-path="investigation-canvas" href="#canvas">
+          Investigation Canvas
+        </a>
+<a class="flex items-center px-3.5 py-2.5 bg-surface-bright border-2 border-outline font-label font-medium text-sm text-on-surface hover:bg-surface-container-high transition-colors" data-path="evidence-reports" href="#reports">
+          Evidence Reports
+        </a>
+<a class="flex items-center px-3.5 py-2.5 bg-surface-bright border-2 border-outline font-label font-medium text-sm text-on-surface hover:bg-surface-container-high transition-colors" data-path="metrics" href="#metrics">
+          Metrics
+        </a>
+<a aria-current="page" class="flex items-center px-3.5 py-2.5 border-2 border-outline transition-colors bg-primary-container font-bold shadow-[3px_3px_0px_#1a1a1a] text-on-surface" data-path="settings" href="#settings">
+          Settings
+        </a>
+</nav>
+</div>
+<!-- Bottom Profile Area -->
+<div class="p-4 border-t-2 border-outline bg-surface-container-lowest flex items-center justify-between">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-9 h-9 border-2 border-outline bg-surface flex items-center justify-center font-headline font-bold text-on-surface text-sm shrink-0 shadow-[2px_2px_0px_#1a1a1a]">
+          JD
+        </div>
+<div class="flex flex-col min-w-0">
+<span class="font-headline font-bold text-xs text-on-surface truncate">j.doe@buglens.ai</span>
+<span class="font-label text-[10px] text-on-surface-variant uppercase tracking-wider">Root Investigator</span>
+</div>
+</div>
+<button aria-label="Sign out" class="p-1 text-on-surface hover:bg-surface-variant border-2 border-transparent hover:border-outline transition-all" title="Logout">
+<span class="material-symbols-outlined text-[18px]">logout</span>
+</button>
+</div>
+</aside>
+<!-- TOP HEADER CHROME -->
+<header class="pl-64 fixed top-0 left-0 right-0 z-20 bg-surface-container-lowest border-b-2 border-outline">
+<div class="h-16 px-8 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="inline-flex items-center gap-2 px-3 py-1 bg-surface border-2 border-outline shadow-[2px_2px_0px_#1a1a1a]">
+<span class="w-2.5 h-2.5 rounded-full bg-[#10b981] border border-outline animate-pulse"></span>
+<span class="font-label text-xs font-bold text-on-surface">SYSTEM READY</span>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<div class="relative">
+<input class="bg-surface border-2 border-outline px-3 py-1.5 font-label text-xs text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:bg-surface-container-lowest focus:shadow-[2px_2px_0px_#1a1a1a]" placeholder="Search commands or files..." type="text"/>
+</div>
+<a class="bg-primary-container text-on-primary-container px-4 py-1.5 border-2 border-outline shadow-[3px_3px_0px_#1a1a1a] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0px_#1a1a1a] font-label font-bold text-xs uppercase tracking-wider transition-all" href="#new-triage">
+          + Triage Bug
+        </a>
+</div>
+</div>
+</header>
+<!-- MAIN VIEWPORT CONTAINER -->
+<main class="pl-64 pt-16 min-h-screen flex flex-col">
+<div class="flex-1 p-8 max-w-7xl w-full">
+<div class="flex flex-col w-full">
+<!-- Dot matrix background pattern wrapper -->
+<div class="relative w-full space-y-8" style="background-image: radial-gradient(#1a1a1a 1.25px, transparent 1.25px); background-size: 20px 20px;">
+<!-- TOP STATUS BAR & ACTIONS -->
+<section class="bg-surface-container-lowest border-2 border-outline shadow-[4px_4px_0px_#1a1a1a] p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center gap-2 text-xs font-label font-bold uppercase tracking-wider text-on-surface-variant flex-wrap">
+<span class="hover:text-primary cursor-pointer transition-colors">BugLens</span>
+<span class="text-on-surface">/</span>
+<span class="hover:text-primary cursor-pointer transition-colors">Settings &amp; Configuration</span>
+<span class="text-on-surface">/</span>
+<span class="text-on-surface bg-surface-container px-2 py-0.5 border border-outline font-mono text-[11px] font-semibold">Project: hireflow-service</span>
+</div>
+<div class="flex items-center gap-2.5 mt-0.5">
+<span class="inline-block w-2.5 h-2.5 bg-[#10B981] border border-outline"></span>
+<span class="font-mono text-xs font-semibold uppercase tracking-tight text-on-surface">
+            CONFIG SYNCED · LAST REVISION 14m AGO (<span class="font-bold underline decoration-2">SHA: 7a9f2d1</span>)
+          </span>
+</div>
+</div>
+<div class="flex items-center gap-3 flex-wrap">
+<div class="relative flex items-center">
+<input class="w-72 sm:w-80 bg-surface border-2 border-outline px-3 py-2 font-mono text-xs text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:bg-surface-container-lowest focus:shadow-[2px_2px_0px_#1a1a1a]" placeholder="Search settings, tokens, integrations... [ ⌘K ]" type="text"/>
+</div>
+<button class="bg-primary-container text-on-primary-container px-6 py-2 border-2 border-outline shadow-[3px_3px_0px_#1a1a1a] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[1px_1px_0px_#1a1a1a] active:bg-[#e6b800] font-headline font-bold text-xs uppercase tracking-wider transition-all flex items-center gap-2">
+<span class="material-symbols-outlined text-base">save</span>
+          Save Changes
+        </button>
+</div>
+</section>
+<!-- SETTINGS SECONDARY NAVIGATION TABS (Bauhaus Neo-Brutalist Box Style) -->
+<nav aria-label="Settings Subsections" class="flex items-center gap-2 overflow-x-auto pb-1">
+<button class="bg-primary-container text-on-primary-container font-headline font-bold text-xs uppercase tracking-wider px-4 py-2 border-2 border-outline shadow-[3px_3px_0px_#1a1a1a] whitespace-nowrap">
+        General
+      </button>
+<button class="bg-surface-container-lowest text-on-surface font-headline font-bold text-xs uppercase tracking-wider px-4 py-2 border-2 border-outline shadow-[3px_3px_0px_#1a1a1a] hover:bg-surface-container transition-colors whitespace-nowrap">
+        Integrations (GitHub, Sentry)
+      </button>
+<button class="bg-surface-container-lowest text-on-surface font-headline font-bold text-xs uppercase tracking-wider px-4 py-2 border-2 border-outline shadow-[3px_3px_0px_#1a1a1a] hover:bg-surface-container transition-colors whitespace-nowrap">
+        AST &amp; Parser Rules
+      </button>
+<button class="bg-surface-container-lowest text-on-surface font-headline font-bold text-xs uppercase tracking-wider px-4 py-2 border-2 border-outline shadow-[3px_3px_0px_#1a1a1a] hover:bg-surface-container transition-colors whitespace-nowrap">
+        Sandbox &amp; Worker Pods
+      </button>
+<button class="bg-surface-container-lowest text-on-surface font-headline font-bold text-xs uppercase tracking-wider px-4 py-2 border-2 border-outline shadow-[3px_3px_0px_#1a1a1a] hover:bg-surface-container transition-colors whitespace-nowrap">
+        Team &amp; RBAC
+      </button>
+<button class="bg-surface-container-lowest text-secondary font-headline font-bold text-xs uppercase tracking-wider px-4 py-2 border-2 border-outline shadow-[3px_3px_0px_#1a1a1a] hover:bg-secondary-container transition-colors whitespace-nowrap ml-auto">
+        Danger Zone
+      </button>
+</nav>
+<!-- 2-COLUMN MAIN CONFIGURATION GRID -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+<!-- LEFT SECTION (65% -> col-span-8) -->
+<div class="lg:col-span-8 flex flex-col gap-8">
+<!-- CARD A: Project Identity & Repository Binding -->
+<section class="bg-surface-container-lowest border-2 border-outline shadow-[4px_4px_0px_#1a1a1a]">
+<div class="border-b-2 border-outline bg-surface-container px-6 py-3.5 flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<span class="w-3.5 h-3.5 bg-primary border-2 border-outline"></span>
+<h2 class="font-headline font-bold text-sm tracking-wide uppercase text-on-surface">
+                01 / Project Identity &amp; Repository Binding
+              </h2>
+</div>
+<span class="font-mono text-[11px] font-semibold text-on-surface-variant uppercase bg-surface px-2 py-0.5 border border-outline">
+              Target ID: prj_9981a
+            </span>
+</div>
+<div class="p-6 space-y-6">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+<!-- Project Name -->
+<div class="flex flex-col gap-2">
+<label class="font-headline font-bold text-xs uppercase tracking-wider text-on-surface">
+                  Project Name
+                </label>
+<input class="bg-surface border-2 border-outline px-3.5 py-2 font-mono text-sm text-on-surface focus:outline-none focus:bg-surface-container-lowest focus:shadow-[3px_3px_0px_#1a1a1a] transition-all" type="text" value="hireflow-service"/>
+<span class="font-body text-[11px] text-on-surface-variant">Global system identifier for telemetry and Sentry bindings.</span>
+</div>
+<!-- Default Branch -->
+<div class="flex flex-col gap-2">
+<label class="font-headline font-bold text-xs uppercase tracking-wider text-on-surface">
+                  Target Default Branch
+                </label>
+<div class="relative">
+<select class="w-full bg-surface border-2 border-outline px-3.5 py-2 font-mono text-sm text-on-surface appearance-none focus:outline-none focus:bg-surface-container-lowest focus:shadow-[3px_3px_0px_#1a1a1a] transition-all cursor-pointer">
+<option selected="" value="main">main (Default upstream)</option>
+<option value="develop">develop</option>
+<option value="release-v2.4">release-v2.4</option>
+<option value="staging">staging</option>
+</select>
+<span class="material-symbols-outlined pointer-events-none absolute right-3 top-2.5 text-base text-on-surface">
+                    expand_more
+                  </span>
+</div>
+<span class="font-body text-[11px] text-on-surface-variant">Branch analyzed during baseline AST divergence calculations.</span>
+</div>
+</div>
+<!-- Root Repository URL -->
+<div class="flex flex-col gap-2">
+<label class="font-headline font-bold text-xs uppercase tracking-wider text-on-surface">
+                Root Repository URL
+              </label>
+<div class="relative flex items-center">
+<input class="w-full bg-surface-container-low border-2 border-outline px-3.5 py-2 font-mono text-xs sm:text-sm text-on-surface focus:outline-none pr-32" readonly="" type="text" value="https://github.com/hireflow/hireflow-core"/>
+<div class="absolute right-3 flex items-center gap-1.5 bg-[#10B981]/10 px-2 py-1 border border-[#10B981]">
+<span class="material-symbols-outlined text-[#10B981] text-sm">verified</span>
+<span class="font-label text-[10px] font-bold text-[#10B981] uppercase tracking-wider">VERIFIED</span>
+</div>
+</div>
+</div>
+<!-- Subsystem Path -->
+<div class="flex flex-col gap-2">
+<label class="font-headline font-bold text-xs uppercase tracking-wider text-on-surface">
+                Root Directory / Subsystem Path
+              </label>
+<input class="bg-surface border-2 border-outline px-3.5 py-2 font-mono text-sm text-on-surface focus:outline-none focus:bg-surface-container-lowest focus:shadow-[3px_3px_0px_#1a1a1a] transition-all" type="text" value="./services/hireflow-core"/>
+<span class="font-body text-[11px] text-on-surface-variant">Restricts AST traversal and stack trace localization to this monorepo folder.</span>
+</div>
+</div>
+</section>
+<!-- CARD B: AI Investigation Engine & Analysis Controls -->
+<section class="bg-surface-container-lowest border-2 border-outline shadow-[4px_4px_0px_#1a1a1a]">
+<div class="border-b-2 border-outline bg-surface-container px-6 py-3.5 flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<span class="w-3.5 h-3.5 bg-primary border-2 border-outline"></span>
+<h2 class="font-headline font-bold text-sm tracking-wide uppercase text-on-surface">
+                02 / AI Investigation Engine &amp; Analysis Controls
+              </h2>
+</div>
+<span class="font-mono text-[11px] font-semibold text-on-surface-variant uppercase bg-surface px-2 py-0.5 border border-outline">
+              Kernel v1.8.2
+            </span>
+</div>
+<div class="p-6 space-y-6">
+<!-- Segmented Control: Strictness -->
+<div class="flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<label class="font-headline font-bold text-xs uppercase tracking-wider text-on-surface">
+                  Hypothesis Verification Strictness
+                </label>
+<span class="font-mono text-[11px] font-bold text-primary px-2 py-0.5 bg-primary-container border border-outline">
+                  MODE: RIGOROUS
+                </span>
+</div>
+<div class="grid grid-cols-3 border-2 border-outline p-1 bg-surface gap-1">
+<button class="py-2 text-center font-headline font-bold text-xs uppercase tracking-wider text-on-surface-variant hover:bg-surface-container transition-colors" type="button">
+                  Permissive
+                </button>
+<button class="py-2 text-center font-headline font-bold text-xs uppercase tracking-wider text-on-surface-variant hover:bg-surface-container transition-colors" type="button">
+                  Standard
+                </button>
+<button class="py-2 text-center font-headline font-bold text-xs uppercase tracking-wider bg-primary text-on-primary shadow-[2px_2px_0px_#1a1a1a] transition-colors" type="button">
+                  Rigorous [Active]
+                </button>
+</div>
+<p class="font-body text-xs text-on-surface-variant">
+                Requires minimum 3 deterministic call-stack corroborations before flagging root cause candidate.
+              </p>
+</div>
+<!-- Toggle: AST Call Graph Generation -->
+<div class="border-2 border-outline p-4 bg-surface flex items-start justify-between gap-4">
+<div class="flex flex-col gap-1">
+<div class="flex items-center gap-2">
+<span class="font-headline font-bold text-xs uppercase tracking-wider text-on-surface">
+                    Deep AST Call Graph Generation
+                  </span>
+<span class="bg-primary text-on-primary font-mono text-[9px] font-bold px-1.5 py-0.5 border border-outline">RECOMMENDED</span>
+</div>
+<p class="font-body text-xs text-on-surface-variant">
+                  Renders interactive graph topology in <code class="font-mono bg-surface-container px-1 py-0.5 text-on-surface border border-outline-variant">graphify.html</code> canvas inspector.
+                </p>
+</div>
+<!-- Neo-Brutalist Toggle Switch -->
+<button class="border-2 border-outline bg-primary-container p-1 shadow-[2px_2px_0px_#1a1a1a] flex items-center gap-1.5 shrink-0 px-2" type="button">
+<span class="w-3 h-3 bg-primary border border-outline"></span>
+<span class="font-headline font-bold text-[11px] tracking-wider uppercase text-on-primary-container">ACTIVE / ON</span>
+</button>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+<!-- Maximum Automated Blame Depth -->
+<div class="flex flex-col gap-2">
+<label class="font-headline font-bold text-xs uppercase tracking-wider text-on-surface">
+                  Maximum Automated Blame Depth
+                </label>
+<div class="relative flex items-center">
+<input class="w-full bg-surface border-2 border-outline px-3.5 py-2 font-mono text-sm text-on-surface focus:outline-none focus:bg-surface-container-lowest focus:shadow-[3px_3px_0px_#1a1a1a]" type="number" value="100"/>
+<span class="absolute right-3 font-mono text-xs font-bold text-on-surface-variant uppercase">Commits</span>
+</div>
+<span class="font-body text-[11px] text-on-surface-variant">Search horizon for git-blame commit causality analysis.</span>
+</div>
+<!-- Vector Embedding Model -->
+<div class="flex flex-col gap-2">
+<label class="font-headline font-bold text-xs uppercase tracking-wider text-on-surface">
+                  Vector Embedding Model
+                </label>
+<div class="relative">
+<select class="w-full bg-surface border-2 border-outline px-3.5 py-2 font-mono text-sm text-on-surface appearance-none focus:outline-none focus:bg-surface-container-lowest focus:shadow-[3px_3px_0px_#1a1a1a] transition-all cursor-pointer">
+<option selected="" value="large">text-embedding-3-large (AST optimized)</option>
+<option value="ada">text-embedding-ada-002 (Legacy)</option>
+<option value="local">qwen-2.5-coder-7b-instruct (Local Sandbox)</option>
+</select>
+<span class="material-symbols-outlined pointer-events-none absolute right-3 top-2.5 text-base text-on-surface">
+                    expand_more
+                  </span>
+</div>
+<span class="font-body text-[11px] text-on-surface-variant">Used to index method footprints and semantic code vectors.</span>
+</div>
+</div>
+</div>
+</section>
+<!-- CARD C: Webhook & Notification Automations -->
+<section class="bg-surface-container-lowest border-2 border-outline shadow-[4px_4px_0px_#1a1a1a]">
+<div class="border-b-2 border-outline bg-surface-container px-6 py-3.5 flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<span class="w-3.5 h-3.5 bg-primary border-2 border-outline"></span>
+<h2 class="font-headline font-bold text-sm tracking-wide uppercase text-on-surface">
+                03 / Webhook &amp; Notification Automations
+              </h2>
+</div>
+<span class="font-mono text-[11px] font-semibold text-on-surface-variant uppercase bg-surface px-2 py-0.5 border border-outline">
+              DISPATCH ACTIVE
+            </span>
+</div>
+<div class="p-6 space-y-6">
+<!-- Brutalist Checkbox List -->
+<div class="space-y-3">
+<label class="font-headline font-bold text-xs uppercase tracking-wider text-on-surface block">
+                Investigation Triggers &amp; Automations
+              </label>
+<label class="flex items-start gap-3 p-3 bg-surface border-2 border-outline cursor-pointer hover:bg-surface-container transition-colors">
+<input checked="" class="mt-0.5 w-4 h-4 text-primary bg-surface border-2 border-outline rounded-none focus:ring-0 focus:ring-offset-0 cursor-pointer" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-headline font-bold text-xs text-on-surface uppercase">Automatically initiate investigation on Sentry P0/P1 alerts</span>
+<span class="font-body text-[11px] text-on-surface-variant">Spawns dedicated isolated triage runner within 250ms of exception burst webhook.</span>
+</div>
+</label>
+<label class="flex items-start gap-3 p-3 bg-surface border-2 border-outline cursor-pointer hover:bg-surface-container transition-colors">
+<input checked="" class="mt-0.5 w-4 h-4 text-primary bg-surface border-2 border-outline rounded-none focus:ring-0 focus:ring-offset-0 cursor-pointer" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-headline font-bold text-xs text-on-surface uppercase">Post investigative summary comments to GitHub Pull Requests</span>
+<span class="font-body text-[11px] text-on-surface-variant">Injects AST regression vulnerability reports directly on matching commit shas.</span>
+</div>
+</label>
+<label class="flex items-start gap-3 p-3 bg-surface border-2 border-outline cursor-pointer hover:bg-surface-container transition-colors">
+<input class="mt-0.5 w-4 h-4 text-primary bg-surface border-2 border-outline rounded-none focus:ring-0 focus:ring-offset-0 cursor-pointer" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-headline font-bold text-xs text-on-surface uppercase">Auto-create Jira triage tickets on confirmed root cause</span>
+<span class="font-body text-[11px] text-on-surface-variant">Dispatches reproduction steps and hypothesized diff patch to project backlog.</span>
+</div>
+</label>
+</div>
+<!-- Webhook Delivery Endpoint -->
+<div class="flex flex-col gap-2 pt-2">
+<label class="font-headline font-bold text-xs uppercase tracking-wider text-on-surface">
+                Webhook Delivery Endpoint
+              </label>
+<div class="flex flex-col sm:flex-row gap-2">
+<input class="flex-1 bg-surface border-2 border-outline px-3.5 py-2 font-mono text-xs sm:text-sm text-on-surface focus:outline-none focus:bg-surface-container-lowest focus:shadow-[3px_3px_0px_#1a1a1a]" type="text" value="https://api.hireflow.internal/hooks/buglens-v2"/>
+<button class="bg-surface-container-lowest border-2 border-outline px-4 py-2 font-headline font-bold text-xs uppercase tracking-wider hover:bg-primary-container transition-all shadow-[2px_2px_0px_#1a1a1a] shrink-0" type="button">
+                  Test Ping
+                </button>
+</div>
+<span class="font-body text-[11px] text-on-surface-variant">HMAC SHA-256 signature signed using primary project secret.</span>
+</div>
+</div>
+</section>
+</div>
+<!-- RIGHT SIDEBAR (35% -> col-span-4) -->
+<div class="lg:col-span-4 flex flex-col gap-8">
+<!-- CARD A: Connected Service Integrations -->
+<section class="bg-surface-container-lowest border-2 border-outline shadow-[4px_4px_0px_#1a1a1a]">
+<div class="border-b-2 border-outline bg-surface-container px-5 py-3.5 flex items-center justify-between">
+<h3 class="font-headline font-bold text-xs uppercase tracking-wider text-on-surface flex items-center gap-2">
+<span class="material-symbols-outlined text-sm">hub</span>
+              Connected Integrations
+            </h3>
+<span class="font-mono text-[10px] font-bold bg-[#10B981] text-white px-2 py-0.5 border border-outline">
+              2 / 3 ONLINE
+            </span>
+</div>
+<div class="p-5 space-y-4">
+<!-- GitHub Integration -->
+<div class="border-2 border-outline p-3.5 bg-surface flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 bg-primary flex items-center justify-center text-on-primary font-mono font-bold text-xs border border-outline">
+                    GH
+                  </div>
+<span class="font-headline font-bold text-xs uppercase">GitHub App</span>
+</div>
+<span class="font-mono text-[10px] font-bold text-[#10B981] bg-[#10B981]/15 px-2 py-0.5 border border-[#10B981]">
+                  CONNECTED
+                </span>
+</div>
+<p class="font-body text-xs text-on-surface-variant">
+                Org: <span class="font-mono font-bold text-on-surface">hireflow-org</span> (18 repositories authorized).
+              </p>
+<div class="pt-1">
+<button class="w-full bg-surface-container-lowest border-2 border-outline py-1.5 font-headline font-bold text-xs uppercase tracking-wider hover:bg-surface-variant transition-colors shadow-[2px_2px_0px_#1a1a1a]" type="button">
+                  Configure App
+                </button>
+</div>
+</div>
+<!-- Sentry Integration -->
+<div class="border-2 border-outline p-3.5 bg-surface flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 bg-secondary flex items-center justify-center text-on-primary font-mono font-bold text-xs border border-outline">
+                    S
+                  </div>
+<span class="font-headline font-bold text-xs uppercase">Sentry.io</span>
+</div>
+<span class="font-mono text-[10px] font-bold text-[#10B981] bg-[#10B981]/15 px-2 py-0.5 border border-[#10B981]">
+                  CONNECTED
+                </span>
+</div>
+<p class="font-body text-xs text-on-surface-variant">
+                Target Project: <span class="font-mono font-bold text-on-surface">hireflow-prod</span>
+</p>
+<div class="pt-1">
+<button class="w-full bg-surface-container-lowest border-2 border-outline py-1.5 font-headline font-bold text-xs uppercase tracking-wider hover:bg-surface-variant transition-colors shadow-[2px_2px_0px_#1a1a1a]" type="button">
+                  Re-Authenticate
+                </button>
+</div>
+</div>
+<!-- Datadog / Prometheus -->
+<div class="border-2 border-outline p-3.5 bg-surface-container-high flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 bg-on-surface-variant flex items-center justify-center text-surface font-mono font-bold text-xs border border-outline">
+                    DD
+                  </div>
+<span class="font-headline font-bold text-xs uppercase text-on-surface">Datadog APM</span>
+</div>
+<span class="font-mono text-[10px] font-bold text-on-surface-variant bg-surface px-2 py-0.5 border border-outline">
+                  DISCONNECTED
+                </span>
+</div>
+<p class="font-body text-xs text-on-surface-variant">
+                Stream real-time heap dumps and flamegraphs during crash cycles.
+              </p>
+<div class="pt-1">
+<button class="w-full bg-primary-container text-on-primary-container border-2 border-outline py-1.5 font-headline font-bold text-xs uppercase tracking-wider hover:bg-[#e6b800] transition-colors shadow-[2px_2px_0px_#1a1a1a]" type="button">
+                  Connect Integration +
+                </button>
+</div>
+</div>
+</div>
+</section>
+<!-- CARD B: API Access Tokens & Investigator Keys -->
+<section class="bg-surface-container-lowest border-2 border-outline shadow-[4px_4px_0px_#1a1a1a]">
+<div class="border-b-2 border-outline bg-surface-container px-5 py-3.5 flex items-center justify-between">
+<h3 class="font-headline font-bold text-xs uppercase tracking-wider text-on-surface flex items-center gap-2">
+<span class="material-symbols-outlined text-sm">key</span>
+              Access Tokens &amp; Keys
+            </h3>
+<span class="font-mono text-[10px] font-bold text-on-surface-variant bg-surface px-2 py-0.5 border border-outline">
+              PROD
+            </span>
+</div>
+<div class="p-5 space-y-4">
+<div class="flex flex-col gap-2">
+<label class="font-headline font-bold text-xs uppercase tracking-wider text-on-surface">
+                Primary Investigator Secret
+              </label>
+<div class="p-2.5 bg-surface border-2 border-outline font-mono text-xs text-on-surface break-all select-all flex items-center justify-between">
+<span>bl_live_sec_9948293f77b...</span>
+<span class="material-symbols-outlined text-sm text-on-surface-variant">lock</span>
+</div>
+<div class="grid grid-cols-2 gap-2 pt-1">
+<button class="bg-surface-container-lowest border-2 border-outline py-1.5 font-headline font-bold text-xs uppercase tracking-wider hover:bg-surface-variant transition-colors shadow-[2px_2px_0px_#1a1a1a] flex items-center justify-center gap-1" type="button">
+<span class="material-symbols-outlined text-sm">content_copy</span>
+                  Copy Key
+                </button>
+<button class="bg-surface-container-lowest border-2 border-outline py-1.5 font-headline font-bold text-xs uppercase tracking-wider hover:bg-surface-variant transition-colors shadow-[2px_2px_0px_#1a1a1a] flex items-center justify-center gap-1" type="button">
+<span class="material-symbols-outlined text-sm">refresh</span>
+                  Regenerate
+                </button>
+</div>
+</div>
+<div class="border-t-2 border-outline pt-3 space-y-2">
+<div class="flex items-center justify-between text-xs">
+<span class="font-headline font-bold uppercase text-on-surface-variant">Scopes:</span>
+<span class="font-mono text-[10px] font-bold bg-surface px-1.5 py-0.5 border border-outline">3 active</span>
+</div>
+<div class="flex flex-wrap gap-1 font-mono text-[11px]">
+<span class="px-2 py-0.5 bg-surface border border-outline font-bold">investigations:write</span>
+<span class="px-2 py-0.5 bg-surface border border-outline font-bold">ast:read</span>
+<span class="px-2 py-0.5 bg-surface border border-outline font-bold">telemetry:push</span>
+</div>
+<div class="flex items-center justify-between text-xs pt-1">
+<span class="font-headline font-bold uppercase text-on-surface-variant">Key Expiration:</span>
+<span class="font-mono font-bold text-on-surface">In 84 days</span>
+</div>
+</div>
+</div>
+</section>
+<!-- CARD C: Danger Zone (Brutalist Alert Styling) -->
+<section class="bg-surface-container-lowest border-2 border-secondary shadow-[4px_4px_0px_#e63b2e]">
+<div class="border-b-2 border-secondary bg-secondary-container px-5 py-3 flex items-center justify-between">
+<h3 class="font-headline font-bold text-xs uppercase tracking-wider text-secondary flex items-center gap-2">
+<span class="material-symbols-outlined text-base">warning</span>
+              Danger Zone
+            </h3>
+<span class="font-mono text-[10px] font-bold text-on-error bg-secondary px-2 py-0.5 border border-outline">
+              HIGH RISK
+            </span>
+</div>
+<div class="p-5 space-y-4">
+<p class="font-body text-xs text-on-surface-variant leading-relaxed">
+              Irreversible destructive actions targeting AST cache stores and project dossiers.
+            </p>
+<div class="space-y-2.5">
+<button class="w-full text-left p-2.5 border-2 border-outline bg-surface hover:bg-surface-container transition-colors flex items-center justify-between text-xs font-headline font-bold uppercase" type="button">
+<span>Flush AST Cache</span>
+<span class="font-mono text-[10px] text-on-surface-variant">[14.2 GB]</span>
+</button>
+<button class="w-full text-left p-2.5 border-2 border-outline bg-surface hover:bg-surface-container transition-colors flex items-center justify-between text-xs font-headline font-bold uppercase" type="button">
+<span>Re-index Repositories</span>
+<span class="font-mono text-[10px] text-on-surface-variant">[Full scan]</span>
+</button>
+<div class="pt-2 border-t-2 border-secondary/40">
+<button class="w-full bg-secondary text-on-error border-2 border-outline py-2.5 font-headline font-bold text-xs uppercase tracking-wider hover:bg-[#cc0000] transition-colors shadow-[3px_3px_0px_#1a1a1a] flex items-center justify-center gap-2" type="button">
+<span class="material-symbols-outlined text-base">delete_forever</span>
+                  Delete Project &amp; Dossiers
+                </button>
+</div>
+</div>
+</div>
+</section>
+</div>
+</div>
+<!-- QUICK AUDIT TRAIL / SYSTEM METRIC FOOTER -->
+<div class="border-2 border-outline bg-surface-container-lowest p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 shadow-[3px_3px_0px_#1a1a1a]">
+<div class="flex items-center gap-2.5">
+<span class="w-2 h-2 bg-primary"></span>
+<span class="font-label text-xs uppercase tracking-wide text-on-surface">
+          Audit Record:
+        </span>
+<span class="font-mono text-xs text-on-surface-variant">
+          Last modified by <strong class="text-on-surface font-semibold">Alex Lawson</strong> (Staff Engineer) on <strong class="text-on-surface font-semibold">2025-05-18 14:15 UTC</strong>
+</span>
+</div>
+<div class="flex items-center gap-3 font-mono text-[11px] text-on-surface-variant">
+<span>Policy: SOC2-TYPE-II-STRICT</span>
+<span class="text-on-surface">|</span>
+<span class="text-[#10B981] font-bold">CHECKSUM: 9cf2a1e0</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- BOTTOM SYSTEM FOOTER -->
+<footer class="w-full bg-surface-container-lowest border-t-2 border-outline py-3 px-8 mt-auto">
+<div class="flex flex-col sm:flex-row items-center justify-between gap-3 text-on-surface font-label text-xs">
+<div class="flex items-center gap-4">
+<span class="font-bold uppercase tracking-wider">BUGLENS SYSTEM KERNEL</span>
+<span class="text-on-surface-variant">AST Engine: v1.8.2</span>
+</div>
+<div class="flex items-center gap-4 text-on-surface-variant">
+<span>© 2025 BugLens Inc.</span>
+</div>
+</div>
+</footer>
+</main>
+<script>
+    (function() {
+      const nav = document.querySelector('nav[data-active-classes]');
+      if (!nav) return;
+      const activeClasses = (nav.getAttribute('data-active-classes') || '').trim().split(/\s+/);
+      const currentPath = (window.location.hash.replace('#', '') || 'repositories').toLowerCase();
+
+      nav.querySelectorAll('a[data-path]').forEach(link => {
+        const path = link.getAttribute('data-path');
+        if (path === currentPath || (currentPath === '' && path === 'repositories')) {
+          activeClasses.forEach(cls => link.classList.add(cls));
+        }
+      });
+    })();
+  </script>
+</body></html>

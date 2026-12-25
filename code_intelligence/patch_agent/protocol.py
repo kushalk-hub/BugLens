@@ -24,7 +24,7 @@ class PatchResult:
     """Result of patch generation."""
     diff: str                    # unified diff output
     files_changed: list[str]     # list of file paths modified
-    agent_runtime: str           # "smolagents" | "openhands" | "heuristic-fallback" | "local"
+    agent_runtime: str           # "smolagents" | "openhands" | "local"
     ran_tests: bool = False      # MUST always be False - agent never runs tests
 
 
@@ -63,9 +63,7 @@ def build_patch_agent(provider: str | None = None) -> PatchAgent:
     Factory to build a PatchAgent implementation.
 
     Args:
-        provider: "smolagents" | "openhands" | "heuristic" | None
-            Defaults to env PATCH_AGENT_PROVIDER or "smolagents".
-            Use "heuristic" for offline / CI environments without an LLM API key.
+        provider: "smolagents" | "openhands" | None (defaults to env PATCH_AGENT_PROVIDER or "smolagents")
 
     Returns:
         PatchAgent implementation
@@ -92,9 +90,5 @@ def build_patch_agent(provider: str | None = None) -> PatchAgent:
         from code_intelligence.patch_agent.smolagents_adapter import SmolagentsPatchAgent
         return SmolagentsPatchAgent()
 
-    elif provider == "heuristic":
-        from code_intelligence.patch_agent.heuristic_adapter import HeuristicPatchAgent
-        return HeuristicPatchAgent()
-
     else:
-        raise ValueError(f"Unknown patch agent provider: {provider!r}")
+        raise ValueError(f"Unknown patch agent provider: {provider}")

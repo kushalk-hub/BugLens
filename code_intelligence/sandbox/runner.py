@@ -21,7 +21,6 @@ class SandboxResult:
     timed_out: bool
     container_id: str
     image: str
-    elapsed_s: float = 0.0
 
 
 def _to_docker_path(path: Path) -> str:
@@ -92,7 +91,7 @@ def run_in_sandbox(
             capture_output=True, text=True
         )
         # Container doesn't exist yet, will be created by docker run
-
+        
         result = subprocess.run(
             docker_cmd,
             capture_output=True,
@@ -103,7 +102,7 @@ def run_in_sandbox(
         stdout = result.stdout
         stderr = result.stderr
         timed_out = False
-
+        
         # Get container ID after run (for audit logging)
         try:
             cid_result = subprocess.run(
@@ -129,8 +128,6 @@ def run_in_sandbox(
         exit_code = None
         timed_out = False
 
-    elapsed_s = time.monotonic() - start_time
-
     # Clean up container if it still exists
     try:
         subprocess.run(
@@ -147,5 +144,4 @@ def run_in_sandbox(
         timed_out=timed_out,
         container_id=container_id,
         image=image,
-        elapsed_s=elapsed_s,
     )

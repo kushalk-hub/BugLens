@@ -2,8 +2,10 @@
 
 import os
 import pytest
+import psycopg
 
-from code_intelligence.change_impact.analyzer import DISCLAIMER, analyze_impact
+from code_intelligence.change_impact.analyzer import analyze_impact
+from code_intelligence.change_impact.models import ImpactEdge, ImpactReport
 
 
 @pytest.fixture
@@ -89,7 +91,7 @@ def test_impact_caps_depth(db_conn):
 
     assert "B" in direct_keys
     assert "C" not in direct_keys
-    assert transitive_keys == set()  # No transitive at depth 1
+    assert transitive_keys == []  # No transitive at depth 1
 
 
 def test_impact_affected_tests(db_conn):

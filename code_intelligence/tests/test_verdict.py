@@ -38,6 +38,6 @@ def test_inconclusive_run_is_blocked():
 def test_policy_version_carried_through():
     from code_intelligence.verification.verdict import VerdictPolicy
     policy = VerdictPolicy(version="custom-v42")
-    _result = decide(_facts(), policy)
+    result = decide(_facts(), policy)
     # The policy version should be accessible
     assert policy.version == "custom-v42"

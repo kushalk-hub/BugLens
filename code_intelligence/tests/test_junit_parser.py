@@ -5,6 +5,7 @@ from pathlib import Path
 
 def test_junit_parser_extracts_per_test_status(tmp_path: Path):
     from code_intelligence.test_runner.junit_parser import parse_junit_xml
+    from code_intelligence.test_runner.junit_parser import TestOutcomeDetail
     xml = """<testsuite>
       <testcase classname="tests.test_blueprints" name="test_a" time="0.01"/>
       <testcase classname="tests.test_blueprints" name="test_b" time="0.02"><failure message="boom"/></testcase>

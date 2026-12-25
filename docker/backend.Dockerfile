@@ -35,7 +35,15 @@ RUN pip install --no-cache-dir \
     "pwdlib[argon2]>=0.2.1" \
     "email-validator>=2.1" \
     "psycopg[binary]>=3.1" \
-    "pgvector>=0.2.5"
+    "pgvector>=0.2.5" \
+    "pytest>=8.0"
+
+# Graphify-Labs CLI (https://github.com/Graphify-Labs/graphify) — the real code
+# graph used in the report. Run offline by the backend: `graphify extract <repo>
+# --code-only --no-cluster --out <dir>` then `graphify cluster-only <dir>
+# --no-label`. `--code-only` is local AST only, so no API key is needed; the
+# page it emits loads vis-network from unpkg.com in the browser.
+RUN pip install --no-cache-dir "graphifyy>=0.9.91,<0.10"
 
 RUN if [ "$INSTALL_ML" = "true" ]; then \
         echo "Installing ML extras (sentence-transformers + torch)"; \

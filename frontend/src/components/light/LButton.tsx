@@ -1,47 +1,38 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { forwardRef } from 'react';
 import { cn } from '@/lib/utils';
 
-export type LButtonVariant = 'yellow' | 'primary' | 'white' | 'black';
+export type LButtonVariant = 'yellow' | 'white' | 'black' | 'red' | 'ghost';
 
-export interface LButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: LButtonVariant;
-  children?: ReactNode;
-}
-
-const VARIANTS: Record<LButtonVariant, string> = {
-  yellow: 'border-black bg-[#ffcc00] text-black hover:bg-[#ffd633]',
-  primary: 'border-black bg-[#ffcc00] text-black hover:bg-[#ffd633]',
-  white: 'border-black bg-white text-black hover:bg-[#f5f0e8]',
-  black: 'border-black bg-black text-white hover:bg-[#1a1a1a]',
+const variantClasses: Record<LButtonVariant, string> = {
+  yellow:
+    'bg-[#ffcc00] text-black border-black shadow-brutal hover:bg-[#ffd633] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-brutal-sm active:translate-x-[2px] active:translate-y-[2px] active:shadow-none',
+  white:
+    'bg-white text-black border-black shadow-brutal-sm hover:bg-black/5 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none',
+  black:
+    'bg-black text-white border-black shadow-brutal hover:bg-[#333] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none',
+  red:
+    'bg-[#e63b2e] text-white border-black shadow-brutal-sm hover:opacity-90 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none',
+  ghost:
+    'bg-transparent text-black border-transparent hover:border-black hover:bg-black/5 transition-colors',
 };
 
-/**
- * Light-system button. Brutalist press-down affordance shared by every CTA:
- * hard shadow that collapses when the control is pressed.
- */
-export function LButton({
-  variant = 'yellow',
-  className,
-  type = 'button',
-  disabled,
-  children,
-  ...rest
-}: LButtonProps) {
-  return (
+export interface LButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: LButtonVariant;
+}
+
+export const LButton = forwardRef<HTMLButtonElement, LButtonProps>(
+  ({ variant = 'white', className, type = 'button', ...props }, ref) => (
     <button
+      ref={ref}
       type={type}
-      disabled={disabled}
       className={cn(
-        'inline-flex items-center justify-center gap-2 border-2 px-4 py-2 font-headline text-xs font-bold uppercase tracking-wider shadow-brutal transition-all',
-        'hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-brutal-sm',
-        'active:translate-x-[2px] active:translate-y-[2px] active:shadow-none',
-        'disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-x-0 disabled:hover:translate-y-0 disabled:hover:shadow-brutal',
-        VARIANTS[variant],
+        'inline-flex items-center gap-1.5 border-2 px-3.5 py-2 font-headline text-xs font-bold transition-all cursor-pointer',
+        'disabled:cursor-not-allowed disabled:opacity-60',
+        variantClasses[variant],
         className
       )}
-      {...rest}
-    >
-      {children}
-    </button>
-  );
-}
+      {...props}
+    />
+  )
+);
+LButton.displayName = 'LButton';

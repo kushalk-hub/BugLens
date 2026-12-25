@@ -12,7 +12,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from code_intelligence.patch_agent.protocol import ContextPack, PatchResult
+from code_intelligence.patch_agent.protocol import ContextPack, PatchAgent, PatchResult
 
 
 class SmolagentsPatchAgent:
@@ -27,9 +27,9 @@ class SmolagentsPatchAgent:
         """
         try:
             from smolagents import CodeAgent, LiteLLMModel
-        except (ImportError, Exception) as e:
+        except ImportError as e:
             raise RuntimeError(
-                "smolagents not installed or broken: {}".format(e)
+                "smolagents not installed. Install with: pip install smolagents>=1.26"
             ) from e
 
         self.model_id = model_id or os.getenv("PATCH_AGENT_MODEL", "openrouter/free")
@@ -95,13 +95,7 @@ class SmolagentsPatchAgent:
         class ListFiles(Tool):
             name = "list_files"
             description = "List files in a directory"
-            inputs = {
-                "path": {
-                    "type": "string",
-                    "description": "Relative path from workspace root (default: .)",
-                    "nullable": True,
-                }
-            }
+            inputs = {"path": {"type": "string", "description": "Relative path from workspace root (default: .)"}}
             output_type = "string"
 
             def forward(self, path: str = ".") -> str:
@@ -119,11 +113,7 @@ class SmolagentsPatchAgent:
             description = "Run a shell command in the workspace"
             inputs = {
                 "command": {"type": "string", "description": "Command to run"},
-                "timeout": {
-                    "type": "integer",
-                    "description": "Timeout in seconds (default: 60)",
-                    "nullable": True,
-                },
+                "timeout": {"type": "integer", "description": "Timeout in seconds (default: 60)"},
             }
             output_type = "string"
 
@@ -167,7 +157,7 @@ class SmolagentsPatchAgent:
             subprocess.run(["git", "config", "user.email", "agent@buglens.local"], cwd=agent_ws, check=True)
             subprocess.run(["git", "config", "user.name", "BugLens Agent"], cwd=agent_ws, check=True)
             subprocess.run(["git", "add", "-A"], cwd=agent_ws, check=True)
-            subprocess.run(["git", "commit", "--allow-empty", "-m", "baseline"], cwd=agent_ws, check=False, capture_output=True)
+            subprocess.run(["git", "commit", "-m", "baseline"], cwd=agent_ws, check=True)
 
             # Setup agent tools for this workspace
             tools = self._setup_workspace_tools(str(agent_ws))
@@ -179,7 +169,7 @@ class SmolagentsPatchAgent:
             # Run agent
             try:
                 self.agent.run(prompt)
-            except Exception:
+            except Exception as e:
                 return PatchResult(
                     diff="",
                     files_changed=[],

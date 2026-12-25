@@ -1,89 +1,65 @@
 # ============================================================
-# BugLens production-style override
-# Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
-# ============================================================
-# This override:
-# - Uses nginx to serve the production frontend build (not dev server)
-# - Proxies /api to backend (same-origin, no CORS needed)
-# - Removes bind mounts (code baked into images)
-# - Expects PostgreSQL-backed configuration
+# BugLens production override
+# Usage:  docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# Differences from the dev stack:
+#   * frontend: Vite build served by nginx, which also reverse-proxies
+#     /api -> backend:8000 (same-origin, so CORS is a non-issue).
+#   * frontend no longer mounts source or node_modules (volatile build).
+#   * sample_repo is mounted into the backend so code intelligence and
+#     test execution can see it (path inside container: /app/sample_repo).
+#   * migrations still auto-apply on backend start (idempotent).
+#
+# Bring it down with:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml down
 # ============================================================
 
 services:
-  # Override backend: no bind mounts, production config
   backend:
-    build:
-      context: .
-      dockerfile: docker/backend.Dockerfile
-      args:
-        INSTALL_ML: ${INSTALL_ML:-false}
-    restart: unless-stopped
-    depends_on:
-      postgres:
-        condition: service_healthy
     environment:
-      INVESTIGATION_REPOSITORY: ${INVESTIGATION_REPOSITORY:-postgres}
-      AUTH_ENABLED: ${AUTH_ENABLED:-false}
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-buglens}:${POSTGRES_PASSWORD:-buglens}@postgres:5432/${POSTGRES_DB:-buglens}
-      APP_PORT: 8000
-      AUTH_COOKIE_NAME: ${AUTH_COOKIE_NAME:-buglens_session}
-      AUTH_SESSION_TTL_SECONDS: ${AUTH_SESSION_TTL_SECONDS:-28800}
-      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-true}
-      AUTH_COOKIE_SAMESITE: ${AUTH_COOKIE_SAMESITE:-lax}
-      PYTHONPATH: /app
-      SAMPLE_REPO_PATH: /app/sample_repo
+      APP_ENV: production
+      # Real database (overrides any sqlite/demo values from .env).
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-buglens}:${POSTGRES_PASSWORD:-buglens_dev_password}@postgres:5432/${POSTGRES_DB:-buglens}
+      INVESTIGATION_REPOSITORY: postgres
+      # Same-origin API via the nginx proxy; CORS stays equal to the
+      # frontend origin as a belt-and-braces measure.
+      CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:-http://localhost:8080,http://localhost:5173}
       LLM_PROVIDER: ${LLM_PROVIDER:-openrouter}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
-      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openai/gpt-4o-mini}
-      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-sentence-transformers/all-MiniLM-L6-v2}
-      RETRIEVAL_EMBEDDINGS_ENABLED: ${RETRIEVAL_EMBEDDINGS_ENABLED:-true}
-      RETRIEVAL_TOP_K: ${RETRIEVAL_TOP_K:-10}
-      RETRIEVAL_MIN_SCORE: ${RETRIEVAL_MIN_SCORE:-0.01}
-      RETRIEVAL_STORE_CHUNKS: ${RETRIEVAL_STORE_CHUNKS:-true}
-      RERANKER_ENABLED: ${RERANKER_ENABLED:-false}
-      CONFLUENCE_BASE_URL: ${CONFLUENCE_BASE_URL:-}
-      CONFLUENCE_EMAIL: ${CONFLUENCE_EMAIL:-}
-      CONFLUENCE_API_TOKEN: ${CONFLUENCE_API_TOKEN:-}
-      CONFLUENCE_SPACES: ${CONFLUENCE_SPACES:-}
-      CONFLUENCE_CQL: ${CONFLUENCE_CQL:-}
-      CONFLUENCE_SYNC_ENABLED: ${CONFLUENCE_SYNC_ENABLED:-false}
-      JIRA_BASE_URL: ${JIRA_BASE_URL:-}
-      JIRA_EMAIL: ${JIRA_EMAIL:-}
-      JIRA_API_TOKEN: ${JIRA_API_TOKEN:-}
-      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
-      GITHUB_DEFAULT_REPO: ${GITHUB_DEFAULT_REPO:-}
-      # Production CORS: only the nginx frontend origin
-      CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:-http://localhost:8080}
-      ENVIRONMENT: production
-    # No bind mounts in production - code is baked into the image
-    ports:
-      - "8000:8000"
-    command: sh -c "python scripts/migrate.py && exec uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --workers 4"
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 20s
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openrouter/free}
+      SAMPLE_REPO_PATH: /app/sample_repo
+      # Same values as the dev stack: both must behave identically, and the
+      # container settings are literal (not interpolated from .env) so a local
+      # INVESTIGATION_REPOSITORY=memory cannot leak into the container.
+      LLM_REQUEST_TIMEOUT_SECONDS: ${LLM_REQUEST_TIMEOUT_SECONDS:-90}
+      LLM_MAX_RETRIES: ${LLM_MAX_RETRIES:-1}
+      BUGLENS_GRAPHIFY_DIR: /app/.buglens/graphify
+      # sample_repo is mounted read-only; stop pytest writing .pytest_cache there.
+      PYTEST_ADDOPTS: "-p no:cacheprovider"
+    volumes:
+      # sample_repo is needed by code intelligence + test execution.
+      - ./sample_repo:/app/sample_repo:ro
+      - buglens_graphify:/app/.buglens/graphify
 
-  # Production frontend: nginx serving static build
   frontend:
     build:
-      context: .
-      dockerfile: docker/frontend.Dockerfile
-    container_name: buglens-frontend-prod
-    restart: unless-stopped
-    depends_on:
-      - backend
-    ports:
-      - "8080:80"
-    # nginx config proxies /api/* to backend:8000
-
-  # Optional: override postgres for production if needed
-  # (uses same postgres from base compose, but you can override settings here)
-  # postgres:
-  #   restart: unless-stopped
-
-networks:
-  default:
-    name: buglens-prod
+      context: ./frontend
+      dockerfile: ../docker/frontend.prod.Dockerfile
+      args:
+        # FIXED to relative /api/v1 in production: nginx proxies /api to the
+        # backend on the same origin. Do NOT interpolate from .env here — the
+        # dev value (http://localhost:8000/...) would get baked into the bundle.
+        VITE_API_BASE_URL: /api/v1
+    environment: []     # VITE_* is baked at build time, not runtime
+    ports: !override   # replace dev's 5173 mapping entirely — prod serves nginx on 80 only
+      - "${FRONTEND_PORT:-8080}:80"
+    volumes:
+      # Serve the production nginx config (lives outside the frontend context).
+      - ./docker/nginx-frontend.conf:/etc/nginx/conf.d/buglens.conf:ro
+    command: ["nginx", "-g", "daemon off;"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:80/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3

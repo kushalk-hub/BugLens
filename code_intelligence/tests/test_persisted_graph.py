@@ -1,6 +1,7 @@
 """Test persisted code graph access layer."""
 
 import os
+import psycopg
 import pytest
 
 from code_intelligence.graph.persisted_graph import (

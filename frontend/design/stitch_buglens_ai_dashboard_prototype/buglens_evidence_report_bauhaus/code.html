@@ -1,0 +1,583 @@
+<!DOCTYPE html><html lang="en" style=""><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>BugLens - Evidence Report BUG-4029</title>
+<!-- Google Fonts: Space Grotesk, Inter, JetBrains Mono -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            "canvas": "#f5f0e8",
+            "canvas-alt": "#eee9e0",
+            "primary": "#1a1a1a",
+            "accent-yellow": "#ffcc00",
+            "accent-yellow-light": "#fef3c7",
+            "accent-green": "#10b981",
+            "accent-green-light": "#d1fae5",
+            "accent-red": "#ef4444",
+            "accent-red-light": "#fee2e2",
+            "accent-blue": "#0055ff",
+            "accent-blue-light": "#dbeafe",
+            "border-dark": "#000000"
+          },
+          fontFamily: {
+            headline: ["Space Grotesk", "sans-serif"],
+            body: ["Inter", "sans-serif"],
+            mono: ["JetBrains Mono", "monospace"]
+          },
+          boxShadow: {
+            'brutal-sm': '2px 2px 0px #000000',
+            'brutal': '3px 3px 0px #000000',
+            'brutal-lg': '5px 5px 0px #000000'
+          }
+        }
+      }
+    };
+  </script>
+<style>
+    body {
+      background-color: #f5f0e8;
+      background-image: radial-gradient(#1a1a1a 0.75px, transparent 0.75px);
+      background-size: 20px 20px;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f5f0e8;
+      border-left: 1px solid #000000;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #1a1a1a;
+    }
+  </style>
+</head>
+<body class="font-body text-[#1a1a1a] antialiased min-h-screen flex selection:bg-accent-yellow selection:text-black">
+<!-- LEFT PERSISTENT SIDEBAR (Matching SCREEN_3 & SCREEN_8/9) -->
+<aside class="w-64 bg-[#f5f0e8] border-r-2 border-black flex flex-col shrink-0 min-h-screen z-30 select-none">
+<!-- Brand Header -->
+<div class="h-16 px-5 border-b-2 border-black flex items-center justify-between bg-white">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 bg-black text-white flex items-center justify-center font-headline font-bold text-lg shadow-brutal-sm">
+          B
+        </div>
+<span class="font-headline font-bold text-xl tracking-tight text-black">BugLens</span>
+</div>
+<span class="px-2 py-0.5 text-[11px] font-mono font-bold bg-accent-yellow border-2 border-black shadow-brutal-sm">v2.4</span>
+</div>
+<!-- Navigation List -->
+<nav class="p-3 flex flex-col gap-1.5 flex-1">
+<a class="flex items-center gap-3 px-3 py-2.5 text-sm font-headline font-semibold text-gray-700 hover:bg-black/5 rounded transition-all" href="#">
+<span class="material-symbols-outlined text-[20px]">folder_open</span>
+<span>Repositories</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-sm font-headline font-semibold text-gray-700 hover:bg-black/5 rounded transition-all" href="#">
+<span class="material-symbols-outlined text-[20px]">account_tree</span>
+<span>Investigation Canvas</span>
+</a>
+<!-- ACTIVE TAB: Evidence Reports (Bauhaus Style) -->
+<a class="flex items-center justify-between px-3 py-2.5 text-sm font-headline font-bold text-black bg-accent-yellow border-2 border-black shadow-brutal rounded transition-all" href="#">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px]">fact_check</span>
+<span>Evidence Reports</span>
+</div>
+<span class="w-2 h-2 rounded-full bg-black"></span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-sm font-headline font-semibold text-gray-700 hover:bg-black/5 rounded transition-all" href="#">
+<span class="material-symbols-outlined text-[20px]">bar_chart</span>
+<span>Metrics</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-sm font-headline font-semibold text-gray-700 hover:bg-black/5 rounded transition-all" href="#">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+<span>Settings</span>
+</a>
+<!-- RUNTIME CONTROLS PANEL (Sidebar Lower) -->
+
+</nav>
+<!-- Sidebar Bottom / User Profile -->
+<div class="p-3 border-t-2 border-black bg-white flex flex-col gap-2">
+
+<div class="flex items-center justify-between pt-1 border-t border-gray-200">
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 bg-black text-white flex items-center justify-center font-headline font-bold text-xs shadow-brutal-sm">
+            AL
+          </div>
+<div class="flex flex-col">
+<span class="font-headline font-bold text-xs leading-none">Alex Lawson</span>
+<span class="font-mono text-[10px] text-gray-500 leading-tight">Staff Engineer</span>
+</div>
+</div>
+<button class="text-gray-700 hover:text-black">
+<span class="material-symbols-outlined text-[18px]">notifications</span>
+</button>
+</div>
+</div>
+</aside>
+<!-- MAIN VIEWPORT -->
+<div class="flex-1 flex flex-col min-h-screen overflow-x-hidden">
+<!-- SUB-HEADER BAR (Bauhaus clean light bar) -->
+<header class="h-16 bg-white border-b-2 border-black px-6 flex items-center justify-between shrink-0 sticky top-0 z-20">
+<!-- Left: Breadcrumbs & Status -->
+<div class="flex items-center gap-3">
+<div class="flex items-center gap-1.5 font-mono text-xs font-semibold text-gray-700">
+<span class="hover:text-black cursor-pointer">hireflow-api</span>
+<span class="text-gray-400">/</span>
+<span class="hover:text-black cursor-pointer">investigations</span>
+<span class="text-gray-400">/</span>
+<span class="bg-canvas px-1.5 py-0.5 border border-black font-bold text-black">BUG-4029</span>
+<span class="text-gray-400">/</span>
+<span class="text-gray-600">evidence-report.json</span>
+</div>
+<div class="h-4 w-[2px] bg-black/20 mx-1"></div>
+<div class="flex items-center gap-1.5 bg-accent-green-light border-2 border-black px-2.5 py-0.5 shadow-brutal-sm font-mono text-xs font-bold text-black">
+<span class="w-2 h-2 rounded-full bg-accent-green border border-black animate-pulse"></span>
+<span>REPORT STABILIZED</span>
+<span class="text-black/40">·</span>
+<span class="text-[11px] font-normal">SYNTHESIZED IN 4.18s</span>
+</div>
+</div>
+<!-- Right: Action Buttons -->
+<div class="flex items-center gap-2.5">
+
+<button class="flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-canvas border-2 border-black shadow-brutal-sm font-headline font-bold text-xs tracking-tight transition-all active:translate-x-0.5 active:translate-y-0.5" id="copyMarkdownBtn">
+<span class="material-symbols-outlined text-[16px]">refresh</span>
+<span id="copyMdLabel">Re-run Verification</span>
+</button>
+<button class="flex items-center gap-1.5 px-4 py-1.5 bg-accent-yellow hover:bg-[#ebd034] text-black border-2 border-black shadow-brutal font-headline font-bold text-xs tracking-tight transition-all active:translate-x-0.5 active:translate-y-0.5">
+<span class="material-symbols-outlined text-[18px]">difference</span>
+<span>Export Patch / PR</span>
+</button>
+</div>
+</header>
+<!-- CONTENT WRAPPER -->
+<main class="p-6 md:p-8 max-w-[1600px] w-full mx-auto flex flex-col gap-6">
+<!-- 1. MAIN REPORT HERO CARD (Neo-brutalist white container) -->
+<section class="bg-white border-2 border-black p-6 shadow-brutal-lg rounded flex flex-col gap-4">
+<!-- Badge strip -->
+<div class="flex flex-wrap items-center justify-between gap-3">
+<div class="flex items-center gap-2 flex-wrap">
+<span class="px-2.5 py-0.5 bg-accent-red text-white font-mono text-xs font-bold border-2 border-black shadow-brutal-sm">
+              P0 CRITICAL
+            </span>
+<span class="px-2.5 py-0.5 bg-white text-black font-mono text-xs font-bold border-2 border-black shadow-brutal-sm">
+              SUBSYSTEM: ASYNC_POOL
+            </span>
+<div class="flex items-center gap-1 bg-canvas hover:bg-canvas-alt px-2.5 py-0.5 border-2 border-black shadow-brutal-sm font-mono text-xs cursor-pointer group transition-all" id="commitChip" title="Click to copy commit hash">
+<span class="text-gray-600 font-medium">commit:</span>
+<span class="font-bold text-black underline decoration-2">7a9f2d1</span>
+<span class="material-symbols-outlined text-[14px] text-gray-700 group-hover:text-black ml-0.5" id="copyIcon">content_copy</span>
+<span class="hidden text-accent-green font-bold text-[10px]" id="copyFeedback">7a9f2d1</span>
+</div>
+</div>
+<div class="flex items-center gap-2 font-mono text-xs font-bold bg-canvas border-2 border-black px-2.5 py-1 shadow-brutal-sm">
+
+
+</div>
+</div>
+<!-- Headline & Description -->
+<div>
+<h1 class="font-headline text-2xl lg:text-3xl font-bold tracking-tight text-black mb-2">
+            BUG-4029: Worker Connection Pool Memory Leak &amp; Socket Exhaustion
+          </h1>
+<p class="font-body text-sm lg:text-base text-gray-700 leading-relaxed max-w-5xl">
+            Investigation concluded an unclosed TCP socket in <code class="font-mono bg-canvas border border-black px-1.5 py-0.5 text-black font-bold">_recycle_connection()</code> caused continuous memory retention across worker recycling loops during peak concurrent tasks.
+          </p>
+</div>
+<!-- Verification Status Pills Strip -->
+<div class="pt-3 border-t-2 border-black/10 flex flex-wrap items-center gap-2.5">
+<div class="flex items-center gap-1.5 bg-accent-green-light border-2 border-black px-3 py-1 shadow-brutal-sm font-headline font-bold text-xs text-black">
+<span class="material-symbols-outlined text-[16px] text-accent-green font-bold" style="font-variation-settings: &quot;FILL&quot; 1;">check_circle</span>
+<span>Root Cause Verified</span>
+</div>
+
+
+<div class="flex items-center gap-1.5 bg-accent-blue-light border-2 border-black px-3 py-1 shadow-brutal-sm font-headline font-bold text-xs text-black">
+<span class="material-symbols-outlined text-[16px] text-accent-blue font-bold">rate_review</span>
+<span>Needs Code Review</span>
+</div>
+</div>
+</section>
+<!-- TWO COLUMN WORKBENCH: Hypotheses & Topology + Evidence -->
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+<!-- LEFT COLUMN: Hypotheses, Code Locations, Facts vs Unknowns (7 Cols) -->
+<div class="xl:col-span-7 flex flex-col gap-6">
+<!-- 2. HYPOTHESES EVALUATED -->
+<section class="bg-white border-2 border-black p-5 shadow-brutal-lg rounded flex flex-col gap-4">
+<div class="flex items-center justify-between border-b-2 border-black pb-3">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[20px] text-black">psychology</span>
+<h2 class="font-headline font-bold text-lg text-black">Hypotheses Evaluated</h2>
+</div>
+<span class="font-mono text-xs font-bold bg-canvas border border-black px-2 py-0.5">3 CANDIDATES PROBED</span>
+</div>
+<div class="flex flex-col gap-3">
+<!-- Hypothesis A -->
+<div class="p-3.5 bg-canvas border-2 border-black shadow-brutal-sm flex flex-col gap-2">
+<div class="flex items-start justify-between gap-3">
+<div class="flex items-start gap-2">
+<span class="px-1.5 py-0.5 bg-black text-white font-mono text-xs font-bold shrink-0">HYP-A</span>
+<p class="font-headline font-semibold text-xs md:text-sm text-black leading-snug">
+                      Connection pool fails to release file descriptor when worker times out before acknowledgment
+                    </p>
+</div>
+<span class="font-mono text-[11px] px-2 py-0.5 bg-accent-green text-white border border-black font-bold uppercase shrink-0">
+                    CONFIRMED
+                  </span>
+</div>
+<div class="flex items-center gap-3 pt-1">
+<div class="flex-1 bg-white h-2.5 border-2 border-black overflow-hidden">
+<div class="bg-accent-green h-full" style="width: 96%"></div>
+</div>
+<span class="font-mono text-xs font-bold text-black shrink-0">96% CONFIDENCE</span>
+</div>
+</div>
+<!-- Hypothesis B -->
+<div class="p-3.5 bg-canvas border-2 border-black shadow-brutal-sm flex flex-col gap-2 opacity-85">
+<div class="flex items-start justify-between gap-3">
+<div class="flex items-start gap-2">
+<span class="px-1.5 py-0.5 bg-gray-300 text-black border border-black font-mono text-xs font-bold shrink-0">HYP-B</span>
+<p class="font-headline font-medium text-xs md:text-sm text-gray-800 leading-snug">
+                      Garbage collector cycle skipped due to cyclic reference in TaskContext logger
+                    </p>
+</div>
+<span class="font-mono text-[11px] px-2 py-0.5 bg-gray-200 text-gray-700 border border-black font-bold uppercase shrink-0">
+                    DISPROVED
+                  </span>
+</div>
+<div class="flex items-center gap-3 pt-1">
+<div class="flex-1 bg-white h-2.5 border-2 border-black overflow-hidden">
+<div class="bg-gray-400 h-full" style="width: 18%"></div>
+</div>
+<span class="font-mono text-xs font-bold text-gray-600 shrink-0">18% CONFIDENCE</span>
+</div>
+</div>
+<!-- Hypothesis C -->
+<div class="p-3.5 bg-canvas border-2 border-black shadow-brutal-sm flex flex-col gap-2 opacity-90">
+<div class="flex items-start justify-between gap-3">
+<div class="flex items-start gap-2">
+<span class="px-1.5 py-0.5 bg-accent-yellow border border-black text-black font-mono text-xs font-bold shrink-0">HYP-C</span>
+<p class="font-headline font-medium text-xs md:text-sm text-gray-800 leading-snug">
+                      Redis buffer overflow causing secondary heap allocation spike
+                    </p>
+</div>
+<span class="font-mono text-[11px] px-2 py-0.5 bg-accent-yellow-light text-black border border-black font-bold uppercase shrink-0">
+                    INCONCLUSIVE
+                  </span>
+</div>
+<div class="flex items-center gap-3 pt-1">
+<div class="flex-1 bg-white h-2.5 border-2 border-black overflow-hidden">
+<div class="bg-accent-yellow h-full border-r border-black" style="width: 42%"></div>
+</div>
+<span class="font-mono text-xs font-bold text-black shrink-0">42% CONFIDENCE</span>
+</div>
+</div>
+</div>
+</section>
+<!-- 3. FLAGGED SOURCE LOCATIONS TABLE -->
+<section class="bg-white border-2 border-black p-5 shadow-brutal-lg rounded flex flex-col gap-4">
+<div class="flex items-center justify-between border-b-2 border-black pb-3">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[20px] text-black">code</span>
+<h2 class="font-headline font-bold text-lg text-black">Flagged Source Locations</h2>
+</div>
+<span class="font-mono text-xs font-bold bg-canvas border border-black px-2 py-0.5">2 FAULT LINES DETECTED</span>
+</div>
+<!-- Monospace Table with Bauhaus black borders -->
+<div class="overflow-x-auto border-2 border-black shadow-brutal-sm">
+<table class="w-full text-left font-mono text-xs border-collapse">
+<thead class="bg-black text-white uppercase text-[11px] font-bold">
+<tr>
+<th class="py-2.5 px-3 border-r border-black">Path</th>
+<th class="py-2.5 px-3 border-r border-black">Symbol</th>
+<th class="py-2.5 px-3 border-r border-black">Lines</th>
+<th class="py-2.5 px-3 border-r border-black">Detection Reason</th>
+<th class="py-2.5 px-3 text-right">Action</th>
+</tr>
+</thead>
+<tbody class="divide-y-2 divide-black bg-white">
+<tr class="hover:bg-canvas transition-colors">
+<td class="py-3 px-3 font-bold text-black border-r-2 border-black">hireflow/workers/pool.py</td>
+<td class="py-3 px-3 text-accent-blue font-bold border-r-2 border-black">_recycle_connection()</td>
+<td class="py-3 px-3 text-gray-700 border-r-2 border-black">L142-L158</td>
+<td class="py-3 px-3 font-semibold text-accent-red border-r-2 border-black">Missing try/finally close block</td>
+<td class="py-3 px-3 text-right">
+<button class="px-2.5 py-1 bg-white hover:bg-black hover:text-white border-2 border-black shadow-brutal-sm font-headline font-bold text-[11px] transition-all">
+                        View Diff
+                      </button>
+</td>
+</tr>
+<tr class="hover:bg-canvas transition-colors">
+<td class="py-3 px-3 font-bold text-black border-r-2 border-black">hireflow/server/lifecycle.py</td>
+<td class="py-3 px-3 text-accent-blue font-bold border-r-2 border-black">on_worker_exit()</td>
+<td class="py-3 px-3 text-gray-700 border-r-2 border-black">L88-L94</td>
+<td class="py-3 px-3 font-semibold text-yellow-700 border-r-2 border-black">Orphaned socket event listener</td>
+<td class="py-3 px-3 text-right">
+<button class="px-2.5 py-1 bg-white hover:bg-black hover:text-white border-2 border-black shadow-brutal-sm font-headline font-bold text-[11px] transition-all">
+                        View Diff
+                      </button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- 4. FACTS VS UNKNOWNS -->
+<section class="grid grid-cols-1 md:grid-cols-2 gap-5">
+<!-- Left: Verified Facts -->
+<div class="bg-white border-2 border-black p-5 shadow-brutal-lg rounded flex flex-col gap-3">
+<div class="flex items-center gap-2 pb-2 border-b-2 border-black">
+<span class="material-symbols-outlined text-accent-green text-[20px] font-bold">verified</span>
+<h3 class="font-headline font-bold text-sm uppercase tracking-wide text-black">Verified Facts (3)</h3>
+</div>
+<div class="flex flex-col gap-2.5 font-mono text-xs">
+<div class="flex items-start gap-2 bg-canvas p-2.5 border border-black">
+<span class="material-symbols-outlined text-accent-green text-[16px] shrink-0 mt-0.5 font-bold">check_circle</span>
+<span class="text-black leading-snug">Worker memory grows by ~12MB per 100 handled tasks monotonically without plateau.</span>
+</div>
+<div class="flex items-start gap-2 bg-canvas p-2.5 border border-black">
+<span class="material-symbols-outlined text-accent-green text-[16px] shrink-0 mt-0.5 font-bold">check_circle</span>
+<span class="text-black leading-snug">Socket handles count reaches OS <code class="font-bold underline">ulimit 1024</code> within 42 minutes under concurrent load.</span>
+</div>
+<div class="flex items-start gap-2 bg-canvas p-2.5 border border-black">
+<span class="material-symbols-outlined text-accent-green text-[16px] shrink-0 mt-0.5 font-bold">check_circle</span>
+<span class="text-black leading-snug">Issue successfully reproduced in isolated Docker staging runner using script <code class="font-bold">bench_recycle.py</code>.</span>
+</div>
+</div>
+</div>
+<!-- Right: Remaining Unknowns -->
+<div class="bg-white border-2 border-black p-5 shadow-brutal-lg rounded flex flex-col gap-3">
+<div class="flex items-center gap-2 pb-2 border-b-2 border-black">
+<span class="material-symbols-outlined text-accent-yellow text-[20px] font-bold">help</span>
+<h3 class="font-headline font-bold text-sm uppercase tracking-wide text-black">Remaining Unknowns (2)</h3>
+</div>
+<div class="flex flex-col gap-2.5 font-mono text-xs">
+<div class="flex items-start gap-2 bg-canvas p-2.5 border border-black">
+<span class="material-symbols-outlined text-yellow-600 text-[16px] shrink-0 mt-0.5 font-bold">help_outline</span>
+<span class="text-gray-800 leading-snug">Exact customer production traffic profile during the 04:00 UTC spike (payload sizes and keep-alive duration).</span>
+</div>
+<div class="flex items-start gap-2 bg-canvas p-2.5 border border-black">
+<span class="material-symbols-outlined text-yellow-600 text-[16px] shrink-0 mt-0.5 font-bold">help_outline</span>
+<span class="text-gray-800 leading-snug">Impact on downstream Redis pub/sub queue latency when reconnect jitter fires concurrently across nodes.</span>
+</div>
+</div>
+</div>
+</section>
+</div>
+<!-- RIGHT COLUMN: Code Topology & Historical Evidence (5 Cols) -->
+<div class="xl:col-span-5 flex flex-col gap-6">
+<!-- 5. REPOSITORY GRAPH SECTION (Interactive Code Topology Neo-Brutalist) -->
+<section class="bg-white border-2 border-black p-5 shadow-brutal-lg rounded flex flex-col gap-3">
+<div class="flex flex-col gap-1 border-b-2 border-black pb-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[20px] text-black">hub</span>
+<h2 class="font-headline font-bold text-lg text-black">Interactive Code Topology</h2>
+</div>
+<span class="font-mono text-xs px-2 py-0.5 bg-accent-yellow border border-black font-bold text-black">AST CLUSTER</span>
+</div>
+<p class="font-body text-xs text-gray-600">Live AST cluster and call graph dependency visualization</p>
+</div>
+<!-- Topology Frame & Tabs -->
+<div class="flex flex-col border-2 border-black shadow-brutal-sm bg-canvas overflow-hidden">
+<!-- Switchers Sub-header -->
+<div class="flex items-center justify-between bg-white border-b-2 border-black px-3 py-2 text-xs font-mono">
+<div class="flex items-center gap-1.5">
+<button class="px-2.5 py-1 bg-black text-white font-bold border border-black" id="tabGraphify" type="button">
+                    graphify.html (Active)
+                  </button>
+<button class="px-2.5 py-1 bg-white hover:bg-canvas text-black border border-black transition-all" id="tabAst" type="button">
+                    AST Tree View
+                  </button>
+</div>
+<button class="text-gray-700 hover:text-black text-[11px] font-bold flex items-center gap-1 transition-colors" id="toggleUnavailable" type="button">
+<span class="material-symbols-outlined text-[14px]">toggle_on</span>
+<span>Toggle Unavailable</span>
+</button>
+</div>
+<!-- Canvas Viewport -->
+<div class="relative w-full h-80 bg-[#faf9f5] overflow-hidden flex items-center justify-center" id="topologyCanvasContainer" style="background-image: radial-gradient(#000000 0.75px, transparent 0.75px); background-size: 16px 16px;">
+<!-- State 1: Active Interactive SVG Cluster Simulation -->
+<div class="absolute inset-0 flex flex-col items-center justify-center p-4" id="viewActiveGraph">
+<svg class="w-full h-full max-h-72" fill="none" viewBox="0 0 460 260" xmlns="http://www.w3.org/2000/svg">
+<!-- Connections -->
+<path d="M 120 70 L 230 130" stroke="#000000" stroke-dasharray="3 3" stroke-width="2"></path>
+<path d="M 230 130 L 340 70" stroke="#000000" stroke-width="2"></path>
+<path d="M 230 130 L 230 200" stroke="#ef4444" stroke-width="3"></path>
+<path d="M 340 70 L 380 160" stroke="#000000" stroke-width="2"></path>
+<path d="M 80 160 L 230 200" stroke="#000000" stroke-dasharray="2 2" stroke-width="1.5"></path>
+<!-- Pulse rings for Target Fault -->
+<circle class="animate-ping" cx="230" cy="200" opacity="0.3" r="22" stroke="#ef4444" stroke-width="2" style="transform-origin: 230px 200px;"></circle>
+<!-- Node 1: Entry Server -->
+<g class="cursor-pointer">
+<rect fill="#ffffff" filter="drop-shadow(2px 2px 0px #000)" height="36" rx="2" stroke="#000000" stroke-width="2" width="100" x="70" y="50"></rect>
+<circle cx="85" cy="68" fill="#ffcc00" r="4" stroke="#000000" stroke-width="1"></circle>
+<text fill="#000000" font-family="JetBrains Mono" font-size="10" font-weight="700" x="96" y="72">server.py</text>
+</g>
+<!-- Node 2: Lifecycle Handler -->
+<g class="cursor-pointer">
+<rect fill="#ffffff" filter="drop-shadow(2px 2px 0px #000)" height="36" rx="2" stroke="#000000" stroke-width="2" width="110" x="290" y="50"></rect>
+<circle cx="305" cy="68" fill="#0055ff" r="4" stroke="#000000" stroke-width="1"></circle>
+<text fill="#000000" font-family="JetBrains Mono" font-size="10" font-weight="700" x="316" y="72">lifecycle.py</text>
+</g>
+<!-- Node 3: Orchestrator Core -->
+<g class="cursor-pointer">
+<rect fill="#ffffff" filter="drop-shadow(2px 2px 0px #000)" height="36" rx="2" stroke="#000000" stroke-width="2" width="110" x="175" y="112"></rect>
+<circle cx="190" cy="130" fill="#000000" r="4"></circle>
+<text fill="#000000" font-family="JetBrains Mono" font-size="10" font-weight="700" x="201" y="134">worker_mgr</text>
+</g>
+<!-- Node 4: Target Pool (CRITICAL DETECTED LEAK) -->
+<g class="cursor-pointer">
+<rect fill="#fee2e2" filter="drop-shadow(3px 3px 0px #000)" height="42" rx="2" stroke="#ef4444" stroke-width="2" width="134" x="163" y="182"></rect>
+<circle cx="178" cy="203" fill="#ef4444" r="5" stroke="#000000" stroke-width="1"></circle>
+<text fill="#b91c1c" font-family="JetBrains Mono" font-size="10" font-weight="700" x="190" y="201">pool.py (LEAK)</text>
+<text fill="#000000" font-family="JetBrains Mono" font-size="8" font-weight="500" x="190" y="214">_recycle_conn()</text>
+</g>
+<!-- Node 5: Redis client reference -->
+<g class="cursor-pointer opacity-90">
+<rect fill="#ffffff" filter="drop-shadow(2px 2px 0px #000)" height="32" rx="2" stroke="#000000" stroke-width="1.5" width="95" x="20" y="145"></rect>
+<circle cx="32" cy="161" fill="#f59e0b" r="3"></circle>
+<text fill="#000000" font-family="JetBrains Mono" font-size="9" font-weight="600" x="42" y="164">redis_cli.py</text>
+</g>
+<!-- Node 6: Task Queue -->
+<g class="cursor-pointer opacity-90">
+<rect fill="#ffffff" filter="drop-shadow(2px 2px 0px #000)" height="32" rx="2" stroke="#000000" stroke-width="1.5" width="95" x="345" y="145"></rect>
+<circle cx="357" cy="161" fill="#6b7280" r="3"></circle>
+<text fill="#000000" font-family="JetBrains Mono" font-size="9" font-weight="600" x="367" y="164">queue_sub.py</text>
+</g>
+</svg>
+<div class="absolute bottom-2 left-2 flex items-center gap-1.5 font-mono text-[10px] bg-white border border-black px-2 py-0.5 shadow-brutal-sm font-bold">
+<span class="w-2 h-2 rounded-full bg-accent-red"></span>
+<span>ISOLATED LEAK SUBGRAPH: pool.py:142</span>
+</div>
+</div>
+<!-- State 2: Unavailable / Generating state (toggleable) -->
+<div class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-canvas hidden" id="viewUnavailableGraph">
+<span class="material-symbols-outlined text-black text-[36px] animate-spin mb-2">hourglass_empty</span>
+<h4 class="font-headline font-bold text-base text-black">Graph Topology Generating...</h4>
+<p class="font-mono text-xs text-gray-700 max-w-xs mt-1">AST parsing pipeline in progress for 1,248 symbols across workspace.</p>
+<button class="mt-4 px-3 py-1 bg-white hover:bg-black hover:text-white border-2 border-black shadow-brutal-sm text-xs font-mono font-bold flex items-center gap-1 transition-all" id="btnRetryTopology" type="button">
+<span class="material-symbols-outlined text-[14px]">refresh</span>
+<span>Force Re-index</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- 6. HISTORICAL EVIDENCE CORRELATED -->
+<section class="bg-white border-2 border-black p-5 shadow-brutal-lg rounded flex flex-col gap-4">
+<div class="flex items-center justify-between border-b-2 border-black pb-3">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[20px] text-black">history_edu</span>
+<h2 class="font-headline font-bold text-lg text-black">Historical Evidence Correlated</h2>
+</div>
+<span class="font-mono text-xs font-bold bg-canvas border border-black px-2 py-0.5">EMBEDDING VECTORS</span>
+</div>
+<!-- Card: Similar PR #142 -->
+<div class="p-4 bg-canvas border-2 border-black shadow-brutal-sm flex flex-col gap-3">
+<div class="flex flex-wrap items-center justify-between gap-2">
+<span class="font-mono text-[11px] px-2 py-0.5 bg-accent-yellow border border-black font-bold text-black">
+                  [SYNTHETIC: EMBEDDING MATCH]
+                </span>
+<span class="font-mono text-xs font-bold text-black bg-white border border-black px-1.5 py-0.5">
+                  RELEVANCE_SCORE: 0.94
+                </span>
+</div>
+<div>
+<h3 class="font-headline font-bold text-sm text-black">Similar PR #142: Fix socket leak in Redis client connection</h3>
+<p class="font-mono text-xs text-gray-600 mt-0.5">Source: GitHub PR History (Merged 6 months ago)</p>
+</div>
+<!-- Neo-Brutalist Diff Snippet -->
+<div class="bg-white border-2 border-black p-3 font-mono text-xs overflow-x-auto shadow-inner leading-relaxed">
+<div class="text-gray-500 pb-1">// hireflow/connections/redis_mgr.py</div>
+<div class="text-red-700 bg-red-100 px-1 border-l-2 border-red-600">- conn = self.pool.get_connection()</div>
+<div class="text-red-700 bg-red-100 px-1 border-l-2 border-red-600">- return conn.execute(cmd)</div>
+<div class="text-emerald-800 bg-emerald-100 px-1 border-l-2 border-emerald-600 font-semibold">+ try:</div>
+<div class="text-emerald-800 bg-emerald-100 px-1 border-l-2 border-emerald-600 font-semibold">+ &nbsp;&nbsp;&nbsp;&nbsp;return conn.execute(cmd)</div>
+<div class="text-emerald-800 bg-emerald-100 px-1 border-l-2 border-emerald-600 font-semibold">+ finally:</div>
+<div class="text-emerald-800 bg-emerald-100 px-1 border-l-2 border-emerald-600 font-semibold">+ &nbsp;&nbsp;&nbsp;&nbsp;conn.socket.close() # RELEASE FD</div>
+</div>
+<div class="flex flex-wrap items-center gap-1.5 pt-1 font-mono text-xs text-gray-700">
+<span class="font-bold">Affected:</span>
+<span class="bg-white px-1.5 py-0.5 border border-black text-black">hireflow/connections/redis_mgr.py</span>
+<span class="bg-white px-1.5 py-0.5 border border-black text-black">tests/test_sockets.py</span>
+</div>
+</div>
+</section>
+</div>
+</div>
+</main>
+</div>
+<!-- Interactive Logic -->
+<script>
+    (function initEvidenceReport() {
+      // 1. Commit Chip Copy Interaction
+      const commitChip = document.getElementById('commitChip');
+      const copyIcon = document.getElementById('copyIcon');
+      const copyFeedback = document.getElementById('copyFeedback');
+
+      if (commitChip && copyIcon && copyFeedback) {
+        commitChip.addEventListener('click', () => {
+          navigator.clipboard.writeText('7a9f2d1').then(() => {
+            copyIcon.classList.add('hidden');
+            copyFeedback.classList.remove('hidden');
+            setTimeout(() => {
+              copyIcon.classList.remove('hidden');
+              copyFeedback.classList.add('hidden');
+            }, 2000);
+          }).catch(() => {
+            copyFeedback.textContent = '7a9f2d1';
+          });
+        });
+      }
+
+      // 2. Markdown Copy Button
+      const copyMarkdownBtn = document.getElementById('copyMarkdownBtn');
+      const copyMdLabel = document.getElementById('copyMdLabel');
+      if (copyMarkdownBtn && copyMdLabel) {
+        copyMarkdownBtn.addEventListener('click', () => {
+          const sampleMd = `# BUG-4029: Worker Connection Pool Memory Leak\n- Status: Root Cause Verified (96% Confidence)\n- Commit: 7a9f2d1\n- Cause: Unclosed TCP socket in _recycle_connection()\n- Files: hireflow/workers/pool.py:142-158`;
+          navigator.clipboard.writeText(sampleMd).then(() => {
+            const original = copyMdLabel.textContent;
+            copyMdLabel.textContent = 'Copied to Clipboard!';
+            setTimeout(() => { copyMdLabel.textContent = original; }, 2200);
+          });
+        });
+      }
+
+      // 3. Graph State Toggle (Active vs Unavailable)
+      const toggleUnavailable = document.getElementById('toggleUnavailable');
+      const viewActiveGraph = document.getElementById('viewActiveGraph');
+      const viewUnavailableGraph = document.getElementById('viewUnavailableGraph');
+      const btnRetryTopology = document.getElementById('btnRetryTopology');
+
+      function switchGraphState() {
+        if (!viewActiveGraph || !viewUnavailableGraph) return;
+        const isActiveHidden = viewActiveGraph.classList.contains('hidden');
+        if (isActiveHidden) {
+          viewActiveGraph.classList.remove('hidden');
+          viewUnavailableGraph.classList.add('hidden');
+        } else {
+          viewActiveGraph.classList.add('hidden');
+          viewUnavailableGraph.classList.remove('hidden');
+        }
+      }
+
+      if (toggleUnavailable) {
+        toggleUnavailable.addEventListener('click', switchGraphState);
+      }
+      if (btnRetryTopology) {
+        btnRetryTopology.addEventListener('click', switchGraphState);
+      }
+    })();
+  </script>
+
+
+</body></html>

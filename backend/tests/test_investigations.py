@@ -6,9 +6,11 @@ from fastapi.testclient import TestClient
 from ai.workflows import investigation_graph
 from backend.app.main import app
 from shared.api_contracts.models import (
+    CodeLocation,
     HistoryMatch,
     InvestigationPlan,
     InvestigationStatusResponse,
+    InvestigationStep,
     InvestigationSummary,
     ReportResponse,
     RetrievalDiagnostics,
@@ -231,3 +233,114 @@ def test_source_round_trips_through_storage(source):
 
     assert created.status_code == 201
     assert report.status_code == 200
+
+
+def test_steps_carry_the_real_lifecycle_keys_and_summaries(monkeypatch):
+    """The canvas must name the work that actually ran.
+
+    Execution progress was written into the *planner's* steps by index, so index 0
+    was labelled "Reproduce the reported behavior using the provided steps" while
+    performing retrieval: real timestamps, wrong labels. The backend now owns seven
+    stages, each addressing itself by key.
+    """
+
+    match = HistoryMatch(
+        record_id="00000000-0000-4000-8000-000000000007",
+        title="Coupon applied before the item discount",
+        source_type=SourceType.RCA,
+        score=0.87,
+        snippet="The coupon was applied before the item-level discount.",
+    )
+    monkeypatch.setattr(
+        "backend.app.services.evidence_service.search_evidence",
+        lambda *_args, **_kwargs: (
+            [match],
+            RetrievalDiagnostics(
+                retrieval_methods=["vector", "keyword", "fuzzy"],
+                sources_searched=["Confluence"],
+                returned=1,
+            ),
+        ),
+    )
+    monkeypatch.setattr(
+        "backend.app.services.investigation_service._localize_sample_repo",
+        lambda *_args, **_kwargs: [
+            CodeLocation(file_path="src/pricing.py", symbol="apply_coupon", start_line=80, end_line=96)
+        ],
+    )
+
+    with TestClient(app) as client:
+        created = client.post(
+            "/api/v1/investigations",
+            json={"title": "Totals wrong", "description": "Coupon applied twice."},
+        )
+        status = client.get(f"/api/v1/investigations/{created.json()['id']}")
+
+    assert status.status_code == 200
+    body = InvestigationStatusResponse.model_validate(status.json())
+    by_key = {step.key: step for step in body.steps}
+
+    assert [step.key for step in body.steps] == [
+        "submit",
+        "retrieve",
+        "localize",
+        "plan",
+        "graph",
+        "tests",
+        "report",
+    ]
+    # Labels are the canvas's own stage names, not the planner's prose.
+    assert by_key["retrieve"].name == "Retrieve History"
+    assert by_key["localize"].name == "Localize Code"
+
+    submit = by_key["submit"]
+    assert submit.status is StepStatus.DONE
+    assert submit.summary and "POST /investigations" in submit.summary
+    assert submit.started_at is not None and submit.finished_at is not None
+
+    retrieve = by_key["retrieve"]
+    assert retrieve.status is StepStatus.DONE
+    assert retrieve.summary and "1 historical match" in retrieve.summary
+    assert "0.87" in retrieve.summary
+
+    localize = by_key["localize"]
+    assert localize.status is StepStatus.DONE
+    assert localize.summary and "1 code location" in localize.summary
+    assert "1 file" in localize.summary
+
+    # Every stage that ran says what it produced; none of them is blank.
+    for key in ("graph", "plan", "tests", "report"):
+        assert by_key[key].summary, f"{key} has no summary"
+        assert by_key[key].status is not StepStatus.PENDING
+
+    assert "facts" in (by_key["report"].summary or "")
+    assert "hypotheses" in (by_key["report"].summary or "")
+
+
+def test_stage_updates_follow_the_key_not_the_position(monkeypatch):
+    """A planner that returns different steps must not shift execution onto them."""
+
+    def odd_planner(_request, **_kwargs):
+        return InvestigationPlan(
+            facts=["fact"],
+            steps=[
+                InvestigationStep(name="Something the model invented", status=StepStatus.PENDING),
+                InvestigationStep(name="And another", status=StepStatus.PENDING),
+            ],
+        )
+
+    monkeypatch.setattr(investigation_graph, "run_investigation", odd_planner)
+
+    with TestClient(app) as client:
+        created = client.post(
+            "/api/v1/investigations",
+            json={"title": "Totals wrong", "description": "Coupon applied twice."},
+        )
+        status = client.get(f"/api/v1/investigations/{created.json()['id']}")
+
+    body = InvestigationStatusResponse.model_validate(status.json())
+    names = [step.name for step in body.steps]
+    assert "Retrieve History" in names
+    assert "Something the model invented" not in names
+    by_key = {step.key: step for step in body.steps}
+    assert by_key["retrieve"].status is StepStatus.DONE

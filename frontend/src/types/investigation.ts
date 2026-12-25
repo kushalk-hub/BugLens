@@ -15,6 +15,10 @@ export interface InvestigationCreateRequest {
 export interface InvestigationStep {
   name: string;
   status: StepStatus;
+  /** Lifecycle stage key: 'submit' | 'retrieve' | 'localize' | 'plan' | 'graph' | 'tests' | 'report'. */
+  key?: string | null;
+  /** What the stage actually produced, in the reader's words. */
+  summary?: string | null;
   started_at: string | null;
   finished_at: string | null;
   error: string | null;
@@ -58,6 +62,8 @@ export interface MetricsResponse {
 /** Mirrors shared.api_contracts.models.GraphifyMetaResponse. */
 export interface GraphifyMetaResponse {
   available: boolean;
+  /** Which renderer produced the page: 'graphify-labs' | 'buglens' | 'unknown'. */
+  origin: string;
   schema_version: string | null;
   files: number;
   symbols: number;

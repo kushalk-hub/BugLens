@@ -70,7 +70,7 @@ def upsert_edges(
     Idempotently upsert code edges.
 
     Resolves src_key/dst_key to internal IDs via code_nodes table.
-    Uses ON CONFLICT (src_id, edge_type, dst_id, graph_version) DO NOTHING.
+    Uses ON CONFLICT (src_id, edge_type, dst_id) DO NOTHING.
     """
     if not edges:
         return
@@ -100,7 +100,7 @@ def upsert_edges(
                 """
                 INSERT INTO code_edges (src_id, edge_type, dst_id, source, graph_version, confidence, evidence_id)
                 VALUES (%s, %s, %s, %s, %s, %s, %s)
-                ON CONFLICT (src_id, edge_type, dst_id, graph_version) DO NOTHING
+                ON CONFLICT (src_id, edge_type, dst_id) DO NOTHING
                 """,
                 (src_id, edge.edge_type, dst_id, edge.source, graph_version, edge.confidence, edge.evidence_id),
             )

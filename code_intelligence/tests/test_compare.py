@@ -2,12 +2,14 @@
 
 from shared.api_contracts.models import TestRun, TestOutcome, TestOutcomeDetail
 from code_intelligence.verification.policy import VerdictPolicy
+from code_intelligence.verification.verdict import VerificationFacts, decide
+from code_intelligence.verification.test_integrity import compute_integrity, hash_test_files
 from code_intelligence.verification.compare import compare_runs
 from shared.enums.status import VerificationStatus
 
 
 def _run(statuses: list[str]) -> TestRun:
-    _total = len(statuses)
+    total = len(statuses)
     passed = sum(1 for s in statuses if s == "passed")
     failed = sum(1 for s in statuses if s == "failed")
     skipped = sum(1 for s in statuses if s == "skipped")
@@ -21,10 +23,10 @@ def test_compare_produces_verified_from_clean_pair():
     target_test_node_ids = ["t::0"]
     baseline_test_hashes = {"tests/test_blueprints.py": "h"}
     candidate_test_hashes = {"tests/test_blueprints.py": "h"}
-
+    
     base = _run(["failed"])
     cand = _run(["passed"])
-
+    
     result = compare_runs(
         baseline=base, candidate=cand,
         policy=VerdictPolicy(version="p2-v1"),
@@ -45,10 +47,10 @@ def test_compare_detects_tamper_as_needs_review():
     target_test_node_ids = ["t::0"]
     baseline_test_hashes = {"tests/test_blueprints.py": "h1"}
     candidate_test_hashes = {"tests/test_blueprints.py": "h2"}
-
+    
     base = _run(["failed"])
     cand = _run(["passed"])
-
+    
     result = compare_runs(
         baseline=base, candidate=cand,
         policy=VerdictPolicy(version="p2-v1"),
@@ -65,10 +67,10 @@ def test_compare_detects_shrunk_suite():
     target_test_node_ids = ["t::0"]
     baseline_test_hashes = {"tests/test_blueprints.py": "h"}
     candidate_test_hashes = {"tests/test_blueprints.py": "h"}
-
+    
     base = _run(["failed", "failed"])
     cand = _run(["passed"])
-
+    
     result = compare_runs(
         baseline=base, candidate=cand,
         policy=VerdictPolicy(version="p2-v1"),
@@ -85,15 +87,15 @@ def test_compare_blocked_on_inconclusive():
     target_test_node_ids = ["tests/test_blueprints.py::TestNestedBlueprintPrefix::test_child_inherits_parent_prefix"]
     baseline_test_hashes = {"tests/test_blueprints.py": "h"}
     candidate_test_hashes = {"tests/test_blueprints.py": "h"}
-
+    
     base = _run(["failed"])
-    from shared.api_contracts.models import TestRun, TestOutcome
+    from shared.api_contracts.models import TestRun, TestOutcome, TestOutcomeDetail
     cand = TestRun(
         command="pytest", commit_sha="x", outcome=TestOutcome.INCONCLUSIVE,
         passed=0, failed=0, skipped=0,
         per_test=[]
     )
-
+    
     result = compare_runs(
         baseline=base, candidate=cand,
         policy=VerdictPolicy(version="p2-v1"),

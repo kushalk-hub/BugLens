@@ -53,6 +53,37 @@ def test_review_decision_matches_shared_enum():
     assert _check_values("decision") == {s.value for s in ReviewDecision}
 
 
+def test_investigation_plans_persists_llm_calls():
+    """Provenance of the plan must survive the database round-trip.
+
+    Without this column the report cannot tell model reasoning from the
+    deterministic template: ``InvestigationPlan.llm_calls`` was serialised
+    into nothing and read back as ``[]``.
+    """
+
+    block = re.search(
+        r"CREATE TABLE IF NOT EXISTS investigation_plans\b.*?\);", SCHEMA, re.DOTALL
+    )
+    assert block, "investigation_plans table not found"
+    assert re.search(r"llm_calls\s+jsonb", block.group(0)), "llm_calls column missing"
+
+
+def test_migrations_are_numbered_unique_and_present():
+    """``schema.sql`` and ``migrations/`` must not drift apart."""
+
+    directory = Path(__file__).resolve().parents[1] / "migrations"
+    migrations = sorted(directory.glob("[0-9][0-9][0-9][0-9]_*.sql"))
+    assert migrations, "no migrations found"
+
+    numbers = [int(path.name[:4]) for path in migrations]
+    assert numbers == sorted(set(numbers)), f"duplicate migration number in {numbers}"
+
+    names = {path.name for path in migrations}
+    assert "0005_investigation_plan_llm_calls.sql" in names, sorted(names)
+    for path in migrations:
+        assert path.read_text(encoding="utf-8").strip(), f"{path.name} is empty"
+
+
 def test_no_secret_columns():
     lowered = SCHEMA.lower()
     for banned in ("api_key", "api_token", "password", "secret"):

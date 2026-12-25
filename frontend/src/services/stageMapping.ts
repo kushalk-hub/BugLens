@@ -1,25 +1,17 @@
-/**
- * Deterministic mapping from the backend's lifecycle steps to the five
- * canonical investigation stages shown on the canvas. Every stage state is
- * derived from API data or caller-supplied context — nothing here is invented.
- */
-
 import type { InvestigationStatus, InvestigationStep, StepStatus } from '@/types';
 
-export type StageId = 'submit' | 'graph' | 'plan' | 'tests' | 'report';
+export type StageId =
+  | 'submit'
+  | 'retrieve'
+  | 'localize'
+  | 'graph'
+  | 'plan'
+  | 'tests'
+  | 'report';
 
 export type GraphifyState = 'pending' | 'ready' | 'failed';
 
-export interface StageState {
-  id: StageId;
-  label: string;
-  status: StepStatus;
-  detail: string | null;
-  /** The backend step this stage was derived from, when one exists. */
-  sourceStep: InvestigationStep | null;
-}
-
-export interface StageMappingOptions {
+export interface StageContext {
   submitted: boolean;
   investigationStatus: InvestigationStatus;
   reportReady: boolean;
@@ -27,156 +19,162 @@ export interface StageMappingOptions {
   testRunsCount: number;
   testRunnerError: string | null;
   graphifyState: GraphifyState;
-  graphifyError: string | null;
+  graphifyError?: string | null;
+}
+
+export interface StageState {
+  id: StageId;
+  label: string;
+  status: StepStatus;
+  detail: string | null;
+  sourceStep?: InvestigationStep | null;
 }
 
 export interface StageMappingResult {
   stages: StageState[];
+  extras: InvestigationStep[];
 }
 
-const LABELS: Record<StageId, string> = {
-  submit: 'Submit bug',
-  graph: 'Generate code graph',
-  plan: 'Plan & hypotheses',
-  tests: 'Run tests',
-  report: 'Assemble report',
+const STAGE_LABELS: Record<StageId, string> = {
+  submit: 'Submit Bug',
+  retrieve: 'Retrieve History',
+  localize: 'Localize Code',
+  plan: 'Plan Hypotheses',
+  graph: 'Code Graph',
+  tests: 'Run Tests',
+  report: 'Evidence Report',
 };
 
+const RETRIEVE_RE = /histor|similar reports/i;
+const LOCALIZE_RE = /code location|associated|execution path/i;
+
 function isTerminal(status: InvestigationStatus): boolean {
-  return status !== 'RUNNING' && status !== 'PENDING';
+  return status === 'COMPLETED' || status === 'FAILED' || status === 'BLOCKED' || status === 'NEEDS_REVIEW';
 }
 
-function isTestStep(step: InvestigationStep): boolean {
-  return /test/i.test(step.name);
+function firstMatch(
+  steps: InvestigationStep[],
+  consumed: Set<number>,
+  re: RegExp
+): { step: InvestigationStep; index: number } | null {
+  for (let i = 0; i < steps.length; i++) {
+    if (consumed.has(i)) continue;
+    if (re.test(steps[i].name)) return { step: steps[i], index: i };
+  }
+  return null;
 }
 
-/** Roll several step statuses into a single lifecycle status. */
-function aggregate(statuses: StepStatus[], fallback: StepStatus): StepStatus {
-  if (statuses.length === 0) return fallback;
-  if (statuses.some((s) => s === 'FAILED')) return 'FAILED';
-  if (statuses.some((s) => s === 'RUNNING')) return 'RUNNING';
-  if (statuses.every((s) => s === 'DONE')) return 'DONE';
-  if (statuses.every((s) => s === 'DONE' || s === 'SKIPPED')) return 'DONE';
-  return 'PENDING';
-}
-
-function firstError(steps: InvestigationStep[]): string | null {
-  return steps.find((step) => step.error)?.error ?? null;
+/**
+ * Build a stage from the backend's keyed step. The step's own `summary` is what the
+ * stage produced; a step that failed and recorded `error` says so; only when neither
+ * exists does the stage fall back to the context-derived value.
+ */
+function stageFromStep(
+  id: StageId,
+  step: InvestigationStep,
+  fallbackDetail: string | null,
+): StageState {
+  return {
+    id,
+    label: step.name || STAGE_LABELS[id],
+    status: step.status,
+    detail: step.summary ?? step.error ?? fallbackDetail,
+    sourceStep: step,
+  };
 }
 
 export function mapStepsToStages(
-  steps: ReadonlyArray<InvestigationStep>,
-  options: StageMappingOptions
+  steps: InvestigationStep[],
+  ctx: StageContext
 ): StageMappingResult {
-  const {
-    submitted,
-    investigationStatus,
-    reportReady,
-    hypothesesCount,
-    testRunsCount,
-    testRunnerError,
-    graphifyState,
-    graphifyError,
-  } = options;
+  const consumed = new Set<number>();
+  const keyed = new Map<StageId, { step: InvestigationStep; index: number }>();
+  steps.forEach((step, index) => {
+    if (!step.key) return;
+    keyed.set(step.key as StageId, { step, index });
+    consumed.add(index);
+  });
 
-  const terminal = isTerminal(investigationStatus);
-  const list = [...steps];
-  const planSteps = list.filter((step) => !isTestStep(step));
-  const testStep = list.find(isTestStep) ?? null;
+  // Keyed steps win. Keyless steps (records written before the backend started
+  // carrying keys) keep the name-based mapping below, so old investigations stay
+  // renderable instead of showing seven empty stages.
+  const retrieveHit = keyed.get('retrieve') ?? firstMatch(steps, consumed, RETRIEVE_RE);
+  if (retrieveHit) consumed.add(retrieveHit.index);
+  const localizeHit = keyed.get('localize') ?? firstMatch(steps, consumed, LOCALIZE_RE);
+  if (localizeHit) consumed.add(localizeHit.index);
 
-  const submit: StageState = {
-    id: 'submit',
-    label: LABELS.submit,
-    status: submitted ? 'DONE' : 'PENDING',
-    detail: submitted ? 'Investigation accepted by the backend (POST /investigations).' : 'Awaiting submission.',
-    sourceStep: null,
-  };
+  const extras = steps.filter((_, i) => !consumed.has(i));
+  const terminal = isTerminal(ctx.investigationStatus);
 
-  let graphStatus: StepStatus;
-  let graphDetail: string | null;
-  if (graphifyState === 'ready') {
+  const submit: StageState = keyed.has('submit')
+    ? stageFromStep('submit', keyed.get('submit')!.step, ctx.submitted ? null : 'Not submitted.')
+    : {
+        id: 'submit',
+        label: STAGE_LABELS.submit,
+        status: ctx.submitted ? 'DONE' : 'PENDING',
+        detail: ctx.submitted ? null : 'Not submitted.',
+      };
+
+  const retrieve: StageState = keyed.has('retrieve')
+    ? stageFromStep('retrieve', keyed.get('retrieve')!.step, 'No retrieval step reported.')
+    : retrieveHit
+      ? { id: 'retrieve', label: STAGE_LABELS.retrieve, status: retrieveHit.step.status, detail: null, sourceStep: retrieveHit.step }
+      : { id: 'retrieve', label: STAGE_LABELS.retrieve, status: 'PENDING', detail: 'No retrieval step reported.' };
+
+  const localize: StageState = keyed.has('localize')
+    ? stageFromStep('localize', keyed.get('localize')!.step, 'No localization step reported.')
+    : localizeHit
+      ? { id: 'localize', label: STAGE_LABELS.localize, status: localizeHit.step.status, detail: null, sourceStep: localizeHit.step }
+      : { id: 'localize', label: STAGE_LABELS.localize, status: 'PENDING', detail: 'No localization step reported.' };
+
+  let graphStatus: StepStatus = 'PENDING';
+  let graphDetail: string | null = 'Graph generation pending.';
+  if (ctx.graphifyState === 'ready') {
     graphStatus = 'DONE';
-    graphDetail = 'Graphify artifact available.';
-  } else if (graphifyState === 'failed') {
+    graphDetail = null;
+  } else if (ctx.graphifyState === 'failed') {
     graphStatus = 'FAILED';
-    graphDetail = graphifyError ?? 'Graph generation failed.';
-  } else if (terminal) {
-    graphStatus = 'SKIPPED';
-    graphDetail = 'No graph artifact was produced for this investigation.';
-  } else {
-    graphStatus = investigationStatus === 'PENDING' ? 'PENDING' : 'RUNNING';
-    graphDetail = 'Graph generation pending.';
+    graphDetail = ctx.graphifyError ?? 'Graph generation failed.';
   }
+  const graph: StageState = keyed.has('graph')
+    ? stageFromStep('graph', keyed.get('graph')!.step, graphDetail)
+    : { id: 'graph', label: STAGE_LABELS.graph, status: graphStatus, detail: graphDetail };
 
-  const graph: StageState = {
-    id: 'graph',
-    label: LABELS.graph,
-    status: graphStatus,
-    detail: graphDetail,
-    sourceStep: null,
-  };
+  const planDone = ctx.reportReady && terminal;
+  const plan: StageState = keyed.has('plan')
+    ? stageFromStep('plan', keyed.get('plan')!.step, planDone ? null : 'Hypotheses pending.')
+    : {
+        id: 'plan',
+        label: STAGE_LABELS.plan,
+        status: planDone ? 'DONE' : 'PENDING',
+        detail: planDone ? null : 'Hypotheses pending.',
+      };
 
-  const planStatus = aggregate(
-    planSteps.map((step) => step.status),
-    terminal ? 'DONE' : investigationStatus === 'PENDING' ? 'PENDING' : 'RUNNING'
-  );
-  const plan: StageState = {
-    id: 'plan',
-    label: LABELS.plan,
-    status: planStatus,
-    detail: reportReady
-      ? `${hypothesesCount} hypotheses in report.`
-      : (firstError(planSteps) ?? (planSteps.length ? `${planSteps.length} planning steps recorded.` : null)),
-    sourceStep: planSteps[0] ?? null,
-  };
-
-  let testsStatus: StepStatus;
-  let testsDetail: string | null;
-  if (testRunnerError) {
+  let testsStatus: StepStatus = 'PENDING';
+  let testsDetail: string | null = 'Not run.';
+  if (ctx.testRunnerError) {
     testsStatus = 'FAILED';
-    testsDetail = testRunnerError;
-  } else if (testStep) {
-    testsStatus = testStep.status;
-    testsDetail = testStep.error ?? `${testRunsCount} test runs recorded.`;
-  } else if (reportReady) {
-    testsStatus = testRunsCount > 0 ? 'DONE' : 'SKIPPED';
-    testsDetail = testRunsCount > 0 ? `${testRunsCount} test runs recorded.` : 'No tests were run.';
-  } else if (terminal) {
-    testsStatus = 'SKIPPED';
-    testsDetail = 'No tests were run.';
-  } else {
-    testsStatus = investigationStatus === 'PENDING' ? 'PENDING' : 'RUNNING';
-    testsDetail = 'Tests have not executed yet.';
+    testsDetail = ctx.testRunnerError;
+  } else if (ctx.testRunsCount > 0) {
+    testsStatus = 'DONE';
+    testsDetail = null;
   }
-  const tests: StageState = {
-    id: 'tests',
-    label: LABELS.tests,
-    status: testsStatus,
-    detail: testsDetail,
-    sourceStep: testStep,
-  };
+  const tests: StageState = keyed.has('tests')
+    ? stageFromStep('tests', keyed.get('tests')!.step, testsDetail)
+    : { id: 'tests', label: STAGE_LABELS.tests, status: testsStatus, detail: testsDetail };
 
-  let reportStatus: StepStatus;
-  let reportDetail: string | null;
-  if (reportReady) {
-    reportStatus = 'DONE';
-    reportDetail = 'Report ready.';
-  } else if (terminal) {
-    reportStatus = investigationStatus === 'FAILED' ? 'FAILED' : 'PENDING';
-    reportDetail = investigationStatus === 'FAILED'
-      ? 'The run failed before a report could be assembled.'
-      : 'Report locked until the run is ready.';
-  } else {
-    reportStatus = investigationStatus === 'PENDING' ? 'PENDING' : 'RUNNING';
-    reportDetail = 'Report locked until the run completes.';
-  }
-  const report: StageState = {
-    id: 'report',
-    label: LABELS.report,
-    status: reportStatus,
-    detail: reportDetail,
-    sourceStep: null,
-  };
+  const report: StageState = keyed.has('report')
+    ? stageFromStep(
+        'report',
+        keyed.get('report')!.step,
+        ctx.reportReady ? null : 'Report locked until ready.',
+      )
+    : {
+        id: 'report',
+        label: STAGE_LABELS.report,
+        status: ctx.reportReady ? 'DONE' : 'PENDING',
+        detail: ctx.reportReady ? null : 'Report locked until ready.',
+      };
 
-  return { stages: [submit, graph, plan, tests, report] };
+  return { stages: [submit, retrieve, localize, plan, graph, tests, report], extras };
 }

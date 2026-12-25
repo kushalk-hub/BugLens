@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-
-from shared.api_contracts.models import TestRun
+from typing import Optional
 
 
 @dataclass

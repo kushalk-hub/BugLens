@@ -233,10 +233,41 @@ Human decisions. Append-only history.
 
 ---
 
+### 2.11 `investigation_plans`
+
+The plan snapshot shown in the report: one row per investigation (1:1). Holds the
+facts, hypotheses, lifecycle steps and unknowns, plus the provenance needed to
+say where each part came from.
+
+| Column | Type | Constraints | Notes |
+|---|---|---|---|
+| `investigation_id` | `uuid` | PK, FK → `investigations(id)` ON DELETE CASCADE | |
+| `facts` | `jsonb` | NOT NULL, default `'[]'` | strings |
+| `hypotheses` | `jsonb` | NOT NULL, default `'[]'` | `[{statement, status, confidence}]` |
+| `steps` | `jsonb` | NOT NULL, default `'[]'` | lifecycle stages: `[{key, name, status, summary, started_at, finished_at, error}]` |
+| `unknowns` | `jsonb` | NOT NULL, default `'[]'` | strings |
+| `source` | `text` | NOT NULL, default `'heuristic'`, CHECK IN (`heuristic`,`llm`,`fallback`) | which planner produced the row |
+| `retrieval` | `jsonb` | NULL | retrieval diagnostics: which retrievers ran, which source was unavailable, reranker kind. NULL = not recorded |
+| `llm_calls` | `jsonb` | NOT NULL, default `'[]'` | one entry per LLM invocation, success **or** failure: `[{provider, model, latency_ms, prompt_tokens, completion_tokens, succeeded, error}]` |
+| `created_at` / `updated_at` | `timestamptz` | NOT NULL, default `now()` | `updated_at` via trigger |
+
+**Why `llm_calls` exists:** without it a report cannot distinguish model reasoning
+from the deterministic template. An entry with `succeeded=false` carries the reason
+the fallback was used (for example a timeout), which the report surfaces instead of
+presenting template text as analysis. `'[]'` means "no LLM call was recorded" — for
+example a record created before migration `0005` — never "the model said nothing".
+
+Additive columns are declared both in the `CREATE TABLE` above and as
+`ALTER TABLE ... ADD COLUMN IF NOT EXISTS` statements at the end of `schema.sql`,
+so re-running the file converges for databases created earlier.
+
+---
+
 ## 3. Entity relationships
 
 ```
 investigations 1 ──── 1  bug_reports
+investigations 1 ──── 1  investigation_plans
 investigations 1 ──── N  source_references   N ──── 0..1 indexed_documents
 investigations 1 ──── N  code_evidence
 investigations 1 ──── N  investigation_hypotheses
@@ -271,7 +302,7 @@ enum in the same PR.**
 |---|---|
 | `candidate_patches` | Patch proposal is post-MVP (needs diff storage + re-verification). |
 | `retrieval_runs_log` | Useful for tuning RRF; logs today can live in stdout for the MVP. |
-| `llm_calls` | Token/latency accounting; add when cost tracking matters. |
+| `llm_calls` | ~~Token/latency accounting~~ — created as a column on `investigation_plans` (migration `0005`); a separate table is only needed when cross-investigation cost reporting lands. |
 | `human_feedback_scores` | Evaluation metrics against ground truth; later phase. |
 | `repo_index_state` | Per-commit indexing metadata; add when multi-repo support lands. |
 
