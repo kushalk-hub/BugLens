@@ -493,3 +493,26 @@ This project is proprietary. All rights reserved.
 ---
 
 This README is intended to make the current branch state, the local-vs-remote change summary, and the production Docker steps clear for anyone pulling or reviewing a newly created branch from this repository.
+## Crash testing (Module 14)
+
+A controlled local CrashLab app and runner are included for real failure reproduction:
+
+`powershell
+='.'
+='memory'
+='false'
+.\.venv\Scripts\python.exe scripts/run_crash_tests.py
+`
+
+Outputs:
+- CRASH_TESTING_REPORT.md
+- eports/crash_test_results.json
+
+## New API endpoints (added)
+
+- POST /api/v1/duplicates/check — explainable duplicate/similarity candidates (hybrid retrieval; graceful "unknown" when index unavailable)
+- GET /api/v1/observability/overview — Prometheus/Loki overview (live when configured, explicit simulation fallback)
+- GET /api/v1/observability/metrics — metrics (live/simulated)
+- GET /api/v1/observability/logs — logs (live/simulated)
+- GET /api/v1/risk/project — transparent rule-based project release risk
+- GET /api/v1/risk/investigations/{id} — transparent rule-based investigation risk

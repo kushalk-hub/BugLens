@@ -1,0 +1,186 @@
+{
+  "generated_at": "2026-12-23T22:03:03.816974+00:00",
+  "crashlab": "local in-process FastAPI app (crashlab.app)",
+  "buglens": "local in-process FastAPI app (backend.app.main.create_app) with in-memory repo",
+  "total_scenarios": 8,
+  "reproduced_failures": 8,
+  "investigations_created": 8,
+  "duplicate_checks_run": 8,
+  "risk_snapshot": {
+    "score": 35.0,
+    "category": "low",
+    "investigation_count": 8
+  },
+  "observability_mode": "simulated",
+  "results": [
+    {
+      "scenario_id": "CRASH-001",
+      "category": "frontend/backend API contract / backend exception",
+      "endpoint": "GET /users/1",
+      "expected": "200 with user profile",
+      "actual_status_code": 500,
+      "actual_error": {
+        "text": "Internal Server Error"
+      },
+      "buglens_duplicate_check": {
+        "duplicate_likely": false,
+        "likelihood": "unknown",
+        "top_score": null,
+        "candidate_count": 0
+      },
+      "buglens_investigation": {
+        "http_status": 201,
+        "investigation_id": "fbd2985b-01de-46e1-a665-4ddd313317ca",
+        "status": "PENDING"
+      }
+    },
+    {
+      "scenario_id": "CRASH-002",
+      "category": "backend validation / missing data",
+      "endpoint": "POST /checkout",
+      "expected": "200 with total",
+      "actual_status_code": 500,
+      "actual_error": {
+        "text": "Internal Server Error"
+      },
+      "buglens_duplicate_check": {
+        "duplicate_likely": false,
+        "likelihood": "unknown",
+        "top_score": null,
+        "candidate_count": 0
+      },
+      "buglens_investigation": {
+        "http_status": 201,
+        "investigation_id": "0d8c3064-f653-4606-abf6-438c69a542a2",
+        "status": "PENDING"
+      }
+    },
+    {
+      "scenario_id": "CRASH-003",
+      "category": "backend exception / type error",
+      "endpoint": "POST /checkout",
+      "expected": "200 with per-item total",
+      "actual_status_code": 500,
+      "actual_error": {
+        "text": "Internal Server Error"
+      },
+      "buglens_duplicate_check": {
+        "duplicate_likely": false,
+        "likelihood": "unknown",
+        "top_score": null,
+        "candidate_count": 0
+      },
+      "buglens_investigation": {
+        "http_status": 201,
+        "investigation_id": "a8800c28-2ad3-4732-aa4a-9a6124707fad",
+        "status": "PENDING"
+      }
+    },
+    {
+      "scenario_id": "CRASH-004",
+      "category": "backend invalid input",
+      "endpoint": "GET /reports/export?format=pdf",
+      "expected": "200 with export",
+      "actual_status_code": 500,
+      "actual_error": {
+        "text": "Internal Server Error"
+      },
+      "buglens_duplicate_check": {
+        "duplicate_likely": false,
+        "likelihood": "unknown",
+        "top_score": null,
+        "candidate_count": 0
+      },
+      "buglens_investigation": {
+        "http_status": 201,
+        "investigation_id": "bb5ac228-88c0-452e-9e2f-23092c5ddbef",
+        "status": "PENDING"
+      }
+    },
+    {
+      "scenario_id": "CRASH-005",
+      "category": "performance / latency",
+      "endpoint": "GET /slow?delay_ms=1200",
+      "expected": "response under 300ms",
+      "actual_status_code": 200,
+      "actual_error": {
+        "ok": true,
+        "delay_ms": 1200
+      },
+      "buglens_duplicate_check": {
+        "duplicate_likely": false,
+        "likelihood": "unknown",
+        "top_score": null,
+        "candidate_count": 0
+      },
+      "buglens_investigation": {
+        "http_status": 201,
+        "investigation_id": "8ceb2fde-d4dc-41f1-aa2a-4d86252abd13",
+        "status": "PENDING"
+      }
+    },
+    {
+      "scenario_id": "CRASH-006",
+      "category": "integration / database",
+      "endpoint": "GET /db/orders/100",
+      "expected": "200 with order",
+      "actual_status_code": 500,
+      "actual_error": {
+        "text": "Internal Server Error"
+      },
+      "buglens_duplicate_check": {
+        "duplicate_likely": false,
+        "likelihood": "unknown",
+        "top_score": null,
+        "candidate_count": 0
+      },
+      "buglens_investigation": {
+        "http_status": 201,
+        "investigation_id": "c9805f0f-ef0b-4e6f-9d51-26936743b285",
+        "status": "PENDING"
+      }
+    },
+    {
+      "scenario_id": "CRASH-007",
+      "category": "duplicate symptom",
+      "endpoint": "GET /users/1",
+      "expected": "200 with user profile",
+      "actual_status_code": 500,
+      "actual_error": {
+        "text": "Internal Server Error"
+      },
+      "buglens_duplicate_check": {
+        "duplicate_likely": false,
+        "likelihood": "unknown",
+        "top_score": null,
+        "candidate_count": 0
+      },
+      "buglens_investigation": {
+        "http_status": 201,
+        "investigation_id": "c2514f20-6fe6-4f9d-9841-66faa52c6563",
+        "status": "PENDING"
+      }
+    },
+    {
+      "scenario_id": "CRASH-008",
+      "category": "duplicate symptom",
+      "endpoint": "POST /checkout",
+      "expected": "200 with total",
+      "actual_status_code": 500,
+      "actual_error": {
+        "text": "Internal Server Error"
+      },
+      "buglens_duplicate_check": {
+        "duplicate_likely": false,
+        "likelihood": "unknown",
+        "top_score": null,
+        "candidate_count": 0
+      },
+      "buglens_investigation": {
+        "http_status": 201,
+        "investigation_id": "c7b0949c-85ad-4381-ae97-ad6363178695",
+        "status": "PENDING"
+      }
+    }
+  ]
+}

@@ -1,0 +1,833 @@
+{
+  "generated_at": "2026-12-23T22:15:50.137882+00:00",
+  "mode": "live_http_separate_processes",
+  "crashlab_base_url": "http://127.0.0.1:8099",
+  "buglens_base_url": "http://127.0.0.1:8000/api/v1",
+  "total_scenarios": 20,
+  "failures_detected": 18,
+  "investigations_created": 20,
+  "duplicate_checks_with_response": 20,
+  "reports_available": 0,
+  "risk_snapshot": {
+    "score": 32.5,
+    "category": "low",
+    "investigation_count": 20
+  },
+  "observability_mode": "simulated",
+  "results": [
+    {
+      "scenario_id": "CRASH-001",
+      "category": "backend exception",
+      "title": "User profile endpoint crashes on missing role field",
+      "endpoint": "GET /users/1",
+      "expected": "200 user profile",
+      "actual_status_code": 500,
+      "elapsed_ms": 74.84,
+      "actual_body": {
+        "error": "KeyError",
+        "message": "'role'",
+        "path": "/users/1",
+        "service": "crashlab",
+        "timestamp": "2026-12-23T22:15:41.563961+00:00"
+      },
+      "failure_detected": true,
+      "buglens_duplicate_check": {
+        "http_status": 200,
+        "likelihood": "unknown",
+        "duplicate_likely": false,
+        "candidate_count": 0,
+        "notes": [
+          "Historical index unavailable; duplicate check could not run semantic/keyword retrieval.",
+          "This is not evidence that no duplicate exists."
+        ]
+      },
+      "buglens_investigation": {
+        "create_http_status": 201,
+        "investigation_id": "d1eb5033-44ba-4fa6-a185-3bfa059ba677",
+        "initial_status": "PENDING",
+        "polled_status": "RUNNING",
+        "report_summary": {
+          "error_status": 409,
+          "body": "{\"error\":{\"code\":\"CONFLICT\",\"message\":\"Report not ready; investigation is still running.\",\"details\":[]}}"
+        }
+      }
+    },
+    {
+      "scenario_id": "CRASH-002",
+      "category": "backend exception",
+      "title": "Checkout crashes when coupon code is unknown",
+      "endpoint": "POST /checkout",
+      "expected": "200 checkout total",
+      "actual_status_code": 500,
+      "elapsed_ms": 28.66,
+      "actual_body": {
+        "error": "KeyError",
+        "message": "'SAVE20'",
+        "path": "/checkout",
+        "service": "crashlab",
+        "timestamp": "2026-12-23T22:15:41.938699+00:00"
+      },
+      "failure_detected": true,
+      "buglens_duplicate_check": {
+        "http_status": 200,
+        "likelihood": "unknown",
+        "duplicate_likely": false,
+        "candidate_count": 0,
+        "notes": [
+          "Historical index unavailable; duplicate check could not run semantic/keyword retrieval.",
+          "This is not evidence that no duplicate exists."
+        ]
+      },
+      "buglens_investigation": {
+        "create_http_status": 201,
+        "investigation_id": "25f1c4db-9b7d-4efa-b7d8-1dfbe3026c41",
+        "initial_status": "PENDING",
+        "polled_status": "RUNNING",
+        "report_summary": {
+          "error_status": 409,
+          "body": "{\"error\":{\"code\":\"CONFLICT\",\"message\":\"Report not ready; investigation is still running.\",\"details\":[]}}"
+        }
+      }
+    },
+    {
+      "scenario_id": "CRASH-003",
+      "category": "backend type error",
+      "title": "Checkout crashes with TypeError when quantity is missing",
+      "endpoint": "POST /checkout",
+      "expected": "200 checkout total",
+      "actual_status_code": 500,
+      "elapsed_ms": 29.16,
+      "actual_body": {
+        "error": "TypeError",
+        "message": "unsupported operand type(s) for /: 'float' and 'NoneType'",
+        "path": "/checkout",
+        "service": "crashlab",
+        "timestamp": "2026-12-23T22:15:42.202432+00:00"
+      },
+      "failure_detected": true,
+      "buglens_duplicate_check": {
+        "http_status": 200,
+        "likelihood": "unknown",
+        "duplicate_likely": false,
+        "candidate_count": 0,
+        "notes": [
+          "Historical index unavailable; duplicate check could not run semantic/keyword retrieval.",
+          "This is not evidence that no duplicate exists."
+        ]
+      },
+      "buglens_investigation": {
+        "create_http_status": 201,
+        "investigation_id": "aa7b29c3-0fe4-4d03-a980-a4a0159a52af",
+        "initial_status": "PENDING",
+        "polled_status": "RUNNING",
+        "report_summary": {
+          "error_status": 409,
+          "body": "{\"error\":{\"code\":\"CONFLICT\",\"message\":\"Report not ready; investigation is still running.\",\"details\":[]}}"
+        }
+      }
+    },
+    {
+      "scenario_id": "CRASH-004",
+      "category": "invalid input",
+      "title": "Export report crashes on unsupported format",
+      "endpoint": "GET /reports/export?format=pdf",
+      "expected": "200 export",
+      "actual_status_code": 500,
+      "elapsed_ms": 25.31,
+      "actual_body": {
+        "error": "ValueError",
+        "message": "Unsupported export format: pdf",
+        "path": "/reports/export",
+        "service": "crashlab",
+        "timestamp": "2026-12-23T22:15:42.440246+00:00"
+      },
+      "failure_detected": true,
+      "buglens_duplicate_check": {
+        "http_status": 200,
+        "likelihood": "unknown",
+        "duplicate_likely": false,
+        "candidate_count": 0,
+        "notes": [
+          "Historical index unavailable; duplicate check could not run semantic/keyword retrieval.",
+          "This is not evidence that no duplicate exists."
+        ]
+      },
+      "buglens_investigation": {
+        "create_http_status": 201,
+        "investigation_id": "83f06e97-67a6-4476-8ca6-e03078ae27a5",
+        "initial_status": "PENDING",
+        "polled_status": "RUNNING",
+        "report_summary": {
+          "error_status": 409,
+          "body": "{\"error\":{\"code\":\"CONFLICT\",\"message\":\"Report not ready; investigation is still running.\",\"details\":[]}}"
+        }
+      }
+    },
+    {
+      "scenario_id": "CRASH-005",
+      "category": "performance",
+      "title": "Slow endpoint exceeds acceptable latency budget",
+      "endpoint": "GET /slow?delay_ms=1200",
+      "expected": "response under 300ms",
+      "actual_status_code": 200,
+      "elapsed_ms": 1217.21,
+      "actual_body": {
+        "ok": true,
+        "delay_ms": 1200
+      },
+      "failure_detected": false,
+      "buglens_duplicate_check": {
+        "http_status": 200,
+        "likelihood": "unknown",
+        "duplicate_likely": false,
+        "candidate_count": 0,
+        "notes": [
+          "Historical index unavailable; duplicate check could not run semantic/keyword retrieval.",
+          "This is not evidence that no duplicate exists."
+        ]
+      },
+      "buglens_investigation": {
+        "create_http_status": 201,
+        "investigation_id": "97fa1367-12c2-435f-ac77-aa6680e6a2de",
+        "initial_status": "PENDING",
+        "polled_status": "RUNNING",
+        "report_summary": {
+          "error_status": 409,
+          "body": "{\"error\":{\"code\":\"CONFLICT\",\"message\":\"Report not ready; investigation is still running.\",\"details\":[]}}"
+        }
+      }
+    },
+    {
+      "scenario_id": "CRASH-006",
+      "category": "database/dependency",
+      "title": "DB order lookup fails with connection timeout",
+      "endpoint": "GET /db/orders/100",
+      "expected": "200 order",
+      "actual_status_code": 500,
+      "elapsed_ms": 6.15,
+      "actual_body": {
+        "error": "RuntimeError",
+        "message": "DB_CONNECTION_TIMEOUT: could not connect to postgres after 5000ms",
+        "path": "/db/orders/100",
+        "service": "crashlab",
+        "timestamp": "2026-12-23T22:15:44.099461+00:00"
+      },
+      "failure_detected": true,
+      "buglens_duplicate_check": {
+        "http_status": 200,
+        "likelihood": "unknown",
+        "duplicate_likely": false,
+        "candidate_count": 0,
+        "notes": [
+          "Historical index unavailable; duplicate check could not run semantic/keyword retrieval.",
+          "This is not evidence that no duplicate exists."
+        ]
+      },
+      "buglens_investigation": {
+        "create_http_status": 201,
+        "investigation_id": "3a4748cb-bced-4e1d-91b5-4530ed85d2df",
+        "initial_status": "PENDING",
+        "polled_status": "RUNNING",
+        "report_summary": {
+          "error_status": 409,
+          "body": "{\"error\":{\"code\":\"CONFLICT\",\"message\":\"Report not ready; investigation is still running.\",\"details\":[]}}"
+        }
+      }
+    },
+    {
+      "scenario_id": "CRASH-007",
+      "category": "duplicate symptom",
+      "title": "User profile endpoint crashes again (duplicate symptom)",
+      "endpoint": "GET /users/1",
+      "expected": "200 user profile",
+      "actual_status_code": 500,
+      "elapsed_ms": 30.93,
+      "actual_body": {
+        "error": "KeyError",
+        "message": "'role'",
+        "path": "/users/1",
+        "service": "crashlab",
+        "timestamp": "2026-12-23T22:15:44.383182+00:00"
+      },
+      "failure_detected": true,
+      "buglens_duplicate_check": {
+        "http_status": 200,
+        "likelihood": "unknown",
+        "duplicate_likely": false,
+        "candidate_count": 0,
+        "notes": [
+          "Historical index unavailable; duplicate check could not run semantic/keyword retrieval.",
+          "This is not evidence that no duplicate exists."
+        ]
+      },
+      "buglens_investigation": {
+        "create_http_status": 201,
+        "investigation_id": "640091ed-6dfc-4b50-8dde-7486d9dd4515",
+        "initial_status": "PENDING",
+        "polled_status": "RUNNING",
+        "report_summary": {
+          "error_status": 409,
+          "body": "{\"error\":{\"code\":\"CONFLICT\",\"message\":\"Report not ready; investigation is still running.\",\"details\":[]}}"
+        }
+      }
+    },
+    {
+      "scenario_id": "CRASH-008",
+      "category": "duplicate symptom",
+      "title": "Checkout coupon crash repeats for SAVE20 (duplicate symptom)",
+      "endpoint": "POST /checkout",
+      "expected": "200 checkout total",
+      "actual_status_code": 500,
+      "elapsed_ms": 16.67,
+      "actual_body": {
+        "error": "KeyError",
+        "message": "'SAVE20'",
+        "path": "/checkout",
+        "service": "crashlab",
+        "timestamp": "2026-12-23T22:15:44.616971+00:00"
+      },
+      "failure_detected": true,
+      "buglens_duplicate_check": {
+        "http_status": 200,
+        "likelihood": "unknown",
+        "duplicate_likely": false,
+        "candidate_count": 0,
+        "notes": [
+          "Historical index unavailable; duplicate check could not run semantic/keyword retrieval.",
+          "This is not evidence that no duplicate exists."
+        ]
+      },
+      "buglens_investigation": {
+        "create_http_status": 201,
+        "investigation_id": "9f3ed21d-6594-4020-810d-9bc343ecba43",
+        "initial_status": "PENDING",
+        "polled_status": "RUNNING",
+        "report_summary": {
+          "error_status": 409,
+          "body": "{\"error\":{\"code\":\"CONFLICT\",\"message\":\"Report not ready; investigation is still running.\",\"details\":[]}}"
+        }
+      }
+    },
+    {
+      "scenario_id": "CRASH-009",
+      "category": "invalid input",
+      "title": "Search crashes on empty query",
+      "endpoint": "GET /search?q=",
+      "expected": "200 search results",
+      "actual_status_code": 500,
+      "elapsed_ms": 5.79,
+      "actual_body": {
+        "error": "ValueError",
+        "message": "Search query must not be empty",
+        "path": "/search",
+        "service": "crashlab",
+        "timestamp": "2026-12-23T22:15:44.837207+00:00"
+      },
+      "failure_detected": true,
+      "buglens_duplicate_check": {
+        "http_status": 200,
+        "likelihood": "unknown",
+        "duplicate_likely": false,
+        "candidate_count": 0,
+        "notes": [
+          "Historical index unavailable; duplicate check could not run semantic/keyword retrieval.",
+          "This is not evidence that no duplicate exists."
+        ]
+      },
+      "buglens_investigation": {
+        "create_http_status": 201,
+        "investigation_id": "01cb2bc0-1a0e-4390-92e4-6f36680d3fb7",
+        "initial_status": "PENDING",
+        "polled_status": "RUNNING",
+        "report_summary": {
+          "error_status": 409,
+          "body": "{\"error\":{\"code\":\"CONFLICT\",\"message\":\"Report not ready; investigation is still running.\",\"details\":[]}}"
+        }
+      }
+    },
+    {
+      "scenario_id": "CRASH-010",
+      "category": "authentication",
+      "title": "Login returns 401 for invalid credentials (auth failure case)",
+      "endpoint": "POST /login",
+      "expected": "200 login token",
+      "actual_status_code": 401,
+      "elapsed_ms": 16.25,
+      "actual_body": {
+        "detail": "Invalid credentials for ada"
+      },
+      "failure_detected": true,
+      "buglens_duplicate_check": {
+        "http_status": 200,
+        "likelihood": "unknown",
+        "duplicate_likely": false,
+        "candidate_count": 0,
+        "notes": [
+          "Historical index unavailable; duplicate check could not run semantic/keyword retrieval.",
+          "This is not evidence that no duplicate exists."
+        ]
+      },
+      "buglens_investigation": {
+        "create_http_status": 201,
+        "investigation_id": "3cc8430f-bac2-419b-a1db-c3b99ddcbe7c",
+        "initial_status": "PENDING",
+        "polled_status": "RUNNING",
+        "report_summary": {
+          "error_status": 409,
+          "body": "{\"error\":{\"code\":\"CONFLICT\",\"message\":\"Report not ready; investigation is still running.\",\"details\":[]}}"
+        }
+      }
+    },
+    {
+      "scenario_id": "CRASH-011",
+      "category": "authentication/bug",
+      "title": "Admin stats crashes when API key header is missing",
+      "endpoint": "GET /admin/stats",
+      "expected": "403 without key / 200 with key",
+      "actual_status_code": 500,
+      "elapsed_ms": 6.29,
+      "actual_body": {
+        "error": "AttributeError",
+        "message": "'NoneType' object has no attribute 'lower'",
+        "path": "/admin/stats",
+        "service": "crashlab",
+        "timestamp": "2026-12-23T22:15:45.286508+00:00"
+      },
+      "failure_detected": true,
+      "buglens_duplicate_check": {
+        "http_status": 200,
+        "likelihood": "unknown",
+        "duplicate_likely": false,
+        "candidate_count": 0,
+        "notes": [
+          "Historical index unavailable; duplicate check could not run semantic/keyword retrieval.",
+          "This is not evidence that no duplicate exists."
+        ]
+      },
+      "buglens_investigation": {
+        "create_http_status": 201,
+        "investigation_id": "2bdbc974-be0b-4639-90c3-2d633ef8104b",
+        "initial_status": "PENDING",
+        "polled_status": "RUNNING",
+        "report_summary": {
+          "error_status": 409,
+          "body": "{\"error\":{\"code\":\"CONFLICT\",\"message\":\"Report not ready; investigation is still running.\",\"details\":[]}}"
+        }
+      }
+    },
+    {
+      "scenario_id": "CRASH-012",
+      "category": "backend exception",
+      "title": "Invoice endpoint crashes for missing order",
+      "endpoint": "GET /orders/999/invoice",
+      "expected": "200 invoice",
+      "actual_status_code": 500,
+      "elapsed_ms": 22.83,
+      "actual_body": {
+        "error": "KeyError",
+        "message": "'999'",
+        "path": "/orders/999/invoice",
+        "service": "crashlab",
+        "timestamp": "2026-12-23T22:15:45.523299+00:00"
+      },
+      "failure_detected": true,
+      "buglens_duplicate_check": {
+        "http_status": 200,
+        "likelihood": "unknown",
+        "duplicate_likely": false,
+        "candidate_count": 0,
+        "notes": [
+          "Historical index unavailable; duplicate check could not run semantic/keyword retrieval.",
+          "This is not evidence that no duplicate exists."
+        ]
+      },
+      "buglens_investigation": {
+        "create_http_status": 201,
+        "investigation_id": "0cac8129-f997-4119-8481-5ef5d10f2899",
+        "initial_status": "PENDING",
+        "polled_status": "RUNNING",
+        "report_summary": {
+          "error_status": 409,
+          "body": "{\"error\":{\"code\":\"CONFLICT\",\"message\":\"Report not ready; investigation is still running.\",\"details\":[]}}"
+        }
+      }
+    },
+    {
+      "scenario_id": "CRASH-013",
+      "category": "dependency failure",
+      "title": "Shipping quote fails when upstream dependency times out",
+      "endpoint": "GET /external/shipping",
+      "expected": "200 shipping quote",
+      "actual_status_code": 500,
+      "elapsed_ms": 23.88,
+      "actual_body": {
+        "error": "ConnectionError",
+        "message": "UPSTREAM_TIMEOUT: shipping provider did not respond within 3000ms",
+        "path": "/external/shipping",
+        "service": "crashlab",
+        "timestamp": "2026-12-23T22:15:45.761957+00:00"
+      },
+      "failure_detected": true,
+      "buglens_duplicate_check": {
+        "http_status": 200,
+        "likelihood": "unknown",
+        "duplicate_likely": false,
+        "candidate_count": 0,
+        "notes": [
+          "Historical index unavailable; duplicate check could not run semantic/keyword retrieval.",
+          "This is not evidence that no duplicate exists."
+        ]
+      },
+      "buglens_investigation": {
+        "create_http_status": 201,
+        "investigation_id": "16ff791d-5bdd-43c4-a8de-3f2626637bf7",
+        "initial_status": "PENDING",
+        "polled_status": "RUNNING",
+        "report_summary": {
+          "error_status": 409,
+          "body": "{\"error\":{\"code\":\"CONFLICT\",\"message\":\"Report not ready; investigation is still running.\",\"details\":[]}}"
+        }
+      }
+    },
+    {
+      "scenario_id": "CRASH-014",
+      "category": "data integrity/regression",
+      "title": "Refund endpoint allows negative total (business logic regression)",
+      "endpoint": "POST /orders/100/refund",
+      "expected": "200 refund with non-negative total",
+      "actual_status_code": 200,
+      "elapsed_ms": 18.98,
+      "actual_body": {
+        "order": {
+          "id": "100",
+          "user_id": "1",
+          "total": -50.01,
+          "coupon": "SAVE20",
+          "quantity": null,
+          "refunded": true
+        }
+      },
+      "failure_detected": true,
+      "buglens_duplicate_check": {
+        "http_status": 200,
+        "likelihood": "unknown",
+        "duplicate_likely": false,
+        "candidate_count": 0,
+        "notes": [
+          "Historical index unavailable; duplicate check could not run semantic/keyword retrieval.",
+          "This is not evidence that no duplicate exists."
+        ]
+      },
+      "buglens_investigation": {
+        "create_http_status": 201,
+        "investigation_id": "5a682265-2975-43cd-84cd-94d366acfe15",
+        "initial_status": "PENDING",
+        "polled_status": "RUNNING",
+        "report_summary": {
+          "error_status": 409,
+          "body": "{\"error\":{\"code\":\"CONFLICT\",\"message\":\"Report not ready; investigation is still running.\",\"details\":[]}}"
+        }
+      }
+    },
+    {
+      "scenario_id": "CRASH-015",
+      "category": "config/feature flag",
+      "title": "Feature flag lookup crashes for unknown flag",
+      "endpoint": "GET /feature/flag?name=missing_flag",
+      "expected": "200 flag state",
+      "actual_status_code": 500,
+      "elapsed_ms": 6.0,
+      "actual_body": {
+        "error": "KeyError",
+        "message": "'missing_flag'",
+        "path": "/feature/flag",
+        "service": "crashlab",
+        "timestamp": "2026-12-23T22:15:46.220653+00:00"
+      },
+      "failure_detected": true,
+      "buglens_duplicate_check": {
+        "http_status": 200,
+        "likelihood": "unknown",
+        "duplicate_likely": false,
+        "candidate_count": 0,
+        "notes": [
+          "Historical index unavailable; duplicate check could not run semantic/keyword retrieval.",
+          "This is not evidence that no duplicate exists."
+        ]
+      },
+      "buglens_investigation": {
+        "create_http_status": 201,
+        "investigation_id": "180141ec-3b7d-4e31-9b6d-5f77fa77ea84",
+        "initial_status": "PENDING",
+        "polled_status": "RUNNING",
+        "report_summary": {
+          "error_status": 409,
+          "body": "{\"error\":{\"code\":\"CONFLICT\",\"message\":\"Report not ready; investigation is still running.\",\"details\":[]}}"
+        }
+      }
+    },
+    {
+      "scenario_id": "CRASH-016",
+      "category": "frontend integration contract",
+      "title": "Frontend user page breaks when API user is missing (404/KeyError)",
+      "endpoint": "GET /users/2",
+      "expected": "200 user profile",
+      "actual_status_code": 500,
+      "elapsed_ms": 31.73,
+      "actual_body": {
+        "error": "KeyError",
+        "message": "'2'",
+        "path": "/users/2",
+        "service": "crashlab",
+        "timestamp": "2026-12-23T22:15:46.466936+00:00"
+      },
+      "failure_detected": true,
+      "buglens_duplicate_check": {
+        "http_status": 200,
+        "likelihood": "unknown",
+        "duplicate_likely": false,
+        "candidate_count": 0,
+        "notes": [
+          "Historical index unavailable; duplicate check could not run semantic/keyword retrieval.",
+          "This is not evidence that no duplicate exists."
+        ]
+      },
+      "buglens_investigation": {
+        "create_http_status": 201,
+        "investigation_id": "1096f4e5-a113-45a2-818c-6518ef59a702",
+        "initial_status": "PENDING",
+        "polled_status": "RUNNING",
+        "report_summary": {
+          "error_status": 409,
+          "body": "{\"error\":{\"code\":\"CONFLICT\",\"message\":\"Report not ready; investigation is still running.\",\"details\":[]}}"
+        }
+      }
+    },
+    {
+      "scenario_id": "CRASH-017",
+      "category": "timeout/performance",
+      "title": "Slow endpoint causes near-timeout latency",
+      "endpoint": "GET /slow?delay_ms=2500",
+      "expected": "response under 500ms",
+      "actual_status_code": 200,
+      "elapsed_ms": 2518.59,
+      "actual_body": {
+        "ok": true,
+        "delay_ms": 2500
+      },
+      "failure_detected": true,
+      "buglens_duplicate_check": {
+        "http_status": 200,
+        "likelihood": "unknown",
+        "duplicate_likely": false,
+        "candidate_count": 0,
+        "notes": [
+          "Historical index unavailable; duplicate check could not run semantic/keyword retrieval.",
+          "This is not evidence that no duplicate exists."
+        ]
+      },
+      "buglens_investigation": {
+        "create_http_status": 201,
+        "investigation_id": "d57c90e9-27e2-4f83-b471-4aa46b38eb43",
+        "initial_status": "PENDING",
+        "polled_status": "RUNNING",
+        "report_summary": {
+          "error_status": 409,
+          "body": "{\"error\":{\"code\":\"CONFLICT\",\"message\":\"Report not ready; investigation is still running.\",\"details\":[]}}"
+        }
+      }
+    },
+    {
+      "scenario_id": "CRASH-018",
+      "category": "db/dependency",
+      "title": "DB-backed order endpoint crashes instead of handling missing record",
+      "endpoint": "GET /db/orders/999",
+      "expected": "graceful not-found or order",
+      "actual_status_code": 500,
+      "elapsed_ms": 9.72,
+      "actual_body": {
+        "error": "RuntimeError",
+        "message": "DB_CONNECTION_TIMEOUT: could not connect to postgres after 5000ms",
+        "path": "/db/orders/999",
+        "service": "crashlab",
+        "timestamp": "2026-12-23T22:15:49.433023+00:00"
+      },
+      "failure_detected": true,
+      "buglens_duplicate_check": {
+        "http_status": 200,
+        "likelihood": "unknown",
+        "duplicate_likely": false,
+        "candidate_count": 0,
+        "notes": [
+          "Historical index unavailable; duplicate check could not run semantic/keyword retrieval.",
+          "This is not evidence that no duplicate exists."
+        ]
+      },
+      "buglens_investigation": {
+        "create_http_status": 201,
+        "investigation_id": "1c55dfb3-e79e-436c-ad32-784a3a01625a",
+        "initial_status": "PENDING",
+        "polled_status": "RUNNING",
+        "report_summary": {
+          "error_status": 409,
+          "body": "{\"error\":{\"code\":\"CONFLICT\",\"message\":\"Report not ready; investigation is still running.\",\"details\":[]}}"
+        }
+      }
+    },
+    {
+      "scenario_id": "CRASH-019",
+      "category": "duplicate symptom different endpoint",
+      "title": "Invoice crashes due to missing currency field (similar schema bug)",
+      "endpoint": "GET /orders/100/invoice",
+      "expected": "200 invoice",
+      "actual_status_code": 500,
+      "elapsed_ms": 20.76,
+      "actual_body": {
+        "error": "KeyError",
+        "message": "'currency'",
+        "path": "/orders/100/invoice",
+        "service": "crashlab",
+        "timestamp": "2026-12-23T22:15:49.677469+00:00"
+      },
+      "failure_detected": true,
+      "buglens_duplicate_check": {
+        "http_status": 200,
+        "likelihood": "unknown",
+        "duplicate_likely": false,
+        "candidate_count": 0,
+        "notes": [
+          "Historical index unavailable; duplicate check could not run semantic/keyword retrieval.",
+          "This is not evidence that no duplicate exists."
+        ]
+      },
+      "buglens_investigation": {
+        "create_http_status": 201,
+        "investigation_id": "fff34a45-eb49-4811-b4a4-de2c2b89cae3",
+        "initial_status": "PENDING",
+        "polled_status": "RUNNING",
+        "report_summary": {
+          "error_status": 409,
+          "body": "{\"error\":{\"code\":\"CONFLICT\",\"message\":\"Report not ready; investigation is still running.\",\"details\":[]}}"
+        }
+      }
+    },
+    {
+      "scenario_id": "CRASH-020",
+      "category": "non-duplicate control",
+      "title": "Health endpoint control case (no crash)",
+      "endpoint": "GET /health",
+      "expected": "200 healthy",
+      "actual_status_code": 200,
+      "elapsed_ms": 18.58,
+      "actual_body": {
+        "status": "ok",
+        "service": "crashlab",
+        "version": "0.2.0",
+        "time": "2026-12-23T22:15:49.908770+00:00"
+      },
+      "failure_detected": false,
+      "buglens_duplicate_check": {
+        "http_status": 200,
+        "likelihood": "unknown",
+        "duplicate_likely": false,
+        "candidate_count": 0,
+        "notes": [
+          "Historical index unavailable; duplicate check could not run semantic/keyword retrieval.",
+          "This is not evidence that no duplicate exists."
+        ]
+      },
+      "buglens_investigation": {
+        "create_http_status": 201,
+        "investigation_id": "d7c15be3-be51-4839-99f3-1e05a3a8c922",
+        "initial_status": "PENDING",
+        "polled_status": "RUNNING",
+        "report_summary": {
+          "error_status": 409,
+          "body": "{\"error\":{\"code\":\"CONFLICT\",\"message\":\"Report not ready; investigation is still running.\",\"details\":[]}}"
+        }
+      }
+    }
+  ],
+  "crashlab_log_sample": [
+    {
+      "ts": "2026-12-23T22:15:46.219651+00:00",
+      "event": "http_exception",
+      "method": "GET",
+      "path": "/feature/flag",
+      "error": "'missing_flag'",
+      "type": "KeyError",
+      "elapsed_ms": 1.13
+    },
+    {
+      "ts": "2026-12-23T22:15:46.219651+00:00",
+      "event": "unhandled_exception",
+      "path": "http://127.0.0.1:8099/feature/flag?name=missing_flag",
+      "error": "'missing_flag'",
+      "type": "KeyError"
+    },
+    {
+      "ts": "2026-12-23T22:15:46.465936+00:00",
+      "event": "http_exception",
+      "method": "GET",
+      "path": "/users/2",
+      "error": "'2'",
+      "type": "KeyError",
+      "elapsed_ms": 0.76
+    },
+    {
+      "ts": "2026-12-23T22:15:46.466936+00:00",
+      "event": "unhandled_exception",
+      "path": "http://127.0.0.1:8099/users/2",
+      "error": "'2'",
+      "type": "KeyError"
+    },
+    {
+      "ts": "2026-12-23T22:15:49.203132+00:00",
+      "event": "http_request",
+      "method": "GET",
+      "path": "/slow",
+      "status": 200,
+      "elapsed_ms": 2502.69
+    },
+    {
+      "ts": "2026-12-23T22:15:49.433023+00:00",
+      "event": "http_exception",
+      "method": "GET",
+      "path": "/db/orders/999",
+      "error": "DB_CONNECTION_TIMEOUT: could not connect to postgres after 5000ms",
+      "type": "RuntimeError",
+      "elapsed_ms": 1.34
+    },
+    {
+      "ts": "2026-12-23T22:15:49.433023+00:00",
+      "event": "unhandled_exception",
+      "path": "http://127.0.0.1:8099/db/orders/999",
+      "error": "DB_CONNECTION_TIMEOUT: could not connect to postgres after 5000ms",
+      "type": "RuntimeError"
+    },
+    {
+      "ts": "2026-12-23T22:15:49.676922+00:00",
+      "event": "http_exception",
+      "method": "GET",
+      "path": "/orders/100/invoice",
+      "error": "'currency'",
+      "type": "KeyError",
+      "elapsed_ms": 0.91
+    },
+    {
+      "ts": "2026-12-23T22:15:49.677469+00:00",
+      "event": "unhandled_exception",
+      "path": "http://127.0.0.1:8099/orders/100/invoice",
+      "error": "'currency'",
+      "type": "KeyError"
+    },
+    {
+      "ts": "2026-12-23T22:15:49.908770+00:00",
+      "event": "http_request",
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "elapsed_ms": 0.66
+    }
+  ]
+}

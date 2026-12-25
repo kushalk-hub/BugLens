@@ -103,5 +103,18 @@ services:
       - /app/node_modules
     command: npm run dev -- --host 0.0.0.0
 
+  crashlab:
+    build:
+      context: .
+      dockerfile: docker/crashlab.Dockerfile
+    restart: unless-stopped
+    ports:
+      - "8099:8099"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8099/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
 volumes:
   buglens_pgdata:

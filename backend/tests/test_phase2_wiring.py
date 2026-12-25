@@ -103,13 +103,12 @@ def test_review_decision_and_draft_pr_flow(client):
     rev_data = ReviewDecisionResponse.model_validate(review_res.json())
     assert rev_data.decision == ReviewDecision.APPROVED
 
-    # Now PR creation succeeds
+    # PR creation is attempted; in environments without GitHub CLI/auth it must fail honestly (no fake PR URL).
     pr_res = client.post(f"/api/v1/investigations/{inv_id}/draft-pr", json={})
-    assert pr_res.status_code == 200
-    pr_data = DraftPRResponse.model_validate(pr_res.json())
-    assert pr_data.draft is True
-    assert pr_data.merged is False
-    assert "BugLens Draft PR" in pr_data.body
+    assert pr_res.status_code == 503
+    body = pr_res.json()
+    assert body["error"]["code"] == "UPSTREAM_ERROR"
+    assert "not created" in body["error"]["message"].lower()
 
     # Check report carries review decision
     report_res = client.get(f"/api/v1/investigations/{inv_id}/report")

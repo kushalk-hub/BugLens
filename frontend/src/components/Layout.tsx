@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
+  Activity,
   Bug,
+  CopyCheck,
   LayoutDashboard,
   Search,
   Network,
@@ -9,6 +11,7 @@ import {
   FileBarChart2,
   Plug,
   Settings,
+  ShieldAlert,
   ChevronLeft,
   ChevronRight,
   Plus,
@@ -17,9 +20,6 @@ import {
   Menu,
   X,
   ExternalLink,
-  FolderGit2,
-  TicketCheck,
-  ClipboardCheck,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -37,25 +37,37 @@ interface NavGroup {
 
 const navGroups: NavGroup[] = [
   {
-    label: 'Workspace',
+    label: 'Overview',
     items: [
-      { to: '/app', icon: <LayoutDashboard className="w-4 h-4" />, label: 'Overview', end: true },
-      { to: '/tickets', icon: <TicketCheck className="w-4 h-4" />, label: 'Tickets' },
-      { to: '/investigations', icon: <Search className="w-4 h-4" />, label: 'Investigations' },
-      { to: '/review-queue', icon: <ClipboardCheck className="w-4 h-4" />, label: 'Review Queue' },
+      { to: '/app', icon: <LayoutDashboard className="w-4 h-4" />, label: 'Dashboard', end: true },
+    ],
+  },
+  {
+    label: 'Investigation',
+    items: [
+      { to: '/submit', icon: <Plus className="w-4 h-4" />, label: 'New Investigation' },
+      { to: '/investigations', icon: <Search className="w-4 h-4" />, label: 'All Investigations' },
+      { to: '/duplicates', icon: <CopyCheck className="w-4 h-4" />, label: 'Duplicate Detection' },
+      { to: '/reports', icon: <FileBarChart2 className="w-4 h-4" />, label: 'Investigation Reports' },
     ],
   },
   {
     label: 'Intelligence',
     items: [
-      { to: '/repositories', icon: <FolderGit2 className="w-4 h-4" />, label: 'Repositories' },
-      { to: '/graph', icon: <Network className="w-4 h-4" />, label: 'Code Graph' },
-      { to: '/test-verification', icon: <FlaskConical className="w-4 h-4" />, label: 'Test Verification' },
-      { to: '/reports', icon: <FileBarChart2 className="w-4 h-4" />, label: 'Reports' },
+      { to: '/graph', icon: <Network className="w-4 h-4" />, label: 'Code Intelligence' },
+      { to: '/observability', icon: <Activity className="w-4 h-4" />, label: 'Observability' },
+      { to: '/release-risk', icon: <ShieldAlert className="w-4 h-4" />, label: 'Release Risk' },
     ],
   },
   {
-    label: 'Configuration',
+    label: 'Validation',
+    items: [
+      { to: '/crash-testing', icon: <Bug className="w-4 h-4" />, label: 'Crash Testing' },
+      { to: '/test-verification', icon: <FlaskConical className="w-4 h-4" />, label: 'Fix Verification' },
+    ],
+  },
+  {
+    label: 'System',
     items: [
       { to: '/integrations', icon: <Plug className="w-4 h-4" />, label: 'Integrations' },
       { to: '/settings', icon: <Settings className="w-4 h-4" />, label: 'Settings' },

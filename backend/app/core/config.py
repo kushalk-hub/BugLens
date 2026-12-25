@@ -44,6 +44,12 @@ class Settings(BaseSettings):
     ollama_model: str = "llama3.1"
     llm_timeout_seconds: float = 60.0
 
+    # Observability (optional). When unset, observability endpoints return an explicit
+    # simulated/demo mode so the UI never fabricates production telemetry.
+    prometheus_url: str = ""
+    loki_url: str = ""
+    observability_simulation_allowed: bool = True
+
     def sqlalchemy_dsn(self) -> str:
         """Return a plain libpq DSN suitable for psycopg."""
 

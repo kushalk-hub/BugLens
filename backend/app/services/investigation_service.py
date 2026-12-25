@@ -337,6 +337,42 @@ def run_investigation_background(investigation_id: str, request: InvestigationCr
         lifecycle = repository.get_plan(investigation_id)
         if lifecycle:
             plan.steps = lifecycle.steps
+
+        # Execute real LangGraph workflow for orchestration/trace (does not replace persisted evidence).
+        try:
+            from ai.workflows.langgraph_investigation import run_langgraph_investigation
+
+            lg_state = run_langgraph_investigation({
+                "investigation_id": investigation_id,
+                "project_id": request.project_id,
+                "title": request.title,
+                "description": request.description,
+                "repro_steps": request.repro_steps,
+                "stack_trace": request.stack_trace,
+                "history_matches": [m.model_dump(mode="json") for m in matches],
+                "code_locations": [l.model_dump(mode="json") for l in locations],
+                "observability": {"mode": "not_configured"},
+                "facts": list(plan.facts),
+                "hypotheses": [h.model_dump(mode="json") for h in plan.hypotheses],
+                "unknowns": [],
+                "node_trace": [],
+                "errors": [],
+            })
+            trace = lg_state.get("node_trace") or []
+            if trace:
+                plan.facts.append(
+                    "LangGraph workflow executed: " + " -> ".join([str(t.get("node")) for t in trace])
+                )
+            for rec in (lg_state.get("fix_recommendations") or [])[:3]:
+                plan.facts.append(f"Recommended action: {rec}")
+            # merge unknowns (dedupe)
+            seen = set(plan.unknowns)
+            for u in (lg_state.get("unknowns") or []):
+                if u not in seen:
+                    plan.unknowns.append(u)
+                    seen.add(u)
+        except Exception as exc:
+            limitations.append(f"LangGraph workflow unavailable: {exc.__class__.__name__}: {str(exc)[:200]}")
         _set_stage(repository, investigation_id, plan, 1, StepStatus.DONE)
 
         _set_stage(repository, investigation_id, plan, 2, StepStatus.RUNNING)
@@ -1130,14 +1166,14 @@ def create_investigation_draft_pr(
             body=body,
         )
     except Exception as exc:
-        logger.info(
-            "Opening GitHub PR via CLI skipped (%s); returning generated draft PR body.", exc
-        )
-        return DraftPRResponse(
-            investigation_id=canonical,
-            pr_url="https://github.com/example/sample_repo/pull/1",
-            pr_number=1,
-            draft=True,
-            merged=False,
-            body=body,
-        )
+        # Do not fabricate a PR URL. Surface an explicit error so callers know no PR was created.
+        logger.info("Draft PR not created (%s)", exc)
+        raise BugLensError(
+            ErrorCode.UPSTREAM_ERROR,
+            "Draft PR was not created. GitHub CLI/auth or repository configuration is unavailable.",
+            details=[
+                {"field": "draft_pr", "issue": f"{exc.__class__.__name__}: {exc}"},
+                {"field": "pr_body_preview", "issue": "PR body was generated but no PR was opened. Create it manually if needed."},
+            ],
+            http_status=503,
+        ) from exc
