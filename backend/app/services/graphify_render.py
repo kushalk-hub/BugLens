@@ -22,7 +22,13 @@ from shared.api_contracts.models import CodeLocation
 SCHEMA_VERSION = "buglens.repo-graph.v1"
 
 # Deterministic node ordering applied BEFORE any truncation decision.
-_NODE_SORT_KEY = lambda n: (n.kind, n.file_path, n.start_line if n.start_line is not None else 0, n.symbol or "")
+def _node_sort_key(node: GraphNode) -> tuple[str, str, int, str]:
+    return (
+        node.kind,
+        node.file_path,
+        node.start_line if node.start_line is not None else 0,
+        node.symbol or "",
+    )
 
 
 def safe_json_script(obj: Any) -> str:
@@ -58,7 +64,7 @@ def truncate_graph(graph: RepoGraph, max_nodes: int = 2000) -> RepoGraph:
         max_nodes = 0
 
     # Build a node-id remapping from old index -> position in sorted order.
-    order = sorted(range(len(graph.nodes)), key=lambda i: _NODE_SORT_KEY(graph.nodes[i]))
+    order = sorted(range(len(graph.nodes)), key=lambda i: _node_sort_key(graph.nodes[i]))
     sorted_nodes = [graph.nodes[i] for i in order]
     old_to_sorted = {old: new for new, old in enumerate(order)}
 
@@ -68,7 +74,9 @@ def truncate_graph(graph: RepoGraph, max_nodes: int = 2000) -> RepoGraph:
     for e in graph.edges:
         if e.src >= len(graph.nodes) or e.dst >= len(graph.nodes):
             continue
-        remapped_edges.append(GraphEdge(kind=e.kind, src=old_to_sorted[e.src], dst=old_to_sorted[e.dst]))
+        remapped_edges.append(
+            GraphEdge(kind=e.kind, src=old_to_sorted[e.src], dst=old_to_sorted[e.dst])
+        )
     remapped_edges.sort(key=lambda e: (e.kind, e.src, e.dst))
 
     if len(sorted_nodes) <= max_nodes:
@@ -134,7 +142,9 @@ def _positions(graph: RepoGraph) -> tuple[dict[int, tuple[int, int]], int, int]:
         if e.kind == "defines" and e.src in symbols_by_file:
             symbols_by_file[e.src].append(e.dst)
     for f in symbols_by_file:
-        symbols_by_file[f].sort(key=lambda i: (graph.nodes[i].start_line or 0, graph.nodes[i].symbol or ""))
+        symbols_by_file[f].sort(
+            key=lambda i: (graph.nodes[i].start_line or 0, graph.nodes[i].symbol or "")
+        )
 
     col_w = 220
     row_h = 26
@@ -167,10 +177,16 @@ def _ast_tree_html(graph: RepoGraph) -> str:
     for f in files:
         fn = graph.nodes[f]
         lines.append(f'<div class="tree-file">{html.escape(fn.file_path)}</div>')
-        children = sorted(defines.get(f, []), key=lambda i: (graph.nodes[i].start_line or 0, graph.nodes[i].symbol or ""))
+        children = sorted(
+            defines.get(f, []),
+            key=lambda i: (graph.nodes[i].start_line or 0, graph.nodes[i].symbol or ""),
+        )
         for c in children:
             cn = graph.nodes[c]
-            lines.append(f'<div class="tree-symbol tree-{cn.kind}">&nbsp;&nbsp;{html.escape(cn.kind)} {html.escape(cn.symbol or "")}</div>')
+            lines.append(
+                f'<div class="tree-symbol tree-{cn.kind}">'
+                f'&nbsp;&nbsp;{html.escape(cn.kind)} {html.escape(cn.symbol or "")}</div>'
+            )
     lines.append("</div>")
     return "\n".join(lines)
 
@@ -214,7 +230,10 @@ def render_graphify_html(graph: RepoGraph, flagged: list[CodeLocation], title: s
         }
         for i, n in enumerate(graph.nodes)
     ]
-    edge_data = [{"id": k, "kind": e.kind, "src": e.src, "dst": e.dst} for k, e in enumerate(graph.edges)]
+    edge_data = [
+        {"id": k, "kind": e.kind, "src": e.src, "dst": e.dst}
+        for k, e in enumerate(graph.edges)
+    ]
 
     data_block = safe_json_script(
         {
@@ -240,13 +259,15 @@ def render_graphify_html(graph: RepoGraph, flagged: list[CodeLocation], title: s
         f'<g class="node node-{n.kind}{" flagged" if i in flagged_indices else ""}" '
         f'transform="translate({pos[i][0]},{pos[i][1]})" data-id="{i}">'
         f'<rect width="200" height="26" rx="4" />'
-        f'<text x="8" y="17">{html.escape((n.symbol or n.file_path.split("/")[-1]))}</text>'
+        f'<text x="8" y="17">{html.escape(n.symbol or n.file_path.split("/")[-1])}</text>'
         f"</g>"
         for i, n in enumerate(graph.nodes)
         if i in pos
     )
 
-    unmatched_html = "".join(f'<li class="unmatched">{html.escape(u)} — not in graph</li>' for u in unmatched)
+    unmatched_html = "".join(
+        f'<li class="unmatched">{html.escape(u)} — not in graph</li>' for u in unmatched
+    )
 
     return f"""<!doctype html>
 <html lang="en">
@@ -255,10 +276,12 @@ def render_graphify_html(graph: RepoGraph, flagged: list[CodeLocation], title: s
 <title>Code graph</title>
 <style>
   body {{ font: 14px/1.4 system-ui, sans-serif; margin: 0; background: #0f172a; color: #e2e8f0; }}
-  header {{ padding: 12px 16px; border-bottom: 1px solid #334155; display: flex; gap: 16px; align-items: center; }}
+  header {{ padding: 12px 16px; border-bottom: 1px solid #334155;
+            display: flex; gap: 16px; align-items: center; }}
   header h1 {{ font-size: 16px; margin: 0; }}
   .tabs {{ display: flex; gap: 8px; }}
-  .tabs button {{ background: #1e293b; color: #e2e8f0; border: 1px solid #475569; padding: 4px 10px; cursor: pointer; border-radius: 4px; }}
+  .tabs button {{ background: #1e293b; color: #e2e8f0; border: 1px solid #475569;
+                  padding: 4px 10px; cursor: pointer; border-radius: 4px; }}
   .tabs button.active {{ background: #334155; }}
   .stats {{ font-family: ui-monospace, monospace; font-size: 12px; color: #94a3b8; }}
   .view {{ display: none; padding: 8px; }}
@@ -286,7 +309,8 @@ def render_graphify_html(graph: RepoGraph, flagged: list[CodeLocation], title: s
     <button id="tab-code" class="active" onclick="showTab('code')">Code Graph</button>
     <button id="tab-tree" onclick="showTab('tree')">AST Tree</button>
   </div>
-  <span class="stats">{stats['files']} FILES · {stats['symbols']} SYMBOLS · {stats['edges']} EDGES{(" · TRUNCATED" if graph.truncated else "")}</span>
+  <span class="stats">{stats['files']} FILES · {stats['symbols']} SYMBOLS ·
+    {stats['edges']} EDGES{(" · TRUNCATED" if graph.truncated else "")}</span>
 </header>
 <div id="view-code" class="view active">
   <svg viewBox="0 0 {width} {height}" id="graph-svg">
@@ -301,7 +325,9 @@ def render_graphify_html(graph: RepoGraph, flagged: list[CodeLocation], title: s
 </div>
 <div class="legend">
   <span>edges: defines (grey), imports (blue). Flagged locations are outlined in red.</span>
-  {('<span class="truncated">Truncated: dropped ' + str(graph.dropped_symbols) + ' symbols, ' + str(graph.dropped_files) + ' files.</span>') if graph.truncated else ''}
+  {('<span class="truncated">Truncated: dropped '
+    + str(graph.dropped_symbols) + ' symbols, ' + str(graph.dropped_files)
+    + ' files.</span>') if graph.truncated else ''}
   {('<ul>' + unmatched_html + '</ul>') if unmatched else ''}
 </div>
 <script type="application/json" id="buglens-graph-data">{data_block}</script>
@@ -311,7 +337,8 @@ def render_graphify_html(graph: RepoGraph, flagged: list[CodeLocation], title: s
     document.getElementById('view-tree').classList.toggle('active', name === 'tree');
     document.getElementById('tab-code').classList.toggle('active', name === 'code');
     document.getElementById('tab-tree').classList.toggle('active', name === 'tree');
-    if (name === 'tree') location.hash = '#tree'; else history.replaceState(null, '', location.pathname + location.search);
+    if (name === 'tree') location.hash = '#tree';
+    else history.replaceState(null, '', location.pathname + location.search);
   }}
   window.addEventListener('hashchange', function() {{
     showTab(location.hash === '#tree' ? 'tree' : 'code');
@@ -323,7 +350,9 @@ def render_graphify_html(graph: RepoGraph, flagged: list[CodeLocation], title: s
     var vp = document.getElementById('viewport');
     var scale = 1, tx = 0, ty = 0;
     var dragging = false, lx = 0, ly = 0;
-    svg.addEventListener('mousedown', function(e) {{ dragging = true; lx = e.clientX; ly = e.clientY; }});
+    svg.addEventListener('mousedown', function(e) {{
+      dragging = true; lx = e.clientX; ly = e.clientY;
+    }});
     window.addEventListener('mouseup', function() {{ dragging = false; }});
     window.addEventListener('mousemove', function(e) {{
       if (!dragging) return;

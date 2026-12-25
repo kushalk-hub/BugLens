@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { SubmitBugPage } from '@/pages/SubmitBugPage';
 import * as investigations from '@/services/investigations';
 import type { InvestigationSummary } from '@/types';
+import { TestAuth } from './testAuth';
 
 vi.mock('@/services/investigations', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/investigations')>();
@@ -26,7 +27,7 @@ vi.mock('react-router-dom', async (importOriginal) => {
 function renderPage() {
   return render(
     <MemoryRouter>
-      <SubmitBugPage />
+      <TestAuth><SubmitBugPage /></TestAuth>
     </MemoryRouter>
   );
 }

@@ -1,0 +1,277 @@
+query_id,query_text,expected_bug_id,expected_document_ids,expected_document_types,category,data_origin
+EVAL-01-01,"Similar issue: Authentication API: Authentication requests fail when user details are missing. Error: SessionExpiredError: refresh token is invalid. Symptoms: Problem: Authentication requests fail when user details are missing.
+Steps to reproduce: Start the service, reproduce the authentication scenario, and submit the affected request o",BUG-0031,BUG-0031;RCA-0031;CONF-0031,BUG;RCA;CONFLUENCE,authentication,synthetic
+EVAL-01-02,"Similar issue: Authentication API: Token refresh fails intermittently. Error: KeyError: 'user_id'. Symptoms: Problem: Token refresh fails intermittently.
+Steps to reproduce: Start the service, reproduce the authentication scenario, and submit the affected request or job.
+Expected behavior",BUG-0061,BUG-0061;RCA-0061;CONF-0061,BUG;RCA;CONFLUENCE,authentication,synthetic
+EVAL-01-03,"Similar issue: Authentication API: Users cannot log in after session renewal. Error: Invalid token signature. Symptoms: Problem: Users cannot log in after session renewal.
+Steps to reproduce: Start the service, reproduce the authentication scenario, and submit the affected request or job.
+Expected b",BUG-0091,BUG-0091;RCA-0091;CONF-0091,BUG;RCA;CONFLUENCE,authentication,synthetic
+EVAL-01-04,"Similar issue: Authentication API: Login endpoint returns HTTP 500 for valid credentials. Error: TypeError: 'NoneType' object is not subscriptable. Symptoms: Problem: Login endpoint returns http 500 for valid credentials.
+Steps to reproduce: Start the service, reproduce the authentication scenario, and submit the affected request or job",BUG-0121,BUG-0121;RCA-0121;CONF-0121,BUG;RCA;CONFLUENCE,authentication,synthetic
+EVAL-01-05,"Similar issue: Authentication API: Authentication requests fail when user details are missing. Error: SessionExpiredError: refresh token is invalid. Symptoms: Problem: Authentication requests fail when user details are missing.
+Steps to reproduce: Start the service, reproduce the authentication scenario, and submit the affected request o",BUG-0151,BUG-0151;RCA-0151;CONF-0151,BUG;RCA;CONFLUENCE,authentication,synthetic
+EVAL-01-06,"Similar issue: Authentication API: Token refresh fails intermittently. Error: KeyError: 'user_id'. Symptoms: Problem: Token refresh fails intermittently.
+Steps to reproduce: Start the service, reproduce the authentication scenario, and submit the affected request or job.
+Expected behavior",BUG-0181,BUG-0181;RCA-0181;CONF-0181,BUG;RCA;CONFLUENCE,authentication,synthetic
+EVAL-01-07,"Similar issue: Authentication API: Users cannot log in after session renewal. Error: Invalid token signature. Symptoms: Problem: Users cannot log in after session renewal.
+Steps to reproduce: Start the service, reproduce the authentication scenario, and submit the affected request or job.
+Expected b",BUG-0211,BUG-0211;RCA-0211;CONF-0211,BUG;RCA;CONFLUENCE,authentication,synthetic
+EVAL-01-08,"Similar issue: Authentication API: Login endpoint returns HTTP 500 for valid credentials. Error: TypeError: 'NoneType' object is not subscriptable. Symptoms: Problem: Login endpoint returns http 500 for valid credentials.
+Steps to reproduce: Start the service, reproduce the authentication scenario, and submit the affected request or job",BUG-0241,BUG-0241;RCA-0241;CONF-0241,BUG;RCA;CONFLUENCE,authentication,synthetic
+EVAL-01-09,"Similar issue: Authentication API: Authentication requests fail when user details are missing. Error: SessionExpiredError: refresh token is invalid. Symptoms: Problem: Authentication requests fail when user details are missing.
+Steps to reproduce: Start the service, reproduce the authentication scenario, and submit the affected request o",BUG-0271,BUG-0271;RCA-0271;CONF-0271,BUG;RCA;CONFLUENCE,authentication,synthetic
+EVAL-01-10,"Similar issue: Authentication API: Token refresh fails intermittently. Error: KeyError: 'user_id'. Symptoms: Problem: Token refresh fails intermittently.
+Steps to reproduce: Start the service, reproduce the authentication scenario, and submit the affected request or job.
+Expected behavior",BUG-0301,BUG-0301;RCA-0301;CONF-0301,BUG;RCA;CONFLUENCE,authentication,synthetic
+EVAL-02-01,"Similar issue: Database Layer: A transaction fails and leaves an operation incomplete. Error: IntegrityError: transaction violates constraint. Symptoms: Problem: A transaction fails and leaves an operation incomplete.
+Steps to reproduce: Start the service, reproduce the database scenario, and submit the affected request or job.
+Exp",BUG-0032,BUG-0032;RCA-0032;CONF-0032,BUG;RCA;CONFLUENCE,database,synthetic
+EVAL-02-02,"Similar issue: Database Layer: Database connections are exhausted during peak traffic. Error: OperationalError: connection pool exhausted. Symptoms: Problem: Database connections are exhausted during peak traffic.
+Steps to reproduce: Start the service, reproduce the database scenario, and submit the affected request or job.
+Exp",BUG-0062,BUG-0062;RCA-0062;CONF-0062,BUG;RCA;CONFLUENCE,database,synthetic
+EVAL-02-03,"Similar issue: Database Layer: Queries time out under concurrent load. Error: TimeoutError: database connection acquisition timed out. Symptoms: Problem: Queries time out under concurrent load.
+Steps to reproduce: Start the service, reproduce the database scenario, and submit the affected request or job.
+Expected behavior: ",BUG-0092,BUG-0092;RCA-0092;CONF-0092,BUG;RCA;CONFLUENCE,database,synthetic
+EVAL-02-04,"Similar issue: Database Layer: API requests fail during database access. Error: psycopg.errors.QueryCanceled: statement timeout. Symptoms: Problem: Api requests fail during database access.
+Steps to reproduce: Start the service, reproduce the database scenario, and submit the affected request or job.
+Expected behavior",BUG-0122,BUG-0122;RCA-0122;CONF-0122,BUG;RCA;CONFLUENCE,database,synthetic
+EVAL-02-05,"Similar issue: Database Layer: A transaction fails and leaves an operation incomplete. Error: IntegrityError: transaction violates constraint. Symptoms: Problem: A transaction fails and leaves an operation incomplete.
+Steps to reproduce: Start the service, reproduce the database scenario, and submit the affected request or job.
+Exp",BUG-0152,BUG-0152;RCA-0152;CONF-0152,BUG;RCA;CONFLUENCE,database,synthetic
+EVAL-02-06,"Similar issue: Database Layer: Database connections are exhausted during peak traffic. Error: OperationalError: connection pool exhausted. Symptoms: Problem: Database connections are exhausted during peak traffic.
+Steps to reproduce: Start the service, reproduce the database scenario, and submit the affected request or job.
+Exp",BUG-0182,BUG-0182;RCA-0182;CONF-0182,BUG;RCA;CONFLUENCE,database,synthetic
+EVAL-02-07,"Similar issue: Database Layer: Queries time out under concurrent load. Error: TimeoutError: database connection acquisition timed out. Symptoms: Problem: Queries time out under concurrent load.
+Steps to reproduce: Start the service, reproduce the database scenario, and submit the affected request or job.
+Expected behavior: ",BUG-0212,BUG-0212;RCA-0212;CONF-0212,BUG;RCA;CONFLUENCE,database,synthetic
+EVAL-02-08,"Similar issue: Database Layer: API requests fail during database access. Error: psycopg.errors.QueryCanceled: statement timeout. Symptoms: Problem: Api requests fail during database access.
+Steps to reproduce: Start the service, reproduce the database scenario, and submit the affected request or job.
+Expected behavior",BUG-0242,BUG-0242;RCA-0242;CONF-0242,BUG;RCA;CONFLUENCE,database,synthetic
+EVAL-02-09,"Similar issue: Database Layer: A transaction fails and leaves an operation incomplete. Error: IntegrityError: transaction violates constraint. Symptoms: Problem: A transaction fails and leaves an operation incomplete.
+Steps to reproduce: Start the service, reproduce the database scenario, and submit the affected request or job.
+Exp",BUG-0272,BUG-0272;RCA-0272;CONF-0272,BUG;RCA;CONFLUENCE,database,synthetic
+EVAL-02-10,"Similar issue: Database Layer: Database connections are exhausted during peak traffic. Error: OperationalError: connection pool exhausted. Symptoms: Problem: Database connections are exhausted during peak traffic.
+Steps to reproduce: Start the service, reproduce the database scenario, and submit the affected request or job.
+Exp",BUG-0302,BUG-0302;RCA-0302;CONF-0302,BUG;RCA;CONFLUENCE,database,synthetic
+EVAL-03-01,"Similar issue: API Service: Throughput drops when concurrent requests increase. Error: async task queue delay exceeded limit. Symptoms: Problem: Throughput drops when concurrent requests increase.
+Steps to reproduce: Start the service, reproduce the performance scenario, and submit the affected request or job.
+Expe",BUG-0033,BUG-0033;RCA-0033;CONF-0033,BUG;RCA;CONFLUENCE,performance,synthetic
+EVAL-03-02,"Similar issue: API Service: The endpoint responds slowly despite low response payload size. Error: Slow query detected: duration exceeded threshold. Symptoms: Problem: The endpoint responds slowly despite low response payload size.
+Steps to reproduce: Start the service, reproduce the performance scenario, and submit the affected request ",BUG-0063,BUG-0063;RCA-0063;CONF-0063,BUG;RCA;CONFLUENCE,performance,synthetic
+EVAL-03-03,"Similar issue: API Service: Requests become slow when many users submit jobs. Error: HTTP 504 Gateway Timeout. Symptoms: Problem: Requests become slow when many users submit jobs.
+Steps to reproduce: Start the service, reproduce the performance scenario, and submit the affected request or job.
+Expect",BUG-0093,BUG-0093;RCA-0093;CONF-0093,BUG;RCA;CONFLUENCE,performance,synthetic
+EVAL-03-04,"Similar issue: API Service: P95 API latency increases sharply during peak traffic. Error: RequestTimeout: upstream request exceeded deadline. Symptoms: Problem: P95 api latency increases sharply during peak traffic.
+Steps to reproduce: Start the service, reproduce the performance scenario, and submit the affected request or job.
+E",BUG-0123,BUG-0123;RCA-0123;CONF-0123,BUG;RCA;CONFLUENCE,performance,synthetic
+EVAL-03-05,"Similar issue: API Service: Throughput drops when concurrent requests increase. Error: async task queue delay exceeded limit. Symptoms: Problem: Throughput drops when concurrent requests increase.
+Steps to reproduce: Start the service, reproduce the performance scenario, and submit the affected request or job.
+Expe",BUG-0153,BUG-0153;RCA-0153;CONF-0153,BUG;RCA;CONFLUENCE,performance,synthetic
+EVAL-03-06,"Similar issue: API Service: The endpoint responds slowly despite low response payload size. Error: Slow query detected: duration exceeded threshold. Symptoms: Problem: The endpoint responds slowly despite low response payload size.
+Steps to reproduce: Start the service, reproduce the performance scenario, and submit the affected request ",BUG-0183,BUG-0183;RCA-0183;CONF-0183,BUG;RCA;CONFLUENCE,performance,synthetic
+EVAL-03-07,"Similar issue: API Service: Requests become slow when many users submit jobs. Error: HTTP 504 Gateway Timeout. Symptoms: Problem: Requests become slow when many users submit jobs.
+Steps to reproduce: Start the service, reproduce the performance scenario, and submit the affected request or job.
+Expect",BUG-0213,BUG-0213;RCA-0213;CONF-0213,BUG;RCA;CONFLUENCE,performance,synthetic
+EVAL-03-08,"Similar issue: API Service: P95 API latency increases sharply during peak traffic. Error: RequestTimeout: upstream request exceeded deadline. Symptoms: Problem: P95 api latency increases sharply during peak traffic.
+Steps to reproduce: Start the service, reproduce the performance scenario, and submit the affected request or job.
+E",BUG-0243,BUG-0243;RCA-0243;CONF-0243,BUG;RCA;CONFLUENCE,performance,synthetic
+EVAL-03-09,"Similar issue: API Service: Throughput drops when concurrent requests increase. Error: async task queue delay exceeded limit. Symptoms: Problem: Throughput drops when concurrent requests increase.
+Steps to reproduce: Start the service, reproduce the performance scenario, and submit the affected request or job.
+Expe",BUG-0273,BUG-0273;RCA-0273;CONF-0273,BUG;RCA;CONFLUENCE,performance,synthetic
+EVAL-03-10,"Similar issue: API Service: The endpoint responds slowly despite low response payload size. Error: Slow query detected: duration exceeded threshold. Symptoms: Problem: The endpoint responds slowly despite low response payload size.
+Steps to reproduce: Start the service, reproduce the performance scenario, and submit the affected request ",BUG-0303,BUG-0303;RCA-0303;CONF-0303,BUG;RCA;CONFLUENCE,performance,synthetic
+EVAL-04-01,"Similar issue: Worker Service: Memory consumption remains high after jobs finish. Error: ResourceWarning: unclosed response object. Symptoms: Problem: Memory consumption remains high after jobs finish.
+Steps to reproduce: Start the service, reproduce the memory scenario, and submit the affected request or job.
+Expected b",BUG-0034,BUG-0034;RCA-0034;CONF-0034,BUG;RCA;CONFLUENCE,memory,synthetic
+EVAL-04-02,"Similar issue: Worker Service: Requests fail after the process reaches its memory limit. Error: worker process exited with signal 9. Symptoms: Problem: Requests fail after the process reaches its memory limit.
+Steps to reproduce: Start the service, reproduce the memory scenario, and submit the affected request or job.
+Exp",BUG-0064,BUG-0064;RCA-0064;CONF-0064,BUG;RCA;CONFLUENCE,memory,synthetic
+EVAL-04-03,"Similar issue: Worker Service: The service restarts after processing large files. Error: container terminated with OOMKilled. Symptoms: Problem: The service restarts after processing large files.
+Steps to reproduce: Start the service, reproduce the memory scenario, and submit the affected request or job.
+Expected b",BUG-0094,BUG-0094;RCA-0094;CONF-0094,BUG;RCA;CONFLUENCE,memory,synthetic
+EVAL-04-04,"Similar issue: Worker Service: Worker memory usage grows continuously during batch processing. Error: MemoryError: unable to allocate buffer. Symptoms: Problem: Worker memory usage grows continuously during batch processing.
+Steps to reproduce: Start the service, reproduce the memory scenario, and submit the affected request or jo",BUG-0124,BUG-0124;RCA-0124;CONF-0124,BUG;RCA;CONFLUENCE,memory,synthetic
+EVAL-04-05,"Similar issue: Worker Service: Memory consumption remains high after jobs finish. Error: ResourceWarning: unclosed response object. Symptoms: Problem: Memory consumption remains high after jobs finish.
+Steps to reproduce: Start the service, reproduce the memory scenario, and submit the affected request or job.
+Expected b",BUG-0154,BUG-0154;RCA-0154;CONF-0154,BUG;RCA;CONFLUENCE,memory,synthetic
+EVAL-04-06,"Similar issue: Worker Service: Requests fail after the process reaches its memory limit. Error: worker process exited with signal 9. Symptoms: Problem: Requests fail after the process reaches its memory limit.
+Steps to reproduce: Start the service, reproduce the memory scenario, and submit the affected request or job.
+Exp",BUG-0184,BUG-0184;RCA-0184;CONF-0184,BUG;RCA;CONFLUENCE,memory,synthetic
+EVAL-04-07,"Similar issue: Worker Service: The service restarts after processing large files. Error: container terminated with OOMKilled. Symptoms: Problem: The service restarts after processing large files.
+Steps to reproduce: Start the service, reproduce the memory scenario, and submit the affected request or job.
+Expected b",BUG-0214,BUG-0214;RCA-0214;CONF-0214,BUG;RCA;CONFLUENCE,memory,synthetic
+EVAL-04-08,"Similar issue: Worker Service: Worker memory usage grows continuously during batch processing. Error: MemoryError: unable to allocate buffer. Symptoms: Problem: Worker memory usage grows continuously during batch processing.
+Steps to reproduce: Start the service, reproduce the memory scenario, and submit the affected request or jo",BUG-0244,BUG-0244;RCA-0244;CONF-0244,BUG;RCA;CONFLUENCE,memory,synthetic
+EVAL-04-09,"Similar issue: Worker Service: Memory consumption remains high after jobs finish. Error: ResourceWarning: unclosed response object. Symptoms: Problem: Memory consumption remains high after jobs finish.
+Steps to reproduce: Start the service, reproduce the memory scenario, and submit the affected request or job.
+Expected b",BUG-0274,BUG-0274;RCA-0274;CONF-0274,BUG;RCA;CONFLUENCE,memory,synthetic
+EVAL-04-10,"Similar issue: Worker Service: Requests fail after the process reaches its memory limit. Error: worker process exited with signal 9. Symptoms: Problem: Requests fail after the process reaches its memory limit.
+Steps to reproduce: Start the service, reproduce the memory scenario, and submit the affected request or job.
+Exp",BUG-0304,BUG-0304;RCA-0304;CONF-0304,BUG;RCA;CONFLUENCE,memory,synthetic
+EVAL-05-01,"Similar issue: External Service Client: Outbound calls occasionally hang until the client times out. Error: RetryError: maximum retry attempts exceeded. Symptoms: Problem: Outbound calls occasionally hang until the client times out.
+Steps to reproduce: Start the service, reproduce the network timeout scenario, and submit the affected request",BUG-0035,BUG-0035;RCA-0035;CONF-0035,BUG;RCA;CONFLUENCE,network_timeout,synthetic
+EVAL-05-02,"Similar issue: External Service Client: Retries amplify load when a dependency is unavailable. Error: ConnectTimeout: connection attempt timed out. Symptoms: Problem: Retries amplify load when a dependency is unavailable.
+Steps to reproduce: Start the service, reproduce the network timeout scenario, and submit the affected request or jo",BUG-0065,BUG-0065;RCA-0065;CONF-0065,BUG;RCA;CONFLUENCE,network_timeout,synthetic
+EVAL-05-03,"Similar issue: External Service Client: The API returns gateway timeouts during an upstream incident. Error: HTTP 502 Bad Gateway. Symptoms: Problem: The api returns gateway timeouts during an upstream incident.
+Steps to reproduce: Start the service, reproduce the network timeout scenario, and submit the affected reques",BUG-0095,BUG-0095;RCA-0095;CONF-0095,BUG;RCA;CONFLUENCE,network_timeout,synthetic
+EVAL-05-04,"Similar issue: External Service Client: Requests fail when a dependent service responds slowly. Error: ReadTimeout: HTTPSConnectionPool read timed out. Symptoms: Problem: Requests fail when a dependent service responds slowly.
+Steps to reproduce: Start the service, reproduce the network timeout scenario, and submit the affected request or j",BUG-0125,BUG-0125;RCA-0125;CONF-0125,BUG;RCA;CONFLUENCE,network_timeout,synthetic
+EVAL-05-05,"Similar issue: External Service Client: Outbound calls occasionally hang until the client times out. Error: RetryError: maximum retry attempts exceeded. Symptoms: Problem: Outbound calls occasionally hang until the client times out.
+Steps to reproduce: Start the service, reproduce the network timeout scenario, and submit the affected request",BUG-0155,BUG-0155;RCA-0155;CONF-0155,BUG;RCA;CONFLUENCE,network_timeout,synthetic
+EVAL-05-06,"Similar issue: External Service Client: Retries amplify load when a dependency is unavailable. Error: ConnectTimeout: connection attempt timed out. Symptoms: Problem: Retries amplify load when a dependency is unavailable.
+Steps to reproduce: Start the service, reproduce the network timeout scenario, and submit the affected request or jo",BUG-0185,BUG-0185;RCA-0185;CONF-0185,BUG;RCA;CONFLUENCE,network_timeout,synthetic
+EVAL-05-07,"Similar issue: External Service Client: The API returns gateway timeouts during an upstream incident. Error: HTTP 502 Bad Gateway. Symptoms: Problem: The api returns gateway timeouts during an upstream incident.
+Steps to reproduce: Start the service, reproduce the network timeout scenario, and submit the affected reques",BUG-0215,BUG-0215;RCA-0215;CONF-0215,BUG;RCA;CONFLUENCE,network_timeout,synthetic
+EVAL-05-08,"Similar issue: External Service Client: Requests fail when a dependent service responds slowly. Error: ReadTimeout: HTTPSConnectionPool read timed out. Symptoms: Problem: Requests fail when a dependent service responds slowly.
+Steps to reproduce: Start the service, reproduce the network timeout scenario, and submit the affected request or j",BUG-0245,BUG-0245;RCA-0245;CONF-0245,BUG;RCA;CONFLUENCE,network_timeout,synthetic
+EVAL-05-09,"Similar issue: External Service Client: Outbound calls occasionally hang until the client times out. Error: RetryError: maximum retry attempts exceeded. Symptoms: Problem: Outbound calls occasionally hang until the client times out.
+Steps to reproduce: Start the service, reproduce the network timeout scenario, and submit the affected request",BUG-0275,BUG-0275;RCA-0275;CONF-0275,BUG;RCA;CONFLUENCE,network_timeout,synthetic
+EVAL-05-10,"Similar issue: External Service Client: Retries amplify load when a dependency is unavailable. Error: ConnectTimeout: connection attempt timed out. Symptoms: Problem: Retries amplify load when a dependency is unavailable.
+Steps to reproduce: Start the service, reproduce the network timeout scenario, and submit the affected request or jo",BUG-0305,BUG-0305;RCA-0305;CONF-0305,BUG;RCA;CONFLUENCE,network_timeout,synthetic
+EVAL-06-01,"Similar issue: REST API: Clients receive inconsistent error responses. Error: AttributeError: object has no attribute 'get'. Symptoms: Problem: Clients receive inconsistent error responses.
+Steps to reproduce: Start the service, reproduce the api validation scenario, and submit the affected request or job.
+Expecte",BUG-0036,BUG-0036;RCA-0036;CONF-0036,BUG;RCA;CONFLUENCE,api_validation,synthetic
+EVAL-06-02,"Similar issue: REST API: An API accepts invalid date or numeric values. Error: HTTP 500 on malformed JSON payload. Symptoms: Problem: An api accepts invalid date or numeric values.
+Steps to reproduce: Start the service, reproduce the api validation scenario, and submit the affected request or job.
+Expect",BUG-0066,BUG-0066;RCA-0066;CONF-0066,BUG;RCA;CONFLUENCE,api_validation,synthetic
+EVAL-06-03,"Similar issue: REST API: Malformed request payloads produce HTTP 500 instead of validation errors. Error: ValueError: invalid literal for int(). Symptoms: Problem: Malformed request payloads produce http 500 instead of validation errors.
+Steps to reproduce: Start the service, reproduce the api validation scenario, and submit the affe",BUG-0096,BUG-0096;RCA-0096;CONF-0096,BUG;RCA;CONFLUENCE,api_validation,synthetic
+EVAL-06-04,"Similar issue: REST API: The endpoint crashes when optional fields are omitted. Error: ValidationError: field required. Symptoms: Problem: The endpoint crashes when optional fields are omitted.
+Steps to reproduce: Start the service, reproduce the api validation scenario, and submit the affected request or job",BUG-0126,BUG-0126;RCA-0126;CONF-0126,BUG;RCA;CONFLUENCE,api_validation,synthetic
+EVAL-06-05,"Similar issue: REST API: Clients receive inconsistent error responses. Error: AttributeError: object has no attribute 'get'. Symptoms: Problem: Clients receive inconsistent error responses.
+Steps to reproduce: Start the service, reproduce the api validation scenario, and submit the affected request or job.
+Expecte",BUG-0156,BUG-0156;RCA-0156;CONF-0156,BUG;RCA;CONFLUENCE,api_validation,synthetic
+EVAL-06-06,"Similar issue: REST API: An API accepts invalid date or numeric values. Error: HTTP 500 on malformed JSON payload. Symptoms: Problem: An api accepts invalid date or numeric values.
+Steps to reproduce: Start the service, reproduce the api validation scenario, and submit the affected request or job.
+Expect",BUG-0186,BUG-0186;RCA-0186;CONF-0186,BUG;RCA;CONFLUENCE,api_validation,synthetic
+EVAL-06-07,"Similar issue: REST API: Malformed request payloads produce HTTP 500 instead of validation errors. Error: ValueError: invalid literal for int(). Symptoms: Problem: Malformed request payloads produce http 500 instead of validation errors.
+Steps to reproduce: Start the service, reproduce the api validation scenario, and submit the affe",BUG-0216,BUG-0216;RCA-0216;CONF-0216,BUG;RCA;CONFLUENCE,api_validation,synthetic
+EVAL-06-08,"Similar issue: REST API: The endpoint crashes when optional fields are omitted. Error: ValidationError: field required. Symptoms: Problem: The endpoint crashes when optional fields are omitted.
+Steps to reproduce: Start the service, reproduce the api validation scenario, and submit the affected request or job",BUG-0246,BUG-0246;RCA-0246;CONF-0246,BUG;RCA;CONFLUENCE,api_validation,synthetic
+EVAL-06-09,"Similar issue: REST API: Clients receive inconsistent error responses. Error: AttributeError: object has no attribute 'get'. Symptoms: Problem: Clients receive inconsistent error responses.
+Steps to reproduce: Start the service, reproduce the api validation scenario, and submit the affected request or job.
+Expecte",BUG-0276,BUG-0276;RCA-0276;CONF-0276,BUG;RCA;CONFLUENCE,api_validation,synthetic
+EVAL-06-10,"Similar issue: REST API: An API accepts invalid date or numeric values. Error: HTTP 500 on malformed JSON payload. Symptoms: Problem: An api accepts invalid date or numeric values.
+Steps to reproduce: Start the service, reproduce the api validation scenario, and submit the affected request or job.
+Expect",BUG-0306,BUG-0306;RCA-0306;CONF-0306,BUG;RCA;CONFLUENCE,api_validation,synthetic
+EVAL-07-01,"Similar issue: Caching Layer: Concurrent requests return inconsistent cached values. Error: version mismatch in cached payload. Symptoms: Problem: Concurrent requests return inconsistent cached values.
+Steps to reproduce: Start the service, reproduce the cache scenario, and submit the affected request or job.
+Expecte",BUG-0037,BUG-0037;RCA-0037;CONF-0037,BUG;RCA;CONFLUENCE,cache,synthetic
+EVAL-07-02,"Similar issue: Caching Layer: Cache hit rate drops unexpectedly after deployment. Error: CacheBackendUnavailable: connection refused. Symptoms: Problem: Cache hit rate drops unexpectedly after deployment.
+Steps to reproduce: Start the service, reproduce the cache scenario, and submit the affected request or job.
+Expected b",BUG-0067,BUG-0067;RCA-0067;CONF-0067,BUG;RCA;CONFLUENCE,cache,synthetic
+EVAL-07-03,"Similar issue: Caching Layer: Cached responses differ from database records. Error: stale cache entry detected. Symptoms: Problem: Cached responses differ from database records.
+Steps to reproduce: Start the service, reproduce the cache scenario, and submit the affected request or job.
+Expected behavi",BUG-0097,BUG-0097;RCA-0097;CONF-0097,BUG;RCA;CONFLUENCE,cache,synthetic
+EVAL-07-04,"Similar issue: Caching Layer: Users see stale data after an update. Error: CacheKeyError: key not found. Symptoms: Problem: Users see stale data after an update.
+Steps to reproduce: Start the service, reproduce the cache scenario, and submit the affected request or job.
+Expected behavior: The o",BUG-0127,BUG-0127;RCA-0127;CONF-0127,BUG;RCA;CONFLUENCE,cache,synthetic
+EVAL-07-05,"Similar issue: Caching Layer: Concurrent requests return inconsistent cached values. Error: version mismatch in cached payload. Symptoms: Problem: Concurrent requests return inconsistent cached values.
+Steps to reproduce: Start the service, reproduce the cache scenario, and submit the affected request or job.
+Expecte",BUG-0157,BUG-0157;RCA-0157;CONF-0157,BUG;RCA;CONFLUENCE,cache,synthetic
+EVAL-07-06,"Similar issue: Caching Layer: Cache hit rate drops unexpectedly after deployment. Error: CacheBackendUnavailable: connection refused. Symptoms: Problem: Cache hit rate drops unexpectedly after deployment.
+Steps to reproduce: Start the service, reproduce the cache scenario, and submit the affected request or job.
+Expected b",BUG-0187,BUG-0187;RCA-0187;CONF-0187,BUG;RCA;CONFLUENCE,cache,synthetic
+EVAL-07-07,"Similar issue: Caching Layer: Cached responses differ from database records. Error: stale cache entry detected. Symptoms: Problem: Cached responses differ from database records.
+Steps to reproduce: Start the service, reproduce the cache scenario, and submit the affected request or job.
+Expected behavi",BUG-0217,BUG-0217;RCA-0217;CONF-0217,BUG;RCA;CONFLUENCE,cache,synthetic
+EVAL-07-08,"Similar issue: Caching Layer: Users see stale data after an update. Error: CacheKeyError: key not found. Symptoms: Problem: Users see stale data after an update.
+Steps to reproduce: Start the service, reproduce the cache scenario, and submit the affected request or job.
+Expected behavior: The o",BUG-0247,BUG-0247;RCA-0247;CONF-0247,BUG;RCA;CONFLUENCE,cache,synthetic
+EVAL-07-09,"Similar issue: Caching Layer: Concurrent requests return inconsistent cached values. Error: version mismatch in cached payload. Symptoms: Problem: Concurrent requests return inconsistent cached values.
+Steps to reproduce: Start the service, reproduce the cache scenario, and submit the affected request or job.
+Expecte",BUG-0277,BUG-0277;RCA-0277;CONF-0277,BUG;RCA;CONFLUENCE,cache,synthetic
+EVAL-07-10,"Similar issue: Caching Layer: Cache hit rate drops unexpectedly after deployment. Error: CacheBackendUnavailable: connection refused. Symptoms: Problem: Cache hit rate drops unexpectedly after deployment.
+Steps to reproduce: Start the service, reproduce the cache scenario, and submit the affected request or job.
+Expected b",BUG-0307,BUG-0307;RCA-0307;CONF-0307,BUG;RCA;CONFLUENCE,cache,synthetic
+EVAL-08-01,"Similar issue: Dependency Integration: The service starts locally but fails in the container. Error: RuntimeError: incompatible package version. Symptoms: Problem: The service starts locally but fails in the container.
+Steps to reproduce: Start the service, reproduce the dependency scenario, and submit the affected request or job.
+Ex",BUG-0038,BUG-0038;RCA-0038;CONF-0038,BUG;RCA;CONFLUENCE,dependency,synthetic
+EVAL-08-02,"Similar issue: Dependency Integration: A library call behaves differently across environments. Error: TypeError: unexpected keyword argument. Symptoms: Problem: A library call behaves differently across environments.
+Steps to reproduce: Start the service, reproduce the dependency scenario, and submit the affected request or job.
+E",BUG-0068,BUG-0068;RCA-0068;CONF-0068,BUG;RCA;CONFLUENCE,dependency,synthetic
+EVAL-08-03,"Similar issue: Dependency Integration: An import fails in the deployment environment. Error: ModuleNotFoundError: No module named. Symptoms: Problem: An import fails in the deployment environment.
+Steps to reproduce: Start the service, reproduce the dependency scenario, and submit the affected request or job.
+Expected b",BUG-0098,BUG-0098;RCA-0098;CONF-0098,BUG;RCA;CONFLUENCE,dependency,synthetic
+EVAL-08-04,"Similar issue: Dependency Integration: The application fails after a dependency upgrade. Error: ImportError: cannot import name. Symptoms: Problem: The application fails after a dependency upgrade.
+Steps to reproduce: Start the service, reproduce the dependency scenario, and submit the affected request or job.
+Expecte",BUG-0128,BUG-0128;RCA-0128;CONF-0128,BUG;RCA;CONFLUENCE,dependency,synthetic
+EVAL-08-05,"Similar issue: Dependency Integration: The service starts locally but fails in the container. Error: RuntimeError: incompatible package version. Symptoms: Problem: The service starts locally but fails in the container.
+Steps to reproduce: Start the service, reproduce the dependency scenario, and submit the affected request or job.
+Ex",BUG-0158,BUG-0158;RCA-0158;CONF-0158,BUG;RCA;CONFLUENCE,dependency,synthetic
+EVAL-08-06,"Similar issue: Dependency Integration: A library call behaves differently across environments. Error: TypeError: unexpected keyword argument. Symptoms: Problem: A library call behaves differently across environments.
+Steps to reproduce: Start the service, reproduce the dependency scenario, and submit the affected request or job.
+E",BUG-0188,BUG-0188;RCA-0188;CONF-0188,BUG;RCA;CONFLUENCE,dependency,synthetic
+EVAL-08-07,"Similar issue: Dependency Integration: An import fails in the deployment environment. Error: ModuleNotFoundError: No module named. Symptoms: Problem: An import fails in the deployment environment.
+Steps to reproduce: Start the service, reproduce the dependency scenario, and submit the affected request or job.
+Expected b",BUG-0218,BUG-0218;RCA-0218;CONF-0218,BUG;RCA;CONFLUENCE,dependency,synthetic
+EVAL-08-08,"Similar issue: Dependency Integration: The application fails after a dependency upgrade. Error: ImportError: cannot import name. Symptoms: Problem: The application fails after a dependency upgrade.
+Steps to reproduce: Start the service, reproduce the dependency scenario, and submit the affected request or job.
+Expecte",BUG-0248,BUG-0248;RCA-0248;CONF-0248,BUG;RCA;CONFLUENCE,dependency,synthetic
+EVAL-08-09,"Similar issue: Dependency Integration: The service starts locally but fails in the container. Error: RuntimeError: incompatible package version. Symptoms: Problem: The service starts locally but fails in the container.
+Steps to reproduce: Start the service, reproduce the dependency scenario, and submit the affected request or job.
+Ex",BUG-0278,BUG-0278;RCA-0278;CONF-0278,BUG;RCA;CONFLUENCE,dependency,synthetic
+EVAL-08-10,"Similar issue: Dependency Integration: A library call behaves differently across environments. Error: TypeError: unexpected keyword argument. Symptoms: Problem: A library call behaves differently across environments.
+Steps to reproduce: Start the service, reproduce the dependency scenario, and submit the affected request or job.
+E",BUG-0308,BUG-0308;RCA-0308;CONF-0308,BUG;RCA;CONFLUENCE,dependency,synthetic
+EVAL-09-01,"Similar issue: Background Worker: Failed jobs are retried indefinitely. Error: MaxRetriesExceeded. Symptoms: Problem: Failed jobs are retried indefinitely.
+Steps to reproduce: Start the service, reproduce the queue worker scenario, and submit the affected request or job.
+Expected behavior",BUG-0039,BUG-0039;RCA-0039;CONF-0039,BUG;RCA;CONFLUENCE,queue_worker,synthetic
+EVAL-09-02,"Similar issue: Background Worker: Worker throughput falls behind incoming job volume. Error: QueueConsumerDisconnected. Symptoms: Problem: Worker throughput falls behind incoming job volume.
+Steps to reproduce: Start the service, reproduce the queue worker scenario, and submit the affected request or job.
+Exp",BUG-0069,BUG-0069;RCA-0069;CONF-0069,BUG;RCA;CONFLUENCE,queue_worker,synthetic
+EVAL-09-03,"Similar issue: Background Worker: The same job executes more than once. Error: DuplicateJobError: idempotency key reused. Symptoms: Problem: The same job executes more than once.
+Steps to reproduce: Start the service, reproduce the queue worker scenario, and submit the affected request or job.
+Expected behavior",BUG-0099,BUG-0099;RCA-0099;CONF-0099,BUG;RCA;CONFLUENCE,queue_worker,synthetic
+EVAL-09-04,"Similar issue: Background Worker: Background jobs remain queued without being processed. Error: JobTimeoutError: execution deadline exceeded. Symptoms: Problem: Background jobs remain queued without being processed.
+Steps to reproduce: Start the service, reproduce the queue worker scenario, and submit the affected request or job.
+",BUG-0129,BUG-0129;RCA-0129;CONF-0129,BUG;RCA;CONFLUENCE,queue_worker,synthetic
+EVAL-09-05,"Similar issue: Background Worker: Failed jobs are retried indefinitely. Error: MaxRetriesExceeded. Symptoms: Problem: Failed jobs are retried indefinitely.
+Steps to reproduce: Start the service, reproduce the queue worker scenario, and submit the affected request or job.
+Expected behavior",BUG-0159,BUG-0159;RCA-0159;CONF-0159,BUG;RCA;CONFLUENCE,queue_worker,synthetic
+EVAL-09-06,"Similar issue: Background Worker: Worker throughput falls behind incoming job volume. Error: QueueConsumerDisconnected. Symptoms: Problem: Worker throughput falls behind incoming job volume.
+Steps to reproduce: Start the service, reproduce the queue worker scenario, and submit the affected request or job.
+Exp",BUG-0189,BUG-0189;RCA-0189;CONF-0189,BUG;RCA;CONFLUENCE,queue_worker,synthetic
+EVAL-09-07,"Similar issue: Background Worker: The same job executes more than once. Error: DuplicateJobError: idempotency key reused. Symptoms: Problem: The same job executes more than once.
+Steps to reproduce: Start the service, reproduce the queue worker scenario, and submit the affected request or job.
+Expected behavior",BUG-0219,BUG-0219;RCA-0219;CONF-0219,BUG;RCA;CONFLUENCE,queue_worker,synthetic
+EVAL-09-08,"Similar issue: Background Worker: Background jobs remain queued without being processed. Error: JobTimeoutError: execution deadline exceeded. Symptoms: Problem: Background jobs remain queued without being processed.
+Steps to reproduce: Start the service, reproduce the queue worker scenario, and submit the affected request or job.
+",BUG-0249,BUG-0249;RCA-0249;CONF-0249,BUG;RCA;CONFLUENCE,queue_worker,synthetic
+EVAL-09-09,"Similar issue: Background Worker: Failed jobs are retried indefinitely. Error: MaxRetriesExceeded. Symptoms: Problem: Failed jobs are retried indefinitely.
+Steps to reproduce: Start the service, reproduce the queue worker scenario, and submit the affected request or job.
+Expected behavior",BUG-0279,BUG-0279;RCA-0279;CONF-0279,BUG;RCA;CONFLUENCE,queue_worker,synthetic
+EVAL-09-10,"Similar issue: Background Worker: Worker throughput falls behind incoming job volume. Error: QueueConsumerDisconnected. Symptoms: Problem: Worker throughput falls behind incoming job volume.
+Steps to reproduce: Start the service, reproduce the queue worker scenario, and submit the affected request or job.
+Exp",BUG-0309,BUG-0309;RCA-0309;CONF-0309,BUG;RCA;CONFLUENCE,queue_worker,synthetic
+EVAL-10-01,"Similar issue: Authorization Service: A role update is not reflected immediately. Error: stale permission cache entry. Symptoms: Problem: A role update is not reflected immediately.
+Steps to reproduce: Start the service, reproduce the permissions scenario, and submit the affected request or job.
+Expected beh",BUG-0040,BUG-0040;RCA-0040;CONF-0040,BUG;RCA;CONFLUENCE,permissions,synthetic
+EVAL-10-02,"Similar issue: Authorization Service: Permission checks behave differently across endpoints. Error: AuthorizationContextError: role not resolved. Symptoms: Problem: Permission checks behave differently across endpoints.
+Steps to reproduce: Start the service, reproduce the permissions scenario, and submit the affected request or job.
+E",BUG-0070,BUG-0070;RCA-0070;CONF-0070,BUG;RCA;CONFLUENCE,permissions,synthetic
+EVAL-10-03,"Similar issue: Authorization Service: Users can access a resource outside their role. Error: PermissionDenied: required scope missing. Symptoms: Problem: Users can access a resource outside their role.
+Steps to reproduce: Start the service, reproduce the permissions scenario, and submit the affected request or job.
+Expected",BUG-0100,BUG-0100;RCA-0100;CONF-0100,BUG;RCA;CONFLUENCE,permissions,synthetic
+EVAL-10-04,"Similar issue: Authorization Service: Authorized users receive forbidden responses. Error: HTTP 403 Forbidden. Symptoms: Problem: Authorized users receive forbidden responses.
+Steps to reproduce: Start the service, reproduce the permissions scenario, and submit the affected request or job.
+Expected b",BUG-0130,BUG-0130;RCA-0130;CONF-0130,BUG;RCA;CONFLUENCE,permissions,synthetic
+EVAL-10-05,"Similar issue: Authorization Service: A role update is not reflected immediately. Error: stale permission cache entry. Symptoms: Problem: A role update is not reflected immediately.
+Steps to reproduce: Start the service, reproduce the permissions scenario, and submit the affected request or job.
+Expected beh",BUG-0160,BUG-0160;RCA-0160;CONF-0160,BUG;RCA;CONFLUENCE,permissions,synthetic
+EVAL-10-06,"Similar issue: Authorization Service: Permission checks behave differently across endpoints. Error: AuthorizationContextError: role not resolved. Symptoms: Problem: Permission checks behave differently across endpoints.
+Steps to reproduce: Start the service, reproduce the permissions scenario, and submit the affected request or job.
+E",BUG-0190,BUG-0190;RCA-0190;CONF-0190,BUG;RCA;CONFLUENCE,permissions,synthetic
+EVAL-10-07,"Similar issue: Authorization Service: Users can access a resource outside their role. Error: PermissionDenied: required scope missing. Symptoms: Problem: Users can access a resource outside their role.
+Steps to reproduce: Start the service, reproduce the permissions scenario, and submit the affected request or job.
+Expected",BUG-0220,BUG-0220;RCA-0220;CONF-0220,BUG;RCA;CONFLUENCE,permissions,synthetic
+EVAL-10-08,"Similar issue: Authorization Service: Authorized users receive forbidden responses. Error: HTTP 403 Forbidden. Symptoms: Problem: Authorized users receive forbidden responses.
+Steps to reproduce: Start the service, reproduce the permissions scenario, and submit the affected request or job.
+Expected b",BUG-0250,BUG-0250;RCA-0250;CONF-0250,BUG;RCA;CONFLUENCE,permissions,synthetic
+EVAL-10-09,"Similar issue: Authorization Service: A role update is not reflected immediately. Error: stale permission cache entry. Symptoms: Problem: A role update is not reflected immediately.
+Steps to reproduce: Start the service, reproduce the permissions scenario, and submit the affected request or job.
+Expected beh",BUG-0280,BUG-0280;RCA-0280;CONF-0280,BUG;RCA;CONFLUENCE,permissions,synthetic
+EVAL-10-10,"Similar issue: Authorization Service: Permission checks behave differently across endpoints. Error: AuthorizationContextError: role not resolved. Symptoms: Problem: Permission checks behave differently across endpoints.
+Steps to reproduce: Start the service, reproduce the permissions scenario, and submit the affected request or job.
+E",BUG-0310,BUG-0310;RCA-0310;CONF-0310,BUG;RCA;CONFLUENCE,permissions,synthetic

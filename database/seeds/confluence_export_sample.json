@@ -1,0 +1,50 @@
+[
+  {
+    "id": "90001",
+    "title": "Checkout and pricing runbook",
+    "status": "current",
+    "space": {"key": "SHOP"},
+    "version": {"number": 7, "when": "2026-03-04T09:30:00.000Z"},
+    "body": {
+      "storage": {
+        "value": "<h1>Checkout and pricing runbook</h1><p>How totals are assembled and which order promotions apply in.</p><h2>Symptom</h2><p>Customers report totals that are larger than expected when a percentage coupon and a percentage discount are combined on the same order.</p><h2>Root cause</h2><p>The coupon amount is computed against the original subtotal instead of the amount remaining after the discount, so the coupon can be applied to money the customer no longer owes.</p><h2>Resolution</h2><p>Apply discounts first, then compute the coupon on the post-discount subtotal, and round only once at the order total. Covered by shop/pricing.py apply_discount and apply_coupon.</p>"
+      }
+    },
+    "_links": {"webui": "/spaces/SHOP/pages/90001/Checkout+and+pricing+runbook"},
+    "metadata": {"labels": {"results": [{"name": "runbook"}, {"name": "pricing"}]}},
+    "ancestors": [{"id": "800", "title": "Shop"}],
+    "affected_files": ["shop/pricing.py"]
+  },
+  {
+    "id": "90002",
+    "title": "Inventory lookup timeout postmortem",
+    "status": "current",
+    "space": {"key": "OPS"},
+    "version": {"number": 4, "when": "2026-02-18T16:05:00.000Z"},
+    "body": {
+      "storage": {
+        "value": "<h1>Inventory lookup timeout postmortem</h1><p>Summary of the intermittent inventory lookup timeouts seen under load.</p><h2>Symptom</h2><p>Inventory lookups time out intermittently when traffic spikes, surfacing as 504s on the product page.</p><h2>Root cause</h2><p>A synchronous network call runs inside the request handler without a timeout, so a slow upstream stalls the worker until the gateway gives up.</p><h2>Resolution</h2><p>Added an explicit timeout and a bounded retry with jitter to shop/inventory.py reserve_stock and get_stock.</p>"
+      }
+    },
+    "_links": {"webui": "/spaces/OPS/pages/90002/Inventory+lookup+timeout+postmortem"},
+    "metadata": {"labels": {"results": [{"name": "postmortem"}, {"name": "rca"}]}},
+    "ancestors": [{"id": "801", "title": "Operations"}],
+    "affected_files": ["shop/inventory.py"]
+  },
+  {
+    "id": "90003",
+    "title": "Promotions and coupon rules",
+    "status": "current",
+    "space": {"key": "SHOP"},
+    "version": {"number": 2, "when": "2026-01-22T11:00:00.000Z"},
+    "body": {
+      "storage": {
+        "value": "<h1>Promotions and coupon rules</h1><p>The authoritative ordering rules for discounts and coupons.</p><h2>Ordering</h2><p>Discounts apply before coupons. A coupon is capped at the post-discount subtotal and can never exceed it.</p><h2>Rounding</h2><p>Rounding happens once, on the order total, using banker's rounding, to avoid rounding drift across line items.</p>"
+      }
+    },
+    "_links": {"webui": "/spaces/SHOP/pages/90003/Promotions+and+coupon+rules"},
+    "metadata": {"labels": {"results": [{"name": "pricing"}, {"name": "rules"}]}},
+    "ancestors": [{"id": "800", "title": "Shop"}],
+    "affected_files": ["shop/pricing.py"]
+  }
+]

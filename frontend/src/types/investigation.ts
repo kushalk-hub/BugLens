@@ -1,6 +1,7 @@
 import type { InvestigationStatus, SourceType, StepStatus, VerificationStatus } from './enums';
 
 export interface InvestigationCreateRequest {
+  project_id?: string | null;
   title: string;
   description: string;
   repro_steps?: string | null;
@@ -25,12 +26,17 @@ export interface InvestigationStep {
 
 export interface InvestigationSummary {
   id: string;
+  project_id?: string | null;
   status: InvestigationStatus;
   verification_status: VerificationStatus | null;
   repo_url: string | null;
   commit_sha: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface InvestigationListItem extends InvestigationSummary {
+  title: string;
 }
 
 export interface InvestigationStatusResponse {

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Preprocessing and deduplication pipeline for BugLens bug corpus."""
-import json, csv, os, sys
+import csv
+import json
 
 INPUT = "data/bugs.jsonl"
 OUTPUT_CLEAN = "data/bugs_clean.jsonl"
@@ -10,7 +11,7 @@ OUTPUT_REJECTED = "reports/rejected_records.jsonl"
 
 def main():
     records = []
-    with open(INPUT, "r", encoding="utf-8") as f:
+    with open(INPUT, encoding="utf-8") as f:
         for line in f:
             line = line.strip()
             if line:
@@ -33,9 +34,16 @@ def main():
         writer = csv.writer(f)
         writer.writerow(["record_id","source_project","title","bug_category","fix_pr_id"])
         for r in clean:
-            writer.writerow([r.get("record_id"), r.get("source_project"), r.get("title"), r.get("bug_category"), r.get("fix_pr_id")])
+            writer.writerow([
+                r.get("record_id"), r.get("source_project"), r.get("title"),
+                r.get("bug_category"), r.get("fix_pr_id"),
+            ])
     with open(OUTPUT_REL, "w", encoding="utf-8") as f:
-        f.write(json.dumps({"confirmed_relations": [r["record_id"] for r in clean[:5]], "count": len(clean)}) + "\n")
+        payload = {
+            "confirmed_relations": [r["record_id"] for r in clean[:5]],
+            "count": len(clean),
+        }
+        f.write(json.dumps(payload) + "\n")
     with open(OUTPUT_REJECTED, "w", encoding="utf-8") as f:
         for rej in rejected:
             f.write(json.dumps(rej) + "\n")

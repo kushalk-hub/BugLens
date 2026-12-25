@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { request, ApiError } from '@/services/apiClient';
+import { request, ApiError, setCsrfToken } from '@/services/apiClient';
 
 describe('apiClient', () => {
   beforeEach(() => {
@@ -7,7 +7,20 @@ describe('apiClient', () => {
   });
 
   afterEach(() => {
+    setCsrfToken(null);
     vi.unstubAllGlobals();
+  });
+
+  it('sends session cookies and CSRF proof on authenticated mutations', async () => {
+    setCsrfToken('csrf-test-token');
+    (fetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(
+      new Response(JSON.stringify({ ok: true }), { status: 200 })
+    );
+
+    await request('/projects', { method: 'POST', body: JSON.stringify({ name: 'X' }) });
+    const [, options] = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0];
+    expect(options.credentials).toBe('include');
+    expect(options.headers['X-CSRF-Token']).toBe('csrf-test-token');
   });
 
   it('parses JSON on success', async () => {

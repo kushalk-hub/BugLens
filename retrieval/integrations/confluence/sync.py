@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime
+from pathlib import Path
 
 import psycopg
 
@@ -24,6 +25,7 @@ from retrieval.db import mark_documents_deleted
 from retrieval.indexing.loader import load_documents
 from retrieval.ingest.stats import IngestStats
 from retrieval.integrations.confluence.client import ConfluenceClient, ConfluenceError
+from retrieval.integrations.confluence.loader import load_exported_pages
 
 logger = logging.getLogger(__name__)
 
@@ -118,5 +120,43 @@ def sync_confluence(
             logger.warning("Could not prune deleted Confluence pages: %s", exc)
             stats.add_error(f"prune failed: {exc}")
 
+    conn.commit()
+    return stats
+
+
+def sync_confluence_exported(
+    conn: psycopg.Connection,
+    page_export: str | Path,
+    *,
+    store_chunks: bool | None = None,
+    force_reembed: bool = False,
+    embed: bool = True,
+) -> IngestStats:
+    """Index Confluence pages from an offline JSON export (no credentials).
+
+    The exported pages use the same :func:`load_documents` path as live syncs, so
+    chunking, embedding, idempotency and statistics behave identically — only the
+    source of the pages differs. Exported/demo pages stay ``synthetic``.
+    """
+
+    stats = IngestStats(source=SOURCE_SYSTEM)
+    try:
+        documents = load_exported_pages(page_export)
+    except (OSError, ValueError) as exc:
+        stats.add_error(f"export load failed: {exc}")
+        return stats
+    if not documents:
+        stats.add_error("export contained no pages")
+        return stats
+
+    fetched = load_documents(
+        conn,
+        documents,
+        embed=embed,
+        store_chunks=store_chunks,
+        source=SOURCE_SYSTEM,
+        force_reembed=force_reembed,
+    )
+    stats.merge(fetched)
     conn.commit()
     return stats

@@ -13,6 +13,20 @@
 
 ---
 
+## 1a. Authentication and project scope
+
+Browser routes use a server-side session. `POST /api/v1/auth/login` accepts an email and
+password, returns the user, authorized projects, and a CSRF token, and sets an HttpOnly session
+cookie plus a readable CSRF companion cookie. `GET /api/v1/auth/me` refreshes the client session
+after a page reload. Mutating authenticated routes require `X-CSRF-Token`; `POST
+/api/v1/auth/logout` revokes the session. Public registration is disabled; the first administrator
+is created with `scripts/bootstrap_admin.py` after migration.
+
+`GET /api/v1/projects` lists only the caller's memberships. Investigation creation, search,
+metrics, investigation listing, reports, graph artifacts, and review decisions are project-scoped.
+The caller must provide `project_id` when they belong to more than one project. Unauthorized
+project IDs are returned as not found to avoid confirming their existence.
+
 ## 1. Shared status enums
 
 These are defined once in `shared/enums/status.py` and must not be re-declared anywhere else.
@@ -280,6 +294,15 @@ then fall back to name matching, so old investigations stay renderable.
 Retrieve the structured report.
 
 ### Response — `200 OK` — `ReportResponse`
+
+The response includes a persisted `context_pack` (`buglens.context-pack.v1`) containing typed issue,
+historical evidence, code context, observability state, risk-signal state, unknowns, provenance,
+and limitations. Historical and code evidence are bounded in the pack; unavailable metrics and
+unconfigured risk scoring are explicitly labelled rather than represented as zero-valued evidence.
+The project review queue is `GET /api/v1/projects/{project_id}/review-queue`. A reviewer records
+`APPROVED`, `REJECTED`, or `CHANGES_REQUESTED` through `POST
+/api/v1/investigations/{investigation_id}/review`; decisions are attributed to the authenticated
+user and persist with notes. Review approval does not apply a patch or write to an external ticket.
 
 ```json
 {

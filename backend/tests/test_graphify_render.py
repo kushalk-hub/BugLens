@@ -5,17 +5,14 @@ from __future__ import annotations
 import json
 import re
 
-import pytest
-
-from code_intelligence.graph.builder import build_repo_graph
-from shared.api_contracts.models import CodeLocation
-
 from backend.app.services.graphify_render import (
     graph_stats,
     render_graphify_html,
     safe_json_script,
     truncate_graph,
 )
+from code_intelligence.graph.builder import build_repo_graph
+from shared.api_contracts.models import CodeLocation
 
 FIXTURE = "tests/fixtures/graph_fixture_repo"
 
@@ -127,7 +124,9 @@ def test_stats_match_graph_stats():
 
 def test_flagged_unmatched_shown_in_legend():
     g = _graph()
-    flagged = [CodeLocation(file_path="does/not/exist.py", symbol="ghost", start_line=99, reason="r")]
+    flagged = [
+        CodeLocation(file_path="does/not/exist.py", symbol="ghost", start_line=99, reason="r")
+    ]
     html = render_graphify_html(g, flagged, "x")
     assert "not in graph" in html
     assert "ghost" in html

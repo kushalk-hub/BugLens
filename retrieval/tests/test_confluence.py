@@ -162,6 +162,24 @@ def test_exported_pages_remain_synthetic():
     assert document.synthetic is True
 
 
+def test_storage_html_flattens_to_named_sections():
+    from retrieval.indexing.chunker import chunk_sections_with_headings
+    from retrieval.integrations.confluence.client import _storage_to_text
+
+    storage = (
+        "<h1>Runbook</h1><p>Overview of totals.</p>"
+        "<h2>Root cause</h2><p>The coupon used the pre-discount subtotal.</p>"
+        "<h2>Resolution</h2><p>Apply the coupon after the discount.</p>"
+    )
+    text = _storage_to_text(storage)
+    assert "<" not in text and ">" not in text
+    entries = chunk_sections_with_headings(text, max_chars=800)
+    headings = [heading for _, heading in entries if heading]
+    assert "Runbook" in headings
+    assert "Root cause" in headings
+    assert "Resolution" in headings
+
+
 def test_sync_reports_configuration_problem_without_touching_the_database():
     from retrieval.integrations.confluence.sync import sync_confluence
 

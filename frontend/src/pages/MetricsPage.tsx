@@ -5,6 +5,7 @@ import { MaterialIcon } from '@/components/light/MaterialIcon';
 import { StatusPill } from '@/components/light/StatusPill';
 import { getMetrics } from '@/services/investigations';
 import type { MetricsResponse } from '@/types';
+import { useAuth } from '@/contexts/AuthContext';
 
 /** Wall-clock average — formatted honestly (s below a minute, m/s above). */
 function formatDuration(ms: number | null): string {
@@ -20,6 +21,7 @@ function countEntries(counts: Record<string, number>): Array<[string, number]> {
 }
 
 export function MetricsPage() {
+  const { activeProject } = useAuth();
   const [metrics, setMetrics] = useState<MetricsResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -29,7 +31,8 @@ export function MetricsPage() {
     let cancelled = false;
     setLoading(true);
     setError(null);
-    getMetrics()
+    if (!activeProject) return;
+    getMetrics(activeProject.id)
       .then((data) => {
         if (!cancelled) setMetrics(data);
       })
@@ -42,7 +45,7 @@ export function MetricsPage() {
     return () => {
       cancelled = true;
     };
-  }, [reloadTick]);
+  }, [reloadTick, activeProject?.id]);
 
   return (
     <div className="mx-auto w-full max-w-7xl flex-1 p-8">

@@ -44,7 +44,7 @@ from retrieval.embeddings.pipeline import (
     embedding_available,
     validate_vector_dimension,
 )
-from retrieval.indexing.chunker import chunk_sections, replace_chunks
+from retrieval.indexing.chunker import chunk_sections_with_headings, replace_chunks
 from retrieval.ingest.stats import IngestStats
 
 logger = logging.getLogger(__name__)
@@ -115,7 +115,14 @@ def reembed_documents(
 
     validate_vector_dimension(conn)
 
-    ids = documents_needing_embedding(conn, model=model, dim=dim, limit=limit, force=force)
+    ids = documents_needing_embedding(
+        conn,
+        model=model,
+        dim=dim,
+        limit=limit,
+        force=force,
+        include_missing_chunks=want_chunks,
+    )
     stats.discovered = len(ids)
     if not ids:
         return stats
@@ -134,15 +141,15 @@ def reembed_documents(
 
             texts: list[str] = []
             meta: list[tuple[str, str, int | None]] = []
-            chunks_by_doc: dict[str, list[str]] = {}
+            chunks_by_doc: dict[str, list[tuple[str, str | None]]] = {}
             for doc_id in present:
                 title, body = texts_map[doc_id]
                 texts.append(_embedding_text(title, body))
                 meta.append(("doc", doc_id, None))
                 if want_chunks:
-                    chunks = chunk_sections(body, max_chars=chunk_size)
-                    chunks_by_doc[doc_id] = chunks
-                    for index, chunk in enumerate(chunks):
+                    entries = chunk_sections_with_headings(body, max_chars=chunk_size)
+                    chunks_by_doc[doc_id] = entries
+                    for index, (chunk, _heading) in enumerate(entries):
                         texts.append(chunk)
                         meta.append(("chunk", doc_id, index))
 
@@ -166,7 +173,9 @@ def reembed_documents(
 
             for doc_id in present:
                 vector = doc_vectors.get(doc_id)
-                chunks = chunks_by_doc.get(doc_id, [])
+                entries = chunks_by_doc.get(doc_id, [])
+                chunks = [content for content, _ in entries]
+                headings = [heading for _, heading in entries]
                 if vector is not None:
                     status = EmbeddingStatus.EMBEDDED.value
                 else:
@@ -192,6 +201,7 @@ def reembed_documents(
                         chunks=chunks,
                         embeddings=embeddings,
                         model=model,
+                        headings=headings,
                     )
                     stats.chunks_created += len(chunks)
                 stats.updated += 1

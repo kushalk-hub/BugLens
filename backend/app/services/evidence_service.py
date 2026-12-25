@@ -53,13 +53,13 @@ def _diagnostics(outcome: Any) -> RetrievalDiagnostics:
 
 
 def search_evidence(
-    query: str, sources: list[str] | None = None
+    query: str, sources: list[str] | None = None, project_id: str | None = None
 ) -> tuple[list[HistoryMatch], RetrievalDiagnostics]:
     """Run the hybrid pipeline for ``query`` and report how it went."""
 
     from retrieval.hybrid_search.search import search_history_detailed as _search
 
-    outcome = _search(query, sources=sources)
+    outcome = _search(query, sources=sources, project_id=project_id)
     return list(outcome.matches), _diagnostics(outcome)
 
 
@@ -78,7 +78,11 @@ def retrieve_evidence(
     if not query:
         return [], RetrievalDiagnostics()
     try:
-        return search_evidence(query, list(request.sources) if request.sources else None)
+        return search_evidence(
+            query,
+            list(request.sources) if request.sources else None,
+            project_id=request.project_id,
+        )
     except Exception:
         logger.exception("History retrieval failed; continuing without matches.")
         return [], RetrievalDiagnostics(

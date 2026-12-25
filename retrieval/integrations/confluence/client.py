@@ -17,7 +17,9 @@ exported demo pages.
 
 from __future__ import annotations
 
+import html
 import logging
+import re
 import time
 from collections.abc import Iterator, Sequence
 from datetime import UTC, datetime
@@ -36,6 +38,41 @@ RETRY_STATUSES = frozenset({429, 500, 502, 503, 504})
 MAX_BACKOFF_SECONDS = 30.0
 PAGE_SIZE = 100
 _EXPAND = "body.storage,version,space,metadata.labels,ancestors"
+
+# Best-effort Confluence storage-format → plain text. Storage markup is
+# well-formed XHTML, so a small tag-aware pass is enough (and avoids an extra
+# dependency). Headings become Markdown lines so section chunking can name them.
+_HEADING_TAG = re.compile(r"<h([1-6])[^>]*>(.*?)</h\1>", re.IGNORECASE | re.DOTALL)
+_BLOCK_TAG = re.compile(
+    r"</(?:p|div|li|ul|ol|tr|table|blockquote|ac:rich-text-body)>", re.IGNORECASE
+)
+_BR_TAG = re.compile(r"<br\s*/?>", re.IGNORECASE)
+_ANY_TAG = re.compile(r"<[^>]+>")
+_BLANK_LINES = re.compile(r"\n{3,}")
+
+
+def _storage_to_text(storage: str) -> str:
+    """Flatten Confluence storage HTML to text, preserving headings/blocks.
+
+    Structural breaks (headings, paragraphs, list/table rows) become blank lines
+    so :func:`retrieval.indexing.chunker.chunk_sections_with_headings` can split
+    a page into named sections instead of one undifferentiated blob.
+    """
+
+    if not storage or "<" not in storage:
+        return storage or ""
+
+    def _heading(match: re.Match[str]) -> str:
+        text = html.unescape(_ANY_TAG.sub("", match.group(2))).strip()
+        return f"\n\n## {text}\n\n" if text else "\n\n"
+
+    text = _HEADING_TAG.sub(_heading, storage)
+    text = _BR_TAG.sub("\n", text)
+    text = _BLOCK_TAG.sub("\n\n", text)
+    text = _ANY_TAG.sub("", text)
+    text = html.unescape(text)
+    text = _BLANK_LINES.sub("\n\n", text)
+    return text.strip()
 
 # A path the client can request regardless of whether Confluence reports it
 # relative to the host ("/wiki/rest/api/...") or to the web context ("/rest/api/...").
@@ -129,7 +166,7 @@ def page_to_document(
         source_type="CONFLUENCE",
         external_id=str(page.get("id") or ""),
         title=str(page.get("title") or ""),
-        body=_storage_body(page),
+        body=_storage_to_text(_storage_body(page)),
         source_url=_page_url(page, base_url),
         affected_files=page.get("affected_files") or [],
         synthetic=synthetic,

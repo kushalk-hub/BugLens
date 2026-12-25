@@ -75,9 +75,12 @@ def test_search_returns_ranked_results(monkeypatch):
 def test_search_accepts_lowercase_sources(monkeypatch):
     captured: dict = {}
 
-    def fake(query, top_k=None, conn=None, *, investigation_id=None, sources=None):
+    def fake(query, top_k=None, conn=None, *, investigation_id=None, sources=None,
+            document_types=None, data_origins=None, verification_status=None,
+            related_bug_id=None, component=None, project_id=None):
         captured["sources"] = sources
         captured["top_k"] = top_k
+        captured["project_id"] = project_id
         return _outcome()
 
     monkeypatch.setattr(STUB, fake)

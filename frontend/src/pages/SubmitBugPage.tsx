@@ -7,6 +7,7 @@ import { ErrorBanner } from '@/components/ErrorBanner';
 import { Spinner } from '@/components/Spinner';
 import { LButton } from '@/components/light/LButton';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface FormData {
   title: string;
@@ -116,6 +117,7 @@ function Textarea({ label, error, icon, optional, hint, id, className, ...props 
 
 export function SubmitBugPage() {
   const navigate = useNavigate();
+  const { activeProject } = useAuth();
   const [form, setForm] = useState<FormData>({
     title: '', description: '', repro_steps: '', stack_trace: '',
     jira_key: '', repo_url: '', commit_sha: '',
@@ -150,6 +152,7 @@ export function SubmitBugPage() {
     setApiError(null);
     try {
       const summary = await createInvestigation({
+        project_id: activeProject?.id,
         title: form.title.trim(),
         description: form.description.trim(),
         repro_steps: form.repro_steps.trim() || null,

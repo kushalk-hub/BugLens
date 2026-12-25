@@ -5,6 +5,7 @@ import { MetricsPage } from '@/pages/MetricsPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { NotFound } from '@/routes';
 import * as investigations from '@/services/investigations';
+import { TestAuth } from './testAuth';
 
 vi.mock('@/services/investigations', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/investigations')>();
@@ -23,7 +24,7 @@ describe('Honest cut pages', () => {
   });
 
   it('Metrics renders the real empty state (no fabricated telemetry copy)', async () => {
-    render(<MemoryRouter><MetricsPage /></MemoryRouter>);
+    render(<MemoryRouter><TestAuth><MetricsPage /></TestAuth></MemoryRouter>);
     expect(await screen.findByText(/No investigations yet/i)).toBeTruthy();
   });
   it('Settings renders without making API calls', () => {

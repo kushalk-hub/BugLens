@@ -1,6 +1,7 @@
 import { BASE_URL, request } from './apiClient';
 import type {
   InvestigationCreateRequest,
+  InvestigationListItem,
   InvestigationStatusResponse,
   InvestigationSummary,
   MetricsResponse,
@@ -39,16 +40,10 @@ export async function getHealth(): Promise<{ status: 'ok' | 'degraded' | 'down';
   return request('/health');
 }
 
-export async function getRecentInvestigations(): Promise<RecentInvestigation[]> {
-  const remembered = getRememberedInvestigations();
-  return Promise.all(remembered.map(async (item) => {
-    try {
-      const status = await getInvestigation(item.id);
-      return { ...item, status: status.status, verification_status: status.verification_status, repo_url: status.repo_url, commit_sha: status.commit_sha, updated_at: status.updated_at };
-    } catch {
-      return item;
-    }
-  }));
+export async function getRecentInvestigations(projectId?: string): Promise<RecentInvestigation[]> {
+  const suffix = projectId ? `?project_id=${encodeURIComponent(projectId)}` : '';
+  const items = await request<InvestigationListItem[]>(`/investigations${suffix}`);
+  return items.map((item) => ({ ...item, title: item.title }));
 }
 
 export const createInvestigation = (body: InvestigationCreateRequest): Promise<InvestigationSummary> =>
@@ -63,8 +58,8 @@ export const getInvestigation = (id: string): Promise<InvestigationStatusRespons
 export const getReport = (id: string): Promise<ReportResponse> =>
   request<ReportResponse>(`/investigations/${id}/report`);
 
-export const getMetrics = (): Promise<MetricsResponse> =>
-  request<MetricsResponse>('/metrics');
+export const getMetrics = (projectId?: string): Promise<MetricsResponse> =>
+  request<MetricsResponse>(`/metrics${projectId ? `?project_id=${encodeURIComponent(projectId)}` : ''}`);
 
 export const getGraphifyMeta = (id: string): Promise<GraphifyMetaResponse> =>
   request<GraphifyMetaResponse>(`/investigations/${id}/graphify/meta`);
@@ -84,7 +79,7 @@ export async function probeGraphify(url: string, timeoutMs = 150_000): Promise<R
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await fetch(url, { signal: controller.signal });
+    return await fetch(url, { signal: controller.signal, credentials: 'include' });
   } finally {
     clearTimeout(timer);
   }

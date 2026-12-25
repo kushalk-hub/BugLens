@@ -24,10 +24,10 @@ import argparse
 import json
 import sys
 
+from retrieval.config import get_settings
 from retrieval.db import connect, documents_needing_embedding
 from retrieval.embeddings.pipeline import embedding_available, validate_vector_dimension
 from retrieval.embeddings.reindex import EmbeddingUnavailableError, reembed_documents
-from retrieval.config import get_settings
 
 
 def build_parser() -> argparse.ArgumentParser:

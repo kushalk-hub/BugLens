@@ -6,20 +6,12 @@
 #   docker compose run --rm backend python scripts/migrate.py          # migrations only
 #   docker compose run --rm backend python scripts/load_seeds.py       # index seed corpus
 #   docker compose run --rm backend python scripts/sync_confluence.py --spaces ENG
-#
-# Production-style stack (nginx-served frontend build, same Postgres):
-#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
-#   docker compose -f docker-compose.yml -f docker-compose.prod.yml run --rm backend python scripts/load_seeds.py --no-embed
-#   docker compose -f docker-compose.yml -f docker-compose.prod.yml down
-# Frontend on http://localhost:8080 (API proxied same-origin via nginx);
-# backend direct on http://localhost:8000.
 # NOTE: the test sandbox is a separate, isolated container and is
-# NOT part of these compose files (see code_intelligence/README.md).
+# NOT part of this compose file (see code_intelligence/README.md).
 # ============================================================
 services:
   postgres:
     image: pgvector/pgvector:pg16
-    container_name: buglens-postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-buglens}
@@ -44,36 +36,21 @@ services:
       args:
         # Set INSTALL_ML=true in .env for real vector search (larger image).
         INSTALL_ML: ${INSTALL_ML:-false}
-    container_name: buglens-backend
     restart: unless-stopped
     depends_on:
       postgres:
         condition: service_healthy
     environment:
-      # `python scripts/migrate.py` only puts /app/scripts on sys.path;
-      # the repo packages (backend, retrieval, shared, ...) need this.
       PYTHONPATH: /app
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-buglens}:${POSTGRES_PASSWORD:-buglens_dev_password}@postgres:5432/${POSTGRES_DB:-buglens}
-      # Investigations persist in Postgres. Without this the container silently ran
-      # the in-memory repository while the database sat unused, and every
-      # investigation vanished with the container.
-      #
-      # Deliberately literal, not `${INVESTIGATION_REPOSITORY:-postgres}`: an
-      # untracked local `.env` may say `memory` for running uvicorn on the laptop,
-      # and interpolating would let that leak into the container.
-      INVESTIGATION_REPOSITORY: postgres
-      # Code intelligence, test execution and the graph all need the repository.
-      # Mounted read-only below; Graphify writes only to its own --out directory.
-      SAMPLE_REPO_PATH: /app/sample_repo
-      # Documented in .env.example. One LLM attempt may take up to the timeout;
-      # with LLM_MAX_RETRIES extra attempts the planner's worst case is
-      # (1 + LLM_MAX_RETRIES) * LLM_REQUEST_TIMEOUT_SECONDS, which must stay
-      # under the workflow deadline in investigation_service.py.
-      LLM_REQUEST_TIMEOUT_SECONDS: ${LLM_REQUEST_TIMEOUT_SECONDS:-90}
-      LLM_MAX_RETRIES: ${LLM_MAX_RETRIES:-1}
-      # Graphify artifacts live on a named volume so they survive a restart.
-      BUGLENS_GRAPHIFY_DIR: /app/.buglens/graphify
+      INVESTIGATION_REPOSITORY: ${INVESTIGATION_REPOSITORY:-postgres}
+      AUTH_ENABLED: ${AUTH_ENABLED:-false}
       APP_PORT: ${APP_PORT:-8000}
+      AUTH_COOKIE_NAME: ${AUTH_COOKIE_NAME:-buglens_session}
+      AUTH_SESSION_TTL_SECONDS: ${AUTH_SESSION_TTL_SECONDS:-28800}
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
+      AUTH_COOKIE_SAMESITE: ${AUTH_COOKIE_SAMESITE:-lax}
+      CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:-http://localhost:5173}
       LLM_PROVIDER: ${LLM_PROVIDER:-openrouter}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openai/gpt-4o-mini}
@@ -106,11 +83,6 @@ services:
       # brought up to date without rebuilding the image.
       - ./database:/app/database:ro
       - ./scripts:/app/scripts:ro
-      # The repository under investigation. Read-only: the workflow must never
-      # modify the code it is analysing.
-      - ./sample_repo:/app/sample_repo:ro
-      # Graphify artifacts per investigation, kept across restarts.
-      - buglens_graphify:/app/.buglens/graphify
     # Apply pending migrations before serving; the API is meaningless against an
     # out-of-date schema. Re-running is safe (every migration is idempotent).
     command: sh -c "python scripts/migrate.py && exec uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --workers 4"
@@ -119,7 +91,6 @@ services:
     build:
       context: ./frontend
       dockerfile: ../docker/frontend.Dockerfile
-    container_name: buglens-frontend
     restart: unless-stopped
     depends_on:
       - backend
@@ -132,6 +103,18 @@ services:
       - /app/node_modules
     command: npm run dev -- --host 0.0.0.0
 
+  crashlab:
+    build:
+      context: .
+      dockerfile: docker/crashlab.Dockerfile
+    restart: unless-stopped
+    ports:
+      - "8099:8099"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8099/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
 volumes:
   buglens_pgdata:
-  buglens_graphify:

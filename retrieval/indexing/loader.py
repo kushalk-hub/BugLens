@@ -13,7 +13,7 @@ import json
 import logging
 import re
 import time
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -23,8 +23,8 @@ import psycopg
 from retrieval.config import get_settings
 from retrieval.db import upsert_document_with_status
 from retrieval.embeddings.pipeline import EmbeddingStatus, embed_texts_batched
-from retrieval.indexing.chunker import chunk_sections, replace_chunks
-from retrieval.indexing.enrichment import enrich_record_body
+from retrieval.indexing.chunker import chunk_sections_with_headings, replace_chunks
+from retrieval.indexing.enrichment import enrich_record_body, extract_rca_metadata
 from retrieval.ingest.stats import IngestStats
 from retrieval.models import RCA_METADATA_FIELDS, Document
 
@@ -52,11 +52,24 @@ def normalize(
     component: str | None = None,
     metadata: dict[str, Any] | None = None,
     source_modified_at: Any = None,
+    document_type: str | None = None,
+    data_origin: str | None = None,
+    verification_status: str | None = None,
+    related_bug_id: str | None = None,
+    source_uri: str | None = None,
+    ingest_batch: str | None = None,
 ) -> Document:
     """Build a :class:`Document`, computing its content hash."""
 
     title = title.strip()
     body = body.strip()
+    metadata = dict(metadata or {})
+    if source_type == "RCA":
+        # RCA records often keep root cause / fix as labelled prose; recover them
+        # so the structured-RCA filter can see documents that only encode it in
+        # the body. Explicit fields already present always win.
+        for field, value in extract_rca_metadata(body).items():
+            metadata.setdefault(field, value)
     return Document(
         source_type=source_type,
         external_id=str(external_id),
@@ -70,8 +83,14 @@ def normalize(
         space_key=space_key,
         project_key=project_key,
         component=component,
-        metadata=dict(metadata or {}),
+        metadata=metadata,
         source_modified_at=_parse_timestamp(source_modified_at),
+        document_type=document_type,
+        data_origin=data_origin or ("synthetic" if synthetic else "real"),
+        verification_status=verification_status,
+        related_bug_id=related_bug_id,
+        source_uri=source_uri,
+        ingest_batch=ingest_batch,
     )
 
 
@@ -82,6 +101,8 @@ _SOURCE_SYSTEM_BY_TYPE = {
     "GITHUB_PR": "github",
     "RCA": "rca",
     "MANUAL": "manual",
+    "SYNTHETIC": "synthetic",
+    "BUGZILLA": "bugzilla",
 }
 
 
@@ -204,7 +225,7 @@ def load_documents(
 
     to_write: list[Document] = []
     to_embed: list[Document] = []
-    chunks_by_key: dict[tuple[str, str], list[str]] = {}
+    chunks_by_key: dict[tuple[str, str], list[tuple[str, str | None]]] = {}
 
     for doc in valid:
         key = (doc.source_type, doc.external_id)
@@ -223,7 +244,11 @@ def load_documents(
             continue
 
         if want_chunks:
-            chunks_by_key[key] = chunk_sections(doc.body, max_chars=chunk_size)
+            chunks_by_key[key] = chunk_sections_with_headings(
+                doc.body,
+                max_chars=chunk_size,
+                overlap=settings.retrieval_chunk_overlap,
+            )
 
         to_write.append(doc)
         if embed and (force_reembed or not (unchanged and embedded_ok)):
@@ -246,7 +271,7 @@ def load_documents(
             key = (doc.source_type, doc.external_id)
             if not want_chunks:
                 continue
-            for index, chunk in enumerate(chunks_by_key.get(key, [])):
+            for index, (chunk, _heading) in enumerate(chunks_by_key.get(key, [])):
                 texts.append(chunk)
                 meta.append(("chunk", key, index))
 
@@ -300,12 +325,22 @@ def load_documents(
             )
             overwrite = False
 
-        chunks = chunks_by_key.get(key, [])
+        chunk_entries = chunks_by_key.get(key, [])
+        chunks = [content for content, _ in chunk_entries]
+        headings = [heading for _, heading in chunk_entries]
         embeddings_for_chunks: list[list[float] | None] | None = None
         if chunks:
             embeddings_for_chunks = [
                 chunk_vectors.get(key, {}).get(index) for index in range(len(chunks))
             ]
+        # A chunk without a vector is FAILED when an embedding run happened and
+        # this chunk did not come out of it; otherwise it inherits the run's own
+        # status (SKIPPED / NOT_REQUESTED). It is never reported as EMBEDDED.
+        chunk_fallback_status = (
+            EmbeddingStatus.FAILED.value
+            if stats.embedding_status == EmbeddingStatus.EMBEDDED.value
+            else stats.embedding_status
+        )
 
         if vector is not None:
             embedding_model = settings.embedding_model
@@ -335,6 +370,11 @@ def load_documents(
                     chunks=chunks,
                     embeddings=embeddings_for_chunks,
                     model=settings.embedding_model,
+                    headings=headings,
+                    document_type=doc.document_type,
+                    parent_external_id=doc.external_id,
+                    data_origin=doc.data_origin,
+                    fallback_status=chunk_fallback_status,
                 )
         except Exception as exc:  # noqa: BLE001 - reported, not raised
             stats.documents_failed += 1
@@ -354,6 +394,13 @@ def load_documents(
 
 
 def _document_from_mapping(item: dict[str, Any]) -> Document:
+    """Build a document from a JSON seed mapping.
+
+    A seed without an explicit ``synthetic`` key is treated as synthetic: the
+    seeds are locally authored training data, and presenting generated data as
+    real history is the dangerous direction of that default.
+    """
+
     metadata = {
         field: item[field] for field in RCA_METADATA_FIELDS if item.get(field) not in (None, "")
     }
@@ -375,6 +422,12 @@ def _document_from_mapping(item: dict[str, Any]) -> Document:
         component=item.get("component"),
         metadata=metadata,
         source_modified_at=item.get("source_modified_at") or item.get("updated_at"),
+        document_type=item.get("document_type"),
+        data_origin=item.get("data_origin"),
+        verification_status=item.get("verification_status"),
+        related_bug_id=item.get("related_bug_id"),
+        source_uri=item.get("source_uri"),
+        ingest_batch=item.get("ingest_batch"),
     )
 
 
@@ -423,7 +476,18 @@ def _split_files(value: Any) -> list[str]:
     return [part.strip() for part in re.split(r"[|;]", str(value)) if part.strip()]
 
 
-def _document_from_csv_row(row: dict[str, Any]) -> Document:
+def _document_from_csv_row(
+    row: dict[str, Any], *, default_synthetic: bool = False
+) -> Document:
+    """Build a document from a CSV row.
+
+    ``default_synthetic`` decides what an *absent or empty* ``synthetic`` cell
+    means. It defaults to ``False`` (real history): a CSV imported from a
+    system of record that forgets the flag must not be laundered into
+    "generated training data", which is what silently hid 44 real Bugzilla
+    reports before. Callers ingesting a synthetic CSV pass ``True``.
+    """
+
     metadata = {
         field: row[field] for field in RCA_METADATA_FIELDS if row.get(field) not in (None, "")
     }
@@ -434,13 +498,19 @@ def _document_from_csv_row(row: dict[str, Any]) -> Document:
         body=enrich_record_body(row),
         source_url=(str(row["source_url"]).strip() or None) if row.get("source_url") else None,
         affected_files=_split_files(row.get("affected_files")),
-        synthetic=_as_bool(row.get("synthetic"), default=True),
+        synthetic=_as_bool(row.get("synthetic"), default=default_synthetic),
         source_system=str(row.get("source_system") or ""),
         space_key=row.get("space_key") or None,
         project_key=row.get("project_key") or None,
         component=row.get("component") or None,
         metadata=metadata,
         source_modified_at=row.get("source_modified_at") or row.get("updated_at"),
+        document_type=row.get("document_type") or None,
+        data_origin=row.get("data_origin") or None,
+        verification_status=row.get("verification_status") or None,
+        related_bug_id=row.get("related_bug_id") or None,
+        source_uri=row.get("source_uri") or None,
+        ingest_batch=row.get("ingest_batch") or None,
     )
 
 
@@ -452,6 +522,7 @@ def load_seed_documents_csv(
     limit: int | None = None,
     store_chunks: bool | None = None,
     force_reembed: bool = False,
+    default_synthetic: bool = False,
 ) -> IngestStats:
     """Load documents from a CSV with the ``Document`` column shape."""
 
@@ -464,7 +535,7 @@ def load_seed_documents_csv(
             if not row.get("external_id"):
                 invalid += 1
                 continue
-            docs.append(_document_from_csv_row(row))
+            docs.append(_document_from_csv_row(row, default_synthetic=default_synthetic))
             if limit is not None and len(docs) >= limit:
                 break
     stats = load_documents(
@@ -478,6 +549,110 @@ def load_seed_documents_csv(
     if invalid:
         stats.skipped += invalid
         stats.add_error(f"skipped {invalid} row(s) with no external_id in {Path(path).name}")
+    return stats
+
+
+def load_seed_documents_csv_bulk(
+    conn: psycopg.Connection,
+    path: str | Path,
+    *,
+    embed: bool = True,
+    limit: int | None = None,
+    store_chunks: bool | None = None,
+    force_reembed: bool = False,
+    default_synthetic: bool = False,
+    batch_size: int = 2000,
+    progress: Callable[[int, int], None] | None = None,
+) -> IngestStats:
+    """Load a CSV corpus in bulk.
+
+    The per-document path in :func:`load_documents` is correct but chatty: it
+    issues a ``DELETE`` and an ``INSERT`` per document. For a corpus of tens of
+    thousands of documents that is tens of thousands of round trips. This
+    variant writes a whole batch with a handful of statements and embeds in
+    batches, so the run is bounded by the data, not by the round trips.
+
+    Semantics are identical to :func:`load_seed_documents_csv`: same
+    validation, same provenance defaults, same idempotent re-runs.
+    """
+
+    from retrieval.indexing.bulk_ingest import bulk_ingest
+
+    settings = get_settings()
+    started = time.perf_counter()
+    stats = IngestStats(source=Path(path).name)
+    stats.embedding_model = settings.embedding_model
+    want_chunks = settings.retrieval_store_chunks if store_chunks is None else store_chunks
+
+    documents: list[Document] = []
+    invalid = 0
+    csv.field_size_limit(16 * 1024 * 1024)
+    with open(path, newline="", encoding="utf-8") as handle:
+        reader = csv.DictReader(handle)
+        for row in reader:
+            if not row.get("external_id"):
+                invalid += 1
+                continue
+            document = _document_from_csv_row(row, default_synthetic=default_synthetic)
+            if not document.title.strip() or not document.body.strip():
+                invalid += 1
+                continue
+            documents.append(document)
+            if limit is not None and len(documents) >= limit:
+                break
+
+    stats.discovered = len(documents)
+    stats.skipped = invalid
+    if invalid:
+        stats.add_error(f"skipped {invalid} row(s) with no external_id or no body in {Path(path).name}")
+    if not documents:
+        stats.embedding_status = EmbeddingStatus.NOT_REQUESTED.value
+        stats.duration_ms = int((time.perf_counter() - started) * 1000)
+        return stats
+
+    chunk_entries: dict[tuple[str, str], list[tuple[str, str | None]]] = {}
+    if want_chunks:
+        for document in documents:
+            chunk_entries[(document.source_type, document.external_id)] = (
+                chunk_sections_with_headings(
+                    document.body,
+                    max_chars=settings.retrieval_chunk_size,
+                    overlap=settings.retrieval_chunk_overlap,
+                )
+            )
+
+    total_batches = max(1, (len(documents) + batch_size - 1) // batch_size)
+    for number, start in enumerate(range(0, len(documents), batch_size), start=1):
+        batch = documents[start : start + batch_size]
+        result = bulk_ingest(
+            conn,
+            batch,
+            chunk_entries=chunk_entries,
+            embed=embed,
+            model_name=settings.embedding_model,
+            dim=settings.embedding_dim,
+            commit=True,
+            force_reembed=force_reembed,
+        )
+        stats.inserted += result.documents_created
+        stats.updated += result.documents_updated
+        stats.skipped += result.documents_skipped
+        stats.documents_failed += result.documents_failed
+        stats.chunks_created += result.chunks_written
+        stats.embeddings_generated += result.documents_embedded + result.chunks_embedded
+        stats.embedding_failures += max(
+            0, (result.documents_written + result.chunks_written)
+            - (result.documents_embedded + result.chunks_embedded)
+        )
+        if result.embedding_error:
+            stats.add_error(f"embedding: {result.embedding_error}")
+        stats.errors.extend(result.errors)
+        if result.embedding_status != "NOT_REQUESTED":
+            stats.embedding_status = result.embedding_status
+        if progress is not None:
+            progress(number, total_batches)
+
+    stats.duration_ms = int((time.perf_counter() - started) * 1000)
     return stats
 
 

@@ -401,6 +401,24 @@ Policy: ${report.policy_version}`;
         </div>
       </section>
 
+      {report.context_pack && (
+        <section className="border-2 border-black bg-[#eaf0ff] p-4 shadow-brutal-sm">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#0055ff]">Evidence context · {report.context_pack.schema_version}</p>
+              <p className="mt-1 font-body text-xs text-[#333]">A bounded, persisted snapshot of the evidence available to this investigation.</p>
+            </div>
+            <Link to="/review-queue" className="border-2 border-black bg-[#ffcc00] px-3 py-1.5 font-mono text-[10px] font-bold text-black shadow-brutal-sm hover:bg-[#f5bd00]">Open human review queue</Link>
+          </div>
+          <div className="mt-3 grid gap-2 text-[11px] sm:grid-cols-3">
+            <div className="border border-black bg-white p-2"><span className="font-mono font-bold">HISTORICAL</span><p className="mt-1 text-[#555]">{report.context_pack.historical_evidence.length} bounded matches with source provenance</p></div>
+            <div className="border border-black bg-white p-2"><span className="font-mono font-bold">CODE</span><p className="mt-1 text-[#555]">{report.context_pack.code_context.locations.length} locations · graph {report.context_pack.code_context.graph_status.toLowerCase()}</p></div>
+            <div className="border border-black bg-white p-2"><span className="font-mono font-bold">OBSERVABILITY / RISK</span><p className="mt-1 text-[#555]">Metrics {report.context_pack.observability.status.toLowerCase()} · risk signals {report.context_pack.risk_signals.length ? report.context_pack.risk_signals[0].status.toLowerCase() : 'not supplied'}</p></div>
+          </div>
+          {report.context_pack.unknowns.length > 0 && <p className="mt-3 border-l-2 border-[#0055ff] pl-2 font-body text-[11px] text-[#333]">Unknowns: {report.context_pack.unknowns.join(' · ')}</p>}
+        </section>
+      )}
+
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         {/* Left column (7 cols) */}
         <div className="flex flex-col gap-6 xl:col-span-7">

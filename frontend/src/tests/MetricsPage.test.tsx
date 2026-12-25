@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { MetricsPage } from '@/pages/MetricsPage';
 import * as investigations from '@/services/investigations';
+import { TestAuth } from './testAuth';
 
 vi.mock('@/services/investigations', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/investigations')>();
@@ -20,7 +21,7 @@ const metricsFixture = {
 function renderMetrics() {
   return render(
     <MemoryRouter>
-      <MetricsPage />
+      <TestAuth><MetricsPage /></TestAuth>
     </MemoryRouter>
   );
 }

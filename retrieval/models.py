@@ -48,6 +48,17 @@ class Document:
     metadata: dict[str, Any] = field(default_factory=dict)
     source_modified_at: datetime | None = None
 
+    # Document taxonomy + provenance (migration 0005).
+    # document_type says WHAT the record is (BUG, COMMENT, LOG, ...);
+    # source_type says WHERE it came from; data_origin says whether it is
+    # real recorded history or generated training data.
+    document_type: str | None = None
+    data_origin: str | None = None
+    verification_status: str | None = None
+    related_bug_id: str | None = None
+    source_uri: str | None = None
+    ingest_batch: str | None = None
+
     @property
     def root_cause(self) -> str | None:
         value = self.metadata.get("root_cause")

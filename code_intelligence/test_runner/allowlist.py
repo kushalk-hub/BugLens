@@ -82,46 +82,46 @@ def _validate_path(path: str) -> tuple[bool, str]:
 def validate_test_command(command: str) -> tuple[bool, str]:
     """
     Validate a test command against the allowlist.
-    
+
     Returns:
         (is_valid, error_message): True with empty string if valid,
         False with error message if invalid.
     """
     if not command or not command.strip():
         return False, "Empty command"
-    
+
     cmd = command.strip()
-    
+
     # Check for shell metacharacters
     if _contains_shell_metachars(cmd):
         return False, "Shell metacharacters not allowed"
-    
+
     # Split into tokens
     tokens = cmd.split()
     if not tokens:
         return False, "Empty command after split"
-    
+
     # Must start with pytest
     if tokens[0] != "pytest":
         return False, "Command must start with 'pytest'"
-    
+
     # Check for dangerous flags
     for token in tokens[1:]:
         if token.startswith("--"):
             flag = token.split("=")[0]
             if flag in _DANGEROUS_FLAGS:
                 return False, f"Dangerous flag not allowed: {flag}"
-    
+
     # Validate each token
     i = 1
     while i < len(tokens):
         token = tokens[i]
-        
+
         if token.startswith("-"):
             # Flag
             if not _is_allowed_flag(token):
                 return False, f"Flag not in allowlist: {token}"
-            
+
             # Check if flag takes a value (next token is value if not flag)
             if token in {"-k", "--keyword", "--tb", "--maxfail", "-r", "--report", "--durations"}:
                 if i + 1 < len(tokens) and not tokens[i + 1].startswith("-"):
@@ -131,7 +131,7 @@ def validate_test_command(command: str) -> tuple[bool, str]:
             valid, error = _validate_path(token)
             if not valid:
                 return False, error
-        
+
         i += 1
-    
+
     return True, ""

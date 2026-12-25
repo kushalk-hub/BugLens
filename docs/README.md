@@ -22,9 +22,10 @@ All BugLens documentation lives here. Use this page as the entry point.
 
 ## Reading order for a new teammate
 
-1. [Root README](../README.md)
-2. [Team responsibilities](team/README.md) and [team workflow](team/TEAM_WORKFLOW.md)
-3. [Architecture](architecture/README.md)
-4. [Investigation workflow](workflows/investigation_workflow.md)
-5. [API contracts](api/API_CONTRACTS.md) and [database design](database/DATABASE_DESIGN.md)
-6. Your module README: `frontend/`, `backend/`, `ai/`, `retrieval/`, `code_intelligence/`, `shared/`, `database/`.
+1. [Verified context pack](CONTEXT_PACK.md) — what exists today, and which docs are stale
+2. [Root README](../README.md)
+3. [Team responsibilities](team/README.md) and [team workflow](team/TEAM_WORKFLOW.md)
+4. [Architecture](architecture/README.md)
+5. [Investigation workflow](workflows/investigation_workflow.md)
+6. [API contracts](api/API_CONTRACTS.md) and [database design](database/DATABASE_DESIGN.md)
+7. Your module README: `frontend/`, `backend/`, `ai/`, `retrieval/`, `code_intelligence/`, `shared/`, `database/`.
