@@ -1,176 +1,266 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, FileCode2, GitBranch, Info, Loader2, Network, RefreshCw, Search } from 'lucide-react';
-import { getGraphifyMeta, getGraphifyUrl, getRecentInvestigations, getReport, probeGraphify, type RecentInvestigation } from '@/services/investigations';
-import { getImpact } from '@/services/verification';
-import type { ReportResponse } from '@/types';
-import type { ImpactAnalysisResponse } from '@/services/verification';
-type GraphifyMeta = { status?: string; reason?: string; graphify_url?: string; nodes?: number; relationships?: number; generated_at?: string; schema_version?: string | null; };
+import { ApiError } from '@/services/apiClient';
+import {
+  getGraphifyGraph,
+  getGraphifyMeta,
+  getGraphifyUrl,
+  getRecentInvestigations,
+  getReport,
+  type RecentInvestigation,
+} from '@/services/investigations';
+import { getImpact, type ImpactAnalysisResponse } from '@/services/verification';
+import type { GraphifyMetaResponse, InteractiveGraphData, ReportResponse } from '@/types';
+import { InteractiveCodeGraph } from '@/components/InteractiveCodeGraph';
 import { useAuth } from '@/contexts/AuthContext';
+
+function message(error: unknown): string {
+  return error instanceof ApiError ? error.message : error instanceof Error ? error.message : String(error);
+}
 
 export function CodeGraphPage() {
   const { activeProject } = useAuth();
   const [items, setItems] = useState<RecentInvestigation[]>([]);
   const [selectedId, setSelectedId] = useState('');
-  const [search, setSearch] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [loadingArtifact, setLoadingArtifact] = useState(false);
+  const [loadingList, setLoadingList] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [meta, setMeta] = useState<GraphifyMeta | null>(null);
+  const [meta, setMeta] = useState<GraphifyMetaResponse | null>(null);
+  const [graphData, setGraphData] = useState<InteractiveGraphData | null>(null);
   const [report, setReport] = useState<ReportResponse | null>(null);
   const [impact, setImpact] = useState<ImpactAnalysisResponse | null>(null);
-  const [artifactOk, setArtifactOk] = useState<boolean | null>(null);
 
   useEffect(() => {
-    if (!activeProject) return;
-    setLoading(true);
-    getRecentInvestigations(activeProject.id)
+    let active = true;
+    setLoadingList(true);
+    getRecentInvestigations(activeProject?.id)
       .then((list) => {
+        if (!active) return;
         setItems(list);
-        if (list.length && !selectedId) setSelectedId(list[0].id);
+        if (list[0]) setSelectedId(list[0].id);
       })
-      .catch((e: any) => setError(e?.message || 'Failed to load investigations'))
-      .finally(() => setLoading(false));
+      .catch((e: unknown) => { if (active) setError(message(e)); })
+      .finally(() => { if (active) setLoadingList(false); });
+    return () => { active = false; };
   }, [activeProject?.id]);
 
-  const filtered = useMemo(() => items.filter(i => i.title.toLowerCase().includes(search.toLowerCase()) || i.id.includes(search)), [items, search]);
-  const selected = items.find(i => i.id === selectedId);
-
-  const load = async (id: string) => {
-    if (!id) return;
-    setLoadingArtifact(true); setError(''); setArtifactOk(null);
-    try {
-      const [m, r] = await Promise.all([getGraphifyMeta(id) as Promise<any>, getReport(id)]);
-      setMeta(m); setReport(r);
-      try { setImpact(await getImpact(id)); } catch { setImpact(null); }
-      if (m.status === 'READY' && m.graphify_url) {
-        const res = await probeGraphify(getGraphifyUrl(id), 30000).catch(() => null);
-        setArtifactOk(res ? res.ok : false);
-      } else {
-        setArtifactOk(false);
+  useEffect(() => {
+    if (!selectedId) { setMeta(null); setGraphData(null); setReport(null); setImpact(null); return; }
+    let active = true;
+    setLoading(true);
+    setError('');
+    Promise.allSettled([
+      getGraphifyMeta(selectedId),
+      getGraphifyGraph(selectedId),
+      getReport(selectedId),
+      getImpact(selectedId),
+    ]).then(([metaRes, graphRes, reportRes, impactRes]) => {
+      if (!active) return;
+      setMeta(metaRes.status === 'fulfilled' ? metaRes.value : null);
+      setGraphData(graphRes.status === 'fulfilled' ? graphRes.value : null);
+      setReport(reportRes.status === 'fulfilled' ? reportRes.value : null);
+      setImpact(impactRes.status === 'fulfilled' ? impactRes.value : null);
+      const failures = [metaRes, reportRes, impactRes].filter((r) => r.status === 'rejected');
+      if (failures.length === 3) {
+        setError((failures[0] as PromiseRejectedResult).reason instanceof Error
+          ? message((failures[0] as PromiseRejectedResult).reason)
+          : 'Graph artifacts unavailable for this investigation.');
       }
-    } catch (e: any) {
-      setError(e?.message || 'Failed to load code intelligence artifacts');
-      setMeta(null); setReport(null); setImpact(null);
-    } finally { setLoadingArtifact(false); }
-  };
+    }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [selectedId]);
 
-  useEffect(() => { if (selectedId) void load(selectedId); }, [selectedId]);
-
-  const locations = report?.code_locations || [];
-  const files = Array.from(new Set(locations.map(l => l.file_path).filter(Boolean)));
+  const locations = report?.code_locations ?? [];
+  const direct = impact?.direct ?? [];
+  const transitive = impact?.transitive ?? [];
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-5 animate-fade-in">
-      <div className="flex items-start justify-between gap-4 flex-wrap">
+    <div className="mx-auto max-w-7xl space-y-5 p-5 md:p-7">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-black pb-4">
         <div>
-          <h1 className="text-xl font-bold text-text-primary flex items-center gap-2"><Network className="w-5 h-5 text-accent-green" />Code Intelligence</h1>
-          <p className="text-xs text-text-muted mt-0.5">Real investigation artifacts: graphify visualization, localized code locations, and impact analysis. No demo graph data.</p>
+          <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#0055ff]">Evidence &amp; Code</div>
+          <h1 className="mt-1 font-headline text-2xl font-bold text-black">Code Dependency Graph</h1>
+          <p className="mt-1 text-xs text-[#555]">
+            Indexed Graphify relationships, localized code, and dependency impact. Only observed edges are shown.
+          </p>
         </div>
-        <button onClick={() => selectedId && load(selectedId)} className="flex items-center gap-2 text-xs px-3 py-2 rounded border border-border text-text-secondary hover:text-text-primary"><RefreshCw className={`w-3.5 h-3.5 ${loadingArtifact?'animate-spin':''}`} />Refresh</button>
+        {meta?.available && (
+          <a
+            href={getGraphifyUrl(selectedId)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="border-2 border-black bg-[#ffcc00] px-3.5 py-2 font-headline text-xs font-bold text-black shadow-brutal transition-all hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-brutal-sm"
+          >
+            Open graph artifact ↗
+          </a>
+        )}
       </div>
 
-      {error && <div className="rounded border border-red-900/40 bg-red-950/20 px-3 py-2 text-xs text-red-300 flex items-center gap-2"><AlertCircle className="w-4 h-4" />{error}</div>}
+      <div className="flex flex-wrap items-center gap-3 border-2 border-black bg-white p-3 shadow-brutal-sm">
+        <label htmlFor="graph-investigation" className="font-headline text-xs font-bold uppercase">Investigation</label>
+        <select
+          id="graph-investigation"
+          value={selectedId}
+          onChange={(e) => setSelectedId(e.target.value)}
+          disabled={loadingList || items.length === 0}
+          className="min-w-[280px] flex-1 border-2 border-black bg-[#f5f0e8] px-3 py-1.5 font-body text-xs text-black focus:outline-none"
+        >
+          <option value="">{loadingList ? 'Loading…' : items.length ? 'Select investigation' : 'No investigations available'}</option>
+          {items.map((item) => (
+            <option key={item.id} value={item.id}>{item.title} ({item.id.slice(0, 8)})</option>
+          ))}
+        </select>
+        {loading && <span className="font-mono text-xs font-bold text-[#0055ff]">LOADING…</span>}
+      </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-[320px_minmax(0,1fr)] gap-4">
-        <div className="rounded-lg border border-border bg-bg-card p-4 space-y-3">
-          <div className="text-sm font-semibold text-text-primary">Investigation</div>
-          <div className="relative">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-text-muted" />
-            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search investigations" className="w-full h-9 rounded border border-border bg-bg-base pl-8 pr-3 text-xs text-text-secondary" />
-          </div>
-          <div className="max-h-[420px] overflow-auto space-y-1">
-            {loading ? <div className="text-xs text-text-muted">Loading...</div> : filtered.map(item => (
-              <button key={item.id} onClick={() => setSelectedId(item.id)} className={`w-full text-left rounded border px-3 py-2 ${selectedId===item.id?'border-accent-green/40 bg-accent-green/5':'border-border bg-bg-elevated hover:bg-bg-hover'}`}>
-                <div className="text-xs text-text-primary truncate">{item.title}</div>
-                <div className="text-[10px] text-text-muted font-mono mt-1">{item.id.slice(0,8)} • {item.status}</div>
-              </button>
-            ))}
-            {!loading && !filtered.length && <div className="text-xs text-text-muted">No investigations found for this project.</div>}
-          </div>
+      {error && (
+        <div className="border-2 border-[#b3261e] bg-[#fdeceb] px-3 py-2 text-xs font-medium text-[#8c1d18]">{error}</div>
+      )}
+
+      {!selectedId && !loadingList && (
+        <div className="border-2 border-black bg-white p-8 text-center shadow-brutal-sm">
+          <div className="font-headline text-sm font-bold">No investigation selected</div>
+          <p className="mt-1 text-xs text-[#555]">Submit a bug first to generate indexed code relationships.</p>
+          <Link to="/submit" className="mt-4 inline-block border-2 border-black bg-[#ffcc00] px-4 py-2 font-headline text-xs font-bold shadow-brutal">Submit a bug</Link>
         </div>
+      )}
 
-        <div className="space-y-4 min-w-0">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <Stat label="Graph status" value={meta?.status || '—'} />
-            <Stat label="Nodes" value={meta?.nodes ?? '—'} />
-            <Stat label="Relationships" value={meta?.relationships ?? '—'} />
-            <Stat label="Localized files" value={files.length} />
+      {selectedId && (
+        <>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+            <Stat label="Files" value={meta ? meta.files : '—'} />
+            <Stat label="Symbols" value={meta ? meta.symbols : '—'} />
+            <Stat label="Edges" value={meta ? meta.edges : '—'} />
+            <Stat label="Direct impact" value={impact ? direct.length : '—'} />
+            <Stat label="Transitive impact" value={impact ? transitive.length : '—'} />
           </div>
 
-          <div className="rounded-lg border border-border bg-bg-card p-4">
-            <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
-              <div>
-                <div className="text-sm font-semibold text-text-primary">Graph artifact</div>
-                <div className="text-[11px] text-text-muted">{meta?.reason || (selected ? `Investigation ${selected.id.slice(0,8)}` : 'Select an investigation')}</div>
-              </div>
-              {selected && <Link to={`/investigations/${selected.id}`} className="text-xs text-accent-green hover:underline">Open investigation</Link>}
+          {meta && !meta.available && (
+            <div className="border-2 border-[#a36b00] bg-[#fff4d6] px-3 py-2 text-xs text-[#7a5000]">
+              Graph artifact unavailable: {meta.origin}. This page shows only data returned by the backend; no relationships are invented.
             </div>
-            {loadingArtifact && <div className="text-xs text-text-muted flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin"/>Loading artifact...</div>}
-            {!loadingArtifact && meta?.status === 'READY' && (
-              <div className="space-y-2">
-                {artifactOk === false && <div className="text-[11px] text-amber-300">Graphify artifact endpoint did not respond successfully. You can still open the investigation report.</div>}
-                <iframe title="Code graph artifact" src={getGraphifyUrl(selectedId)} className="w-full h-[520px] rounded border border-border bg-white" />
-              </div>
-            )}
-            {!loadingArtifact && meta && meta.status !== 'READY' && (
-              <div className="rounded border border-border bg-bg-elevated p-4 text-xs text-text-muted">
-                <div className="flex items-start gap-2"><Info className="w-4 h-4 mt-0.5 text-text-secondary" /><div>
-                  <div className="text-text-primary font-medium">Graph artifact unavailable</div>
-                  <div className="mt-1">{meta.reason || 'No graph artifact was generated for this investigation.'}</div>
-                  <div className="mt-2">This page only shows real backend-generated artifacts. Run an investigation with repository/code analysis available to generate graph data.</div>
-                </div></div>
-              </div>
-            )}
-            {!loadingArtifact && !meta && !loading && <div className="text-xs text-text-muted">Select an investigation to load real code intelligence artifacts.</div>}
-          </div>
+          )}
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div className="rounded-lg border border-border bg-bg-card p-4">
-              <div className="text-sm font-semibold text-text-primary mb-3 flex items-center gap-2"><FileCode2 className="w-4 h-4 text-accent-green"/>Localized code locations</div>
-              <div className="space-y-2 max-h-[320px] overflow-auto">
-                {locations.map((loc, i) => (
-                  <div key={i} className="rounded border border-border bg-bg-elevated p-2">
-                    <div className="text-xs text-text-primary font-mono break-all">{loc.file_path}{loc.start_line ? `:${loc.start_line}` : ''}{loc.end_line && loc.end_line !== loc.start_line ? `-${loc.end_line}` : ''}</div>
-                    <div className="text-[10px] text-text-muted mt-1">{[(loc as any).symbol_name, (loc as any).reason, (loc as any).match_reason].filter(Boolean).join(' • ') || 'Localized by investigation'}</div>
-                  </div>
-                ))}
-                {!locations.length && <div className="text-xs text-text-muted">No code locations were produced for this investigation.</div>}
+          {impact && (
+            <div className="border-2 border-black bg-white p-4 shadow-brutal-sm">
+              <div className="font-headline text-sm font-bold">Impact provenance</div>
+              <div className="mt-2 grid gap-2 font-mono text-[11px] text-[#4a4a4a] sm:grid-cols-2">
+                <div>REPO: <span className="font-bold text-black">{impact.repo}</span></div>
+                <div>GRAPH VERSION: <span className="font-bold text-black">{impact.graph_version || '—'}</span></div>
               </div>
-            </div>
-
-            <div className="rounded-lg border border-border bg-bg-card p-4">
-              <div className="text-sm font-semibold text-text-primary mb-3 flex items-center gap-2"><GitBranch className="w-4 h-4 text-accent-green"/>Impact analysis</div>
-              {impact ? (
-                <div className="space-y-3 text-xs">
-                  <div className="text-text-muted">Status: <span className="text-text-primary">{impact.status}</span> • Changed files: {impact.changed_files.length}</div>
-                  <div>
-                    <div className="text-[10px] text-text-muted mb-1">Candidate changed files</div>
-                    <div className="space-y-1 max-h-[120px] overflow-auto">{impact.changed_files.map((f,i)=><div key={i} className="font-mono text-[11px] text-text-secondary break-all">{f}</div>)}{!impact.changed_files.length && <div className="text-text-muted">None</div>}</div>
-                  </div>
-                  <div>
-                    <div className="text-[10px] text-text-muted mb-1">Impacted tests</div>
-                    <div className="space-y-1 max-h-[120px] overflow-auto">{impact.impacted_tests.map((t,i)=><div key={i} className="font-mono text-[11px] text-text-secondary break-all">{t}</div>)}{!impact.impacted_tests.length && <div className="text-text-muted">No impacted tests identified.</div>}</div>
-                  </div>
-                  {impact.reasons?.length > 0 && <div className="text-[11px] text-text-muted">{impact.reasons.join(' ')}</div>}
+              {impact.disclaimer && (
+                <div className="mt-3 border-l-4 border-[#ffcc00] bg-[#f5f0e8] px-3 py-2 text-xs text-[#4a4a4a]">
+                  {impact.disclaimer}
                 </div>
-              ) : (
-                <div className="text-xs text-text-muted">Impact analysis unavailable for this investigation (may require repository mapping or analysis artifacts).</div>
               )}
             </div>
+          )}
+
+          {graphData ? (
+            <section className="border-2 border-black bg-white p-4 shadow-brutal-sm">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b-2 border-black pb-2">
+                <h2 className="font-headline text-sm font-bold">Interactive dependency graph</h2>
+                <span className="font-mono text-[10px] text-[#555]">
+                  schema={graphData.schema || 'unknown'}
+                  {graphData.truncated ? ' · truncated' : ''}
+                </span>
+              </div>
+              <InteractiveCodeGraph
+                data={graphData}
+                impactEdges={[...direct, ...transitive]}
+                affectedTests={impact?.affected_tests ?? []}
+                locations={locations}
+              />
+            </section>
+          ) : (
+            <div className="border-2 border-[#a36b00] bg-[#fff4d6] px-3 py-2 text-xs text-[#7a5000]">
+              Interactive graph data is not available yet; use “Open graph artifact ↗” for the rendered HTML or wait for artifact generation.
+            </div>
+          )}
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Panel title="Localized code locations" count={locations.length}>
+              <div className="max-h-[380px] space-y-2 overflow-auto">
+                {locations.map((loc, i) => (
+                  <div key={i} className="border-2 border-black bg-[#f5f0e8] p-2.5">
+                    <div className="break-all font-mono text-xs font-bold text-black">
+                      {loc.file_path}{loc.start_line ? `:${loc.start_line}` : ''}
+                      {loc.end_line && loc.end_line !== loc.start_line ? `-${loc.end_line}` : ''}
+                    </div>
+                    <div className="mt-1 text-[11px] text-[#555]">
+                      {[loc.symbol, loc.reason].filter(Boolean).join(' · ') || 'Localized by investigation'}
+                    </div>
+                  </div>
+                ))}
+                {!locations.length && <p className="text-xs text-[#555]">No code locations were produced for this investigation.</p>}
+              </div>
+            </Panel>
+
+            <Panel title="Direct dependency edges" count={direct.length}>
+              <div className="max-h-[380px] space-y-2 overflow-auto">
+                {direct.map((edge, i) => (
+                  <EdgeRow key={i} edge={edge} />
+                ))}
+                {!direct.length && <p className="text-xs text-[#555]">No direct dependency edges observed.</p>}
+              </div>
+            </Panel>
+
+            <Panel title="Transitive dependency edges" count={transitive.length}>
+              <div className="max-h-[380px] space-y-2 overflow-auto">
+                {transitive.map((edge, i) => (
+                  <EdgeRow key={i} edge={edge} />
+                ))}
+                {!transitive.length && <p className="text-xs text-[#555]">No transitive dependency edges observed.</p>}
+              </div>
+            </Panel>
+
+            <Panel title="Affected tests" count={impact?.affected_tests.length ?? 0}>
+              <div className="max-h-[380px] space-y-2 overflow-auto">
+                {(impact?.affected_tests ?? []).map((test, i) => (
+                  <div key={i} className="border border-black bg-[#f5f0e8] px-2.5 py-1.5 font-mono text-[11px] break-all">{test}</div>
+                ))}
+                {!impact?.affected_tests.length && (
+                  <p className="text-xs text-[#555]">No affected tests identified by the indexed graph.</p>
+                )}
+              </div>
+            </Panel>
           </div>
-        </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string | number }) {
+  return (
+    <div className="border-2 border-black bg-white p-3 shadow-brutal-sm">
+      <div className="font-mono text-[10px] font-bold uppercase text-[#666]">{label}</div>
+      <div className="mt-1 font-headline text-xl font-bold text-black">{value}</div>
+    </div>
+  );
+}
+
+function Panel({ title, count, children }: { title: string; count: number; children: React.ReactNode }) {
+  return (
+    <section className="border-2 border-black bg-white p-4 shadow-brutal-sm">
+      <div className="mb-3 flex items-center justify-between border-b-2 border-black pb-2">
+        <h2 className="font-headline text-sm font-bold">{title}</h2>
+        <span className="border-2 border-black bg-[#ffcc00] px-2 py-0.5 font-mono text-[11px] font-bold">{count}</span>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function EdgeRow({ edge }: { edge: { src: string; dst: string; edge_type: string; depth: number; source: string } }) {
+  return (
+    <div className="border border-black bg-[#f5f0e8] p-2.5">
+      <div className="break-all font-mono text-[11px] text-black">{edge.src} → {edge.dst}</div>
+      <div className="mt-1 flex flex-wrap gap-2 font-mono text-[10px] text-[#555]">
+        <span className="border border-black bg-white px-1.5">{edge.edge_type}</span>
+        <span>depth={edge.depth}</span>
+        <span>source={edge.source}</span>
       </div>
     </div>
   );
 }
-
-function Stat({ label, value }: { label: string; value: any }) {
-  return (
-    <div className="rounded-lg border border-border bg-bg-card p-3">
-      <div className="text-[10px] uppercase tracking-wide text-text-muted">{label}</div>
-      <div className="mt-1 text-lg font-semibold text-text-primary">{String(value ?? '—')}</div>
-    </div>
-  );
-}
-

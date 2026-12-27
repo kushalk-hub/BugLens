@@ -2,6 +2,7 @@
 
 import pytest
 import sys
+from pathlib import Path
 
 
 def test_protocol_contract_shape():
@@ -28,13 +29,13 @@ def test_openhands_adapter_refuses_on_py311():
         OpenHandsPatchAgent()
 
 
-def test_build_patch_agent_defaults_to_smolagents():
-    """build_patch_agent should default to smolagents."""
+def test_build_patch_agent_defaults_to_offline_heuristic():
+    """Default patch agent must be offline (no hosted LLM by default)."""
+    from code_intelligence.patch_agent.heuristic_adapter import HeuristicPatchAgent
     from code_intelligence.patch_agent.protocol import build_patch_agent
 
     agent = build_patch_agent()
-    from code_intelligence.patch_agent.smolagents_adapter import SmolagentsPatchAgent
-    assert isinstance(agent, SmolagentsPatchAgent)
+    assert isinstance(agent, HeuristicPatchAgent)
 
 
 def test_build_patch_agent_explicit_smolagents():
@@ -80,3 +81,15 @@ def test_smolagents_adapter_instantiates():
         if "smolagents not installed" in str(e):
             pytest.skip("smolagents not installed")
         raise
+
+
+def test_smolagents_workspace_path_rejects_traversal(tmp_path: Path):
+    from code_intelligence.patch_agent.smolagents_adapter import _safe_workspace_path
+
+    root = tmp_path / "workspace"
+    root.mkdir()
+    assert _safe_workspace_path(root, "src/main.py") == root / "src" / "main.py"
+    with pytest.raises(ValueError, match="Path traversal"):
+        _safe_workspace_path(root, "../outside.txt")
+    with pytest.raises(ValueError, match="Absolute paths"):
+        _safe_workspace_path(root, str(tmp_path / "outside.txt"))

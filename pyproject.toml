@@ -17,6 +17,9 @@ dependencies = [
     "httpx>=0.27",
     "pwdlib[argon2]>=0.2.1",
     "email-validator>=2.1",
+    "transformers>=4.40",
+    "torch>=2.2",
+    "prometheus-client>=0.20",
 ]
 
 [project.optional-dependencies]
@@ -25,7 +28,7 @@ db = [
     "psycopg[binary]>=3.1",
     "pgvector>=0.2.5",
 ]
-# Embeddings (pulls torch; install only when needed)
+# Embeddings (sentence-transformers; install only when needed)
 ml = [
     "sentence-transformers>=2.6",
     "numpy>=1.26",

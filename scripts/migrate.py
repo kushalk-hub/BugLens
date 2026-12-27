@@ -70,7 +70,7 @@ def migrate(conn: psycopg.Connection, *, check: bool = False) -> list[str]:
     if not _has_baseline(conn):
         if check:
             return ["database/schema.sql"]
-        conn.execute(SCHEMA_PATH.read_text(encoding="utf-8"))
+        conn.execute(SCHEMA_PATH.read_text(encoding="utf-8-sig"))
         conn.commit()
         performed.append("database/schema.sql")
         # schema.sql already contains every committed migration's effect.
@@ -85,7 +85,7 @@ def migrate(conn: psycopg.Connection, *, check: bool = False) -> list[str]:
         if check:
             performed.append(f"database/migrations/{path.name}")
             continue
-        conn.execute(path.read_text(encoding="utf-8"))
+        conn.execute(path.read_text(encoding="utf-8-sig"))
         _record(conn, path.name)
         performed.append(f"database/migrations/{path.name}")
     return performed

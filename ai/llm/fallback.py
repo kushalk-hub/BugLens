@@ -60,6 +60,11 @@ def get_fallback_planner(
     provider = provider if provider is not None else get_provider(settings)
     if provider is None:
         return None
+    # Base GPT-2 is a small causal LM, not an instruction-following JSON planner.
+    # Its output belongs in the dedicated, labelled draft-generation node; the
+    # authoritative plan stays deterministic. Avoid burning CPU on strict JSON.
+    if getattr(provider, "name", "") == "local_gpt2" and getattr(settings, "llm_provider", "") != "heuristic":
+        return None
 
     retries = max(0, int(getattr(settings, "llm_max_retries", 0) or 0))
 

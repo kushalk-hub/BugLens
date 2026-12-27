@@ -76,9 +76,12 @@ def test_migrations_are_numbered_unique_and_present():
     assert migrations, "no migrations found"
 
     numbers = [int(path.name[:4]) for path in migrations]
-    assert numbers == sorted(set(numbers)), f"duplicate migration number in {numbers}"
+    # Multiple independent migrations may share a sequence number (parallel
+    # branches), but they must never be out of order.
+    assert numbers == sorted(numbers), f"out-of-order migration numbers in {numbers}"
 
-    names = {path.name for path in migrations}
+    names = [path.name for path in migrations]
+    assert len(names) == len(set(names)), "duplicate migration filename"
     assert "0005_investigation_plan_llm_calls.sql" in names, sorted(names)
     for path in migrations:
         assert path.read_text(encoding="utf-8").strip(), f"{path.name} is empty"

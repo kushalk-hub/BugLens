@@ -11,8 +11,6 @@ from ai.llm import fallback
 from ai.llm.providers import (
     LLMProvider,
     LLMResult,
-    OllamaProvider,
-    OpenRouterProvider,
     ProviderError,
     get_provider,
 )
@@ -66,20 +64,9 @@ VALID_PLAN_JSON = (
 def test_get_provider_selects_by_name_and_guards_missing_key() -> None:
     assert get_provider(_settings(llm_provider="heuristic")) is None
     assert get_provider(_settings(llm_provider="openrouter")) is None
+    assert get_provider(_settings(llm_provider="openrouter", openrouter_api_key="sk-test")) is None
+    assert get_provider(_settings(llm_provider="ollama")) is None
     assert get_provider(_settings(llm_provider="mystery")) is None
-
-    openrouter = get_provider(
-        _settings(llm_provider="openrouter", openrouter_api_key="sk-test")
-    )
-    assert isinstance(openrouter, OpenRouterProvider)
-
-    ollama = get_provider(_settings(llm_provider="ollama"))
-    assert isinstance(ollama, OllamaProvider)
-
-
-def test_openrouter_requires_key() -> None:
-    with pytest.raises(ValueError):
-        OpenRouterProvider("", "model")
 
 
 # --------------------------------------------------------------------------- client

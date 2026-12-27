@@ -5,8 +5,8 @@ import { request } from '@/services/apiClient';
 type AnyObj = Record<string, any>;
 
 function badge(category: string) {
-  if (category === 'high') return 'text-red-300 border-red-900/40 bg-red-950/20';
-  if (category === 'medium') return 'text-amber-300 border-amber-800/40 bg-amber-950/20';
+  if (category === 'high') return 'text-[#8c1d18] border-[#b3261e] bg-[#fdeceb]';
+  if (category === 'medium') return 'text-[#7a5000] border-[#a36b00] bg-[#fff4d6]';
   return 'text-accent-green border-accent-green/30 bg-accent-green/10';
 }
 
@@ -40,12 +40,12 @@ export function ReleaseRiskPage() {
         <button onClick={load} className="flex items-center gap-2 text-xs px-3 py-2 rounded border border-border text-text-secondary hover:text-text-primary"><RefreshCw className="w-3.5 h-3.5" />Refresh</button>
       </div>
 
-      <div className="flex items-start gap-2 rounded-md border border-amber-800/40 bg-amber-950/20 px-3 py-2.5 text-[11px] text-amber-300">
+      <div className="flex items-start gap-2 rounded-md border border-[#a36b00] bg-[#fff4d6] px-3 py-2.5 text-[11px] text-[#7a5000]">
         <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
         <span>{data?.disclaimer || 'This score is a transparent rule-based heuristic derived from recorded investigation evidence. It is not a statistical probability of failure.'}</span>
       </div>
 
-      {error && <div className="rounded border border-red-900/40 bg-red-950/20 px-3 py-2 text-xs text-red-300">{error}</div>}
+      {error && <div className="rounded border border-[#b3261e] bg-[#fdeceb] px-3 py-2 text-xs text-[#8c1d18]">{error}</div>}
       {loading && <div className="text-xs text-text-muted">Loading risk assessment...</div>}
 
       {data && (

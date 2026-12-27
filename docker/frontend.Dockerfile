@@ -8,7 +8,7 @@
 #
 # No secrets are baked in: VITE_API_BASE_URL is injected at runtime.
 # ---------------------------------------------------------------------------
-FROM node:20-alpine
+FROM node:22-alpine
 
 WORKDIR /app
 

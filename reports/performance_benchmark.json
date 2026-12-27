@@ -1,0 +1,88 @@
+{
+  "measured_at": "2026-12-27T19:32:12.09159+05:30",
+  "host": "13th Gen Intel(R) Core(TM) i5-13420H, 8 cores/12 logical, 16 GB RAM",
+  "gpt2_local": {
+    "model_path": "C:\\Users\\kusha\\.cache\\huggingface\\hub\\models--gpt2\\snapshots\\607a30d783dfa663caf39e06633721c8d4cfcd7e",
+    "device": "cpu",
+    "provider_creation_ms": 21.9,
+    "model_load_ms": 24436.1,
+    "timeout_seconds": 90.0,
+    "first_draft_generation_ms": 6185.3,
+    "warm_draft_generation_ms": 4724.1,
+    "status": "GENERATED",
+    "provider_reported_latency_ms": 6154.1,
+    "prompt_tokens": 158,
+    "completion_tokens": 160,
+    "peak_process_rss_mb": 1044.9
+  },
+  "live_api": {
+    "api_base": "http://127.0.0.1:8000/api/v1",
+    "health": {
+      "ms": 25.8,
+      "components": {
+        "database": "ok",
+        "llm": "configured"
+      }
+    },
+    "duplicate_detection": {
+      "ms": 77546.5,
+      "candidates": 5
+    },
+    "historical_retrieval": {
+      "ms": 2746.2,
+      "results": 10,
+      "embedding_backend": "pgvector+sentence-transformers/all-MiniLM-L6-v2"
+    },
+    "observability_overview": {
+      "ms": 287.4,
+      "mode": "live"
+    },
+    "concurrent_duplicate_detection": {
+      "requests": 4,
+      "workers": 4,
+      "total_ms": 5697.5,
+      "request_latencies_ms": [
+        5695.1,
+        4124.7,
+        4506.9,
+        4484.6
+      ]
+    },
+    "graphify_generation": {
+      "api_ms": 98.3,
+      "status_code": 200,
+      "nodes": 117,
+      "edges": 177,
+      "count": 1,
+      "sum_seconds": 13.13208816399856
+    },
+    "complete_investigation": {
+      "investigation_id": "85035a72-4a9b-4d6c-bbad-9c7b9edb937b",
+      "status": "COMPLETED",
+      "total_ms": 58695.4,
+      "gpt2_status": "GENERATED",
+      "gpt2_latency_ms": null,
+      "workflow_trace_nodes": 9,
+      "history_matches": 10
+    },
+    "fix_verification": {
+      "propose_ms": 388.7,
+      "verify_ms": 4226.0,
+      "verdict": "VERIFIED",
+      "baseline_ms": 6233,
+      "candidate_ms": 1383,
+      "baseline_outcome": "PASSED",
+      "candidate_outcome": "PASSED"
+    },
+    "container_memory_snapshot": {
+      "buglens1-backend-1": "599.2MiB / 4GiB",
+      "buglens1-docker-socket-proxy-1": "24.32MiB / 7.577GiB",
+      "buglens1-alloy-1": "96.24MiB / 7.577GiB",
+      "buglens1-frontend-1": "212.3MiB / 7.577GiB",
+      "buglens1-loki-1": "123.4MiB / 7.577GiB",
+      "buglens1-prometheus-1": "76.55MiB / 7.577GiB",
+      "buglens1-crashlab-1": "46.6MiB / 7.577GiB",
+      "buglens1-postgres-1": "936.7MiB / 7.577GiB"
+    }
+  }
+}

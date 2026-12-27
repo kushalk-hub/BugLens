@@ -96,13 +96,31 @@ def upsert_edges(
                 continue
             dst_id = dst_row[0]
 
+            # Idempotent per graph_version without assuming a unique constraint
+            # exists on (src_id, edge_type, dst_id) — live deployments may lack one.
             cur.execute(
                 """
                 INSERT INTO code_edges (src_id, edge_type, dst_id, source, graph_version, confidence, evidence_id)
-                VALUES (%s, %s, %s, %s, %s, %s, %s)
-                ON CONFLICT (src_id, edge_type, dst_id) DO NOTHING
+                SELECT %s, %s, %s, %s, %s, %s, %s
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM code_edges
+                    WHERE src_id = %s AND edge_type = %s AND dst_id = %s
+                      AND graph_version = %s
+                )
                 """,
-                (src_id, edge.edge_type, dst_id, edge.source, graph_version, edge.confidence, edge.evidence_id),
+                (
+                    src_id,
+                    edge.edge_type,
+                    dst_id,
+                    edge.source,
+                    graph_version,
+                    edge.confidence,
+                    edge.evidence_id,
+                    src_id,
+                    edge.edge_type,
+                    dst_id,
+                    graph_version,
+                ),
             )
 
 

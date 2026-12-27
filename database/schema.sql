@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS investigations (
     status              text NOT NULL DEFAULT 'PENDING'
                         CHECK (status IN ('PENDING','RUNNING','COMPLETED','BLOCKED','FAILED','NEEDS_REVIEW')),
     verification_status text
-                        CHECK (verification_status IS NULL OR verification_status IN ('VERIFIED','NOT_VERIFIED','NEEDS_REVIEW')),
+                        CHECK (verification_status IS NULL OR verification_status IN ('VERIFIED','NOT_VERIFIED','NEEDS_REVIEW','BLOCKED')),
     repo_url            text,
     commit_sha          text,
     run_error           text,

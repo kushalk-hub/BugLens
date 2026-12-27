@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import subprocess
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Optional
@@ -154,6 +155,37 @@ def build_pr_body(
     return "\n".join(parts)
 
 
+class DraftPRExecutionError(RuntimeError):
+    """Redacted error raised when GitHub draft PR creation fails.
+
+    Never carries subprocess stdout/stderr, command lines or token values.
+    """
+
+
+def validate_target_repo(target_repo: str) -> str:
+    """Allow only GitHub ``owner/repo`` HTTPS targets (optional allowlist)."""
+    import os
+    import re
+
+    cleaned = target_repo.strip().rstrip("/")
+    if cleaned.endswith(".git"):
+        cleaned = cleaned[:-4]
+    match = re.fullmatch(
+        r"https://github\.com/(?P<owner>[A-Za-z0-9_.-]+)/(?P<repo>[A-Za-z0-9_.-]+)",
+        cleaned,
+    )
+    if not match:
+        raise ValueError("Only https://github.com/<owner>/<repo> target repositories are allowed.")
+    slug = f"{match.group('owner')}/{match.group('repo')}"
+    allowlist = os.getenv("BUGLENS_DRAFT_PR_ALLOWED_REPOS", "").strip()
+    if not allowlist:
+        raise ValueError("A GitHub repository allowlist must be configured.")
+    allowed = {x.strip().lower() for x in allowlist.split(",") if x.strip()}
+    if slug.lower() not in allowed:
+        raise ValueError("Target repository is not in the configured allowlist.")
+    return slug
+
+
 def open_draft_pr(
     target_repo: str,
     branch: str,
@@ -165,63 +197,94 @@ def open_draft_pr(
     Open a draft PR on GitHub using `gh` CLI.
 
     The PR is ALWAYS opened with `--draft` flag. BugLens never merges.
+    Git authentication uses a process-scoped temporary git config (never
+    ``--global``), and no subprocess output is echoed back to API clients.
     """
-    # Apply patch to a temp branch
+    import os
+    import re
+
+    slug = validate_target_repo(target_repo)
+    if not re.fullmatch(r"buglens/[A-Za-z0-9._-]+", branch):
+        raise ValueError("Invalid branch name.")
+    patch_file = Path(patch_path).resolve()
+    if not patch_file.is_file() or patch_file.stat().st_size > 1_048_576:
+        raise ValueError("Patch file is unavailable or exceeds the 1 MiB limit.")
+    patch_text = patch_file.read_text(encoding="utf-8")
+    if not patch_text or not patch_text.endswith("\n") or "diff --git " not in patch_text:
+        raise ValueError("Patch must be a non-empty unified diff with a final newline.")
+
+    env = os.environ.copy()
+    # GH_TOKEN/GITHUB_TOKEN enable non-interactive auth in CI/containers.
+    token = (env.get("GH_TOKEN") or env.get("GITHUB_TOKEN") or "").strip()
+    if token and not env.get("GH_TOKEN"):
+        env["GH_TOKEN"] = token
+
+    def run(cmd: list[str], *, cwd: Path | None = None, check: bool = True):
+        # Redact any token from captured output before it can enter an exception.
+        result = subprocess.run(
+            cmd, cwd=cwd, capture_output=True, text=True, env=env, timeout=300
+        )
+        if check and result.returncode != 0:
+            raise DraftPRExecutionError(
+                f"GitHub operation failed ({cmd[0]} {cmd[1] if len(cmd) > 1 else ''}, exit {result.returncode})."
+            )
+        return result
+
     with tempfile.TemporaryDirectory() as tmpdir:
         repo_path = Path(tmpdir) / "repo"
-        # Clone target repo
-        result = subprocess.run(
-            ["git", "clone", target_repo, str(repo_path)],
-            capture_output=True, text=True, check=True,
+        # Isolated git config file; no modification of the global/home git config.
+        git_config = Path(tmpdir) / "gitconfig"
+        env["GIT_CONFIG_GLOBAL"] = str(git_config)
+        env["GIT_TERMINAL_PROMPT"] = "0"
+        if token:
+            # Reads GH_TOKEN from env on demand; token never written to disk or URL.
+            helper = '!f() { echo "username=x-access-token"; echo "password=$GH_TOKEN"; }; f'
+            subprocess.run(
+                ["git", "config", "--file", str(git_config), "credential.helper", helper],
+                capture_output=True, text=True, env=env, timeout=30, check=False,
+            )
+        subprocess.run(
+            ["git", "config", "--file", str(git_config), "user.email", "buglens-bot@users.noreply.github.com"],
+            capture_output=True, text=True, env=env, timeout=30, check=False,
+        )
+        subprocess.run(
+            ["git", "config", "--file", str(git_config), "user.name", "BugLens Bot"],
+            capture_output=True, text=True, env=env, timeout=30, check=False,
         )
 
-        # Apply patch
-        result = subprocess.run(
-            ["git", "apply", patch_path],
-            cwd=repo_path, capture_output=True, text=True, check=True,
-        )
+        # Clone target repo (prefer gh for private repos / token auth, fall back to git clone).
+        cloned = False
+        if token:
+            r = run(["gh", "repo", "clone", slug, str(repo_path)], check=False)
+            cloned = (r.returncode == 0)
+        if not cloned:
+            run(["git", "clone", f"https://github.com/{slug}.git", str(repo_path)])
 
-        # Create branch
-        result = subprocess.run(
-            ["git", "checkout", "-b", branch],
-            cwd=repo_path, capture_output=True, text=True, check=True,
-        )
+        run(["git", "apply", "--check", str(patch_file)], cwd=repo_path)
+        run(["git", "apply", str(patch_file)], cwd=repo_path)
+        run(["git", "diff", "--check"], cwd=repo_path)
+        run(["git", "checkout", "-b", branch], cwd=repo_path)
+        run(["git", "add", "-A"], cwd=repo_path)
+        run(["git", "commit", "-m", f"BugLens AI fix: {title}"], cwd=repo_path)
+        run(["git", "push", "origin", branch], cwd=repo_path)
 
-        # Commit changes
-        result = subprocess.run(
-            ["git", "add", "-A"],
-            cwd=repo_path, capture_output=True, text=True, check=True,
-        )
-        result = subprocess.run(
-            ["git", "commit", "-m", f"BugLens AI fix: {title}"],
-            cwd=repo_path, capture_output=True, text=True, check=True,
-        )
-
-        # Push branch
-        result = subprocess.run(
-            ["git", "push", "origin", branch],
-            cwd=repo_path, capture_output=True, text=True, check=True,
-        )
-
-        # Create draft PR
-        result = subprocess.run(
+        result = run(
             ["gh", "pr", "create", "--draft", "--title", title, "--body", body, "--base", "main", "--head", branch],
-            cwd=repo_path, capture_output=True, text=True, check=True,
+            cwd=repo_path,
         )
 
-        # Parse PR URL and number from output
         output = result.stdout.strip()
         pr_url = ""
         pr_number = 0
         for line in output.split("\n"):
             if "github.com" in line and "/pull/" in line:
                 pr_url = line.strip()
-                # Extract PR number
-                import re
                 match = re.search(r"/pull/(\d+)", line)
                 if match:
                     pr_number = int(match.group(1))
                 break
+        if not pr_url or not pr_number:
+            raise DraftPRExecutionError("GitHub did not return a draft PR URL.")
 
     return DraftPRResult(
         pr_url=pr_url,

@@ -93,3 +93,28 @@ def test_logout_revokes_session(auth_client):
     logout = auth_client.post("/api/v1/auth/logout", headers={"X-CSRF-Token": csrf})
     assert logout.status_code == 204
     assert auth_client.get("/api/v1/auth/me").status_code == 401
+
+
+def test_viewer_cannot_create_investigation_in_project(auth_client, auth_repository):
+    owner_login = _login(auth_client)
+    csrf = owner_login.json()["csrf_token"]
+    auth_client.headers.update({"X-CSRF-Token": csrf})
+    project_response = auth_client.post(
+        "/api/v1/projects", json={"name": "Viewer project", "slug": "viewer-project"}
+    )
+    project_id = project_response.json()["id"]
+    viewer = auth_repository.create_user(
+        "create-viewer@example.com", "Create Viewer", hash_password("viewer-password-long-enough")
+    )
+    auth_repository.add_member(project_id, viewer.id, ProjectRole.VIEWER)
+    auth_client.post("/api/v1/auth/logout", headers={"X-CSRF-Token": csrf})
+    login = _login(
+        auth_client, email="create-viewer@example.com", password="viewer-password-long-enough"
+    )
+    auth_client.headers.update({"X-CSRF-Token": login.json()["csrf_token"]})
+
+    response = auth_client.post(
+        "/api/v1/investigations",
+        json={"title": "Forbidden", "description": "viewer attempt", "project_id": project_id},
+    )
+    assert response.status_code == 403

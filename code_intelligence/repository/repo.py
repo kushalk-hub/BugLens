@@ -73,7 +73,15 @@ def checkout_revision(handle: RepositoryHandle, sha: str) -> Path:
     import tarfile
     import io
     with tarfile.open(fileobj=io.BytesIO(result.stdout), mode="r|") as tar:
-        tar.extractall(overlay_root)
+        tar.extractall(overlay_root, filter="data")
+
+    # Initialize git in the overlay so it is a valid git repository for
+    # patch application and the allowlisted test runner.
+    subprocess.run(["git", "init"], cwd=str(overlay_root), check=True, capture_output=True)
+    subprocess.run(["git", "config", "user.name", "BugLens"], cwd=str(overlay_root), check=True, capture_output=True)
+    subprocess.run(["git", "config", "user.email", "bot@buglens.dev"], cwd=str(overlay_root), check=True, capture_output=True)
+    subprocess.run(["git", "add", "-A"], cwd=str(overlay_root), check=True, capture_output=True)
+    subprocess.run(["git", "commit", "--allow-empty", "-m", f"revision-{sha}"], cwd=str(overlay_root), check=True, capture_output=True)
 
     # Return the overlay path
     handle.worktree_root = overlay_root

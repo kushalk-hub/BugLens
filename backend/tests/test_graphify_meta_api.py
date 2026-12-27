@@ -141,6 +141,7 @@ def test_real_graphify_page_is_served_and_counted(monkeypatch):
     assert not (Path(FIXTURE) / "graphify-out").exists()
 
 
+@requires_cli
 def test_graphify_report_route_serves_the_graphify_highlights(monkeypatch):
     """The highlights panel shows Graphify's own report, not a BugLens restatement."""
     monkeypatch.setenv("SAMPLE_REPO_PATH", FIXTURE)

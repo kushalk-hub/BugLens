@@ -39,20 +39,40 @@ def analyze_impact(
     Returns:
         ImpactReport with direct (depth 1) and transitive (depth 2+) impacts
     """
-    # Load all edges for this repo and version
-    edges = load_edges(conn, repo, graph_version)
-
-    # Build reverse adjacency list: dst -> list of (src, edge)
-    reverse_adj: dict[str, list[tuple[str, ImpactEdge]]] = defaultdict(list)
-    for edge in edges:
-        # We need to map node IDs to keys - load_nodes_by_keys would help
-        # For now, we'll use the keys directly
-        # Note: load_edges returns edges with node IDs, we need to resolve them
-        pass
-
-    # Since we need to resolve IDs to keys, let's use a different approach
-    # We'll query the database directly with joins
     return _analyze_impact_sql(conn, repo, changed_symbols, graph_version, max_depth)
+
+
+def _resolve_changed_symbols(
+    conn: psycopg.Connection,
+    repo: str,
+    changed_symbols: list[str],
+) -> list[str]:
+    """Expand file paths / repo-prefixed references to indexed code node keys."""
+    with conn.cursor() as cur:
+        cur.execute("SELECT DISTINCT key FROM code_nodes WHERE repo = %s", (repo,))
+        known_keys = {row[0] for row in cur.fetchall()}
+
+    resolved: set[str] = set()
+    prefix = f"{repo}/"
+    for symbol in changed_symbols:
+        candidate = symbol.strip()
+        if not candidate:
+            continue
+        bases = [candidate]
+        if candidate.startswith(prefix):
+            bases.append(candidate[len(prefix):])
+        matched = False
+        for base in bases:
+            if base in known_keys:
+                resolved.add(base)
+                matched = True
+            for key in known_keys:
+                if key.startswith(base + "::") or key.startswith(base + "/"):
+                    resolved.add(key)
+                    matched = True
+        if not matched:
+            resolved.add(candidate)
+    return sorted(resolved)
 
 
 def _analyze_impact_sql(
@@ -73,57 +93,69 @@ def _analyze_impact_sql(
         )
 
     cap_depth = min(max_depth, 3)  # Cap at 3 as per PHASE2 §8
+    changed_symbols = _resolve_changed_symbols(conn, repo, changed_symbols)
 
     with conn.cursor(row_factory=dict_row) as cur:
         # Build placeholders for changed symbols
         placeholders = ",".join(["%s"] * len(changed_symbols))
 
-        # Recursive CTE for reverse traversal (dependents of changed nodes)
+        # Bidirectional BFS over the indexed graph for one graph_version:
+        # callers (reverse edges) and callees/imports (forward edges) are both
+        # potential regression surfaces. `visited` prevents cycles.
         query = f"""
         WITH RECURSIVE impact_traversal AS (
-            -- Base case: changed nodes themselves
             SELECT
-                n.id as node_id,
-                n.key as node_key,
-                n.kind as node_kind,
-                0 as depth,
-                n.key as root_key
+                n.id AS node_id,
+                n.key AS node_key,
+                0 AS depth,
+                n.key AS root_key,
+                ARRAY[n.id] AS visited,
+                NULL::text AS edge_type,
+                NULL::text AS source,
+                NULL::double precision AS confidence,
+                NULL::text AS graph_version,
+                NULL::text AS evidence_id
             FROM code_nodes n
             WHERE n.repo = %s AND n.key IN ({placeholders})
 
             UNION ALL
 
-            -- Recursive case: find nodes that depend on current level
             SELECT
-                n.id as node_id,
-                n.key as node_key,
-                n.kind as node_kind,
-                it.depth + 1 as depth,
-                it.root_key
+                n.id AS node_id,
+                n.key AS node_key,
+                it.depth + 1 AS depth,
+                it.root_key,
+                it.visited || n.id,
+                e.edge_type,
+                e.source,
+                e.confidence,
+                e.graph_version,
+                e.evidence_id::text
             FROM impact_traversal it
-            JOIN code_edges e ON e.dst_id = it.node_id
-            JOIN code_nodes n ON n.id = e.src_id
+            JOIN code_edges e
+              ON e.graph_version = %s
+             AND (e.dst_id = it.node_id OR e.src_id = it.node_id)
+            JOIN code_nodes n
+              ON n.id = CASE WHEN e.dst_id = it.node_id THEN e.src_id ELSE e.dst_id END
             WHERE n.repo = %s
-              AND e.graph_version = %s
               AND it.depth < %s
+              AND NOT (n.id = ANY(it.visited))
         )
-        SELECT
-            it.node_key,
-            it.root_key,
-            e.edge_type,
-            e.source,
-            e.confidence,
-            e.graph_version,
-            e.evidence_id,
-            it.depth
-        FROM impact_traversal it
-        JOIN code_edges e ON e.dst_id = it.node_id
-        JOIN code_nodes src ON src.id = e.src_id
-        WHERE it.depth > 0
-        ORDER BY it.depth, it.node_key
+        SELECT DISTINCT
+            node_key,
+            root_key,
+            edge_type,
+            source,
+            confidence,
+            graph_version,
+            evidence_id,
+            depth
+        FROM impact_traversal
+        WHERE depth > 0
+        ORDER BY depth, node_key
         """
 
-        params = [repo] + changed_symbols + [repo, graph_version, cap_depth]
+        params = [repo] + changed_symbols + [graph_version, repo, cap_depth]
         cur.execute(query, params)
         rows = cur.fetchall()
 
@@ -133,8 +165,8 @@ def _analyze_impact_sql(
 
     for row in rows:
         edge = ImpactEdge(
-            src=row["node_key"],
-            dst=row["root_key"],
+            src=row["root_key"],
+            dst=row["node_key"],
             edge_type=row["edge_type"],
             source=row["source"],
             confidence=row["confidence"] or 1.0,
@@ -159,16 +191,25 @@ def _analyze_impact_sql(
           AND n.kind = 'test'
           AND EXISTS (
               SELECT 1 FROM code_edges e
-              WHERE e.dst_id = n.id
-                AND e.graph_version = %s
-                AND e.src_id IN (
-                    SELECT id FROM code_nodes
-                    WHERE repo = %s AND key IN ({placeholders})
+              WHERE e.graph_version = %s
+                AND (e.src_id = n.id OR e.dst_id = n.id)
+                AND (
+                    e.dst_id IN (
+                        SELECT id FROM code_nodes
+                        WHERE repo = %s AND key IN ({placeholders})
+                    )
+                    OR e.src_id IN (
+                        SELECT id FROM code_nodes
+                        WHERE repo = %s AND key IN ({placeholders})
+                    )
                 )
           )
         """
         with conn.cursor() as cur:
-            cur.execute(test_query, [repo, graph_version, repo] + changed_symbols)
+            cur.execute(
+                test_query,
+                [repo, graph_version, repo] + changed_symbols + [repo] + changed_symbols,
+            )
             affected_tests = [row[0] for row in cur.fetchall()]
 
     return ImpactReport(

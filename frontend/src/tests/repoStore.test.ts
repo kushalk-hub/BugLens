@@ -6,11 +6,8 @@ beforeEach(() => {
 });
 
 describe('repoStore', () => {
-  it('seeds exactly one clearly-labelled synthetic demo entry when empty', () => {
-    const repos = loadRepos();
-    expect(repos.length).toBe(1);
-    expect(repos.every((r) => r.synthetic)).toBe(true);
-    expect(repos[0].name).toContain('demo corpus');
+  it('starts with an empty catalogue (no hardcoded synthetic demo entries)', () => {
+    expect(loadRepos()).toEqual([]);
   });
 
   it('does not overwrite existing data on second load', () => {

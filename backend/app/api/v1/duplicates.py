@@ -54,7 +54,7 @@ def check_duplicates(request: DuplicateCheckRequest) -> dict:
         }
 
     candidates = []
-    for match in response.matches:
+    for match in response.results:
         candidates.append(
             {
                 "record_id": match.record_id,
@@ -78,9 +78,9 @@ def check_duplicates(request: DuplicateCheckRequest) -> dict:
 
     top_score = candidates[0]["score"] if candidates else None
     notes = []
-    if response.diagnostics and not response.diagnostics.ok:
+    if response.failures:
         notes.append("Retrieval diagnostics indicate degraded or failed search; duplicate result may be incomplete.")
-    if response.diagnostics and response.diagnostics.sources_unavailable:
+    if response.sources_unavailable:
         notes.append("Some historical sources were unavailable during duplicate check.")
     if not candidates:
         notes.append("No similar historical candidates were returned by the current index.")
@@ -91,7 +91,14 @@ def check_duplicates(request: DuplicateCheckRequest) -> dict:
         "likelihood": _likelihood(top_score),
         "candidates": candidates,
         "notes": notes,
-        "diagnostics": response.diagnostics.model_dump() if response.diagnostics else None,
+        "diagnostics": {
+            "retrieval_methods": response.retrieval_methods,
+            "sources_searched": response.sources_searched,
+            "sources_unavailable": response.sources_unavailable,
+            "failures": response.failures,
+            "embedding_backend": response.embedding_backend,
+            "fused_candidates": response.fused_candidates,
+        },
     }
 
 

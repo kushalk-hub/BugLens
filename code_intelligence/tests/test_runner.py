@@ -1,6 +1,7 @@
 """Tests for test runner subprocess execution."""
 
 import os
+from unittest.mock import Mock
 
 from code_intelligence.test_runner.runner import run_tests, _parse_pytest_summary
 from shared.api_contracts.models import TestOutcome
@@ -98,3 +99,24 @@ def test_runner_without_env_uses_defaults():
         # Restore
         if old_repo:
             os.environ["SAMPLE_REPO_PATH"] = old_repo
+
+
+def test_runner_passes_only_allowlisted_environment(monkeypatch):
+    import subprocess
+    from code_intelligence.test_runner import runner
+
+    monkeypatch.setenv("GITHUB_TOKEN", "must-not-leak")
+    monkeypatch.setenv("DATABASE_URL", "must-not-leak")
+    monkeypatch.setenv("PATH", os.environ.get("PATH", ""))
+    seen = {}
+
+    def fake_run(*args, **kwargs):
+        seen.update(kwargs["env"])
+        return Mock(returncode=0, stdout="1 passed in 0.01s", stderr="")
+
+    monkeypatch.setattr(runner.subprocess, "run", fake_run)
+    result = runner.run_tests("sample_repo", "pytest tests/test_blueprints.py", "sha")
+    assert result.outcome == TestOutcome.PASSED
+    assert "GITHUB_TOKEN" not in seen
+    assert "DATABASE_URL" not in seen
+    assert seen["PYTEST_ADDOPTS"] == "-v -p no:cacheprovider"

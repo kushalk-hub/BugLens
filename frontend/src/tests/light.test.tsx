@@ -28,13 +28,18 @@ describe('light primitives', () => {
     expect(icon.className).toMatch(/material-symbols/);
   });
 
-  it('Sidebar shows the five Stitch nav entries with active state', () => {
+  it('Sidebar exposes all required module entries with active state', () => {
     render(
       <MemoryRouter>
         <Sidebar active="repositories" />
       </MemoryRouter>
     );
-    for (const label of ['Repositories', 'Investigation Canvas', 'Evidence Reports', 'Metrics', 'Settings']) {
+    for (const label of [
+      'Dashboard', 'Investigation Canvas', 'Investigation History',
+      'Duplicate Detection', 'Historical Knowledge Base', 'Code Dependency Graph',
+      'Crash Testing', 'Fix Verification', 'Release Risk', 'Settings',
+      'Repositories', 'Metrics',
+    ]) {
       expect(screen.getByText(label)).toBeTruthy();
     }
     expect(screen.getByText('BugLens')).toBeTruthy();

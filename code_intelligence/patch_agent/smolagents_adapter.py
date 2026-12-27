@@ -7,12 +7,28 @@ Produces diff via git diff in workspace.
 from __future__ import annotations
 
 import os
+import shlex
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
 from typing import Any
 
 from code_intelligence.patch_agent.protocol import ContextPack, PatchAgent, PatchResult
+
+
+def _safe_workspace_path(workspace: Path, relative_path: str) -> Path:
+    """Resolve a tool path while rejecting absolute paths and symlink escapes."""
+    root = workspace.resolve(strict=True)
+    candidate = Path(relative_path)
+    if candidate.is_absolute():
+        raise ValueError("Absolute paths are not allowed")
+    resolved = (root / candidate).resolve(strict=False)
+    try:
+        resolved.relative_to(root)
+    except ValueError as exc:
+        raise ValueError("Path traversal is not allowed") from exc
+    return resolved
 
 
 class SmolagentsPatchAgent:
@@ -61,7 +77,10 @@ class SmolagentsPatchAgent:
             output_type = "string"
 
             def forward(self, path: str) -> str:
-                full = ws / path
+                try:
+                    full = _safe_workspace_path(ws, path)
+                except ValueError:
+                    return "Error: Path traversal not allowed"
                 if not full.exists() or not full.is_file():
                     return f"Error: File not found: {path}"
                 try:
@@ -79,10 +98,8 @@ class SmolagentsPatchAgent:
             output_type = "string"
 
             def forward(self, path: str, content: str) -> str:
-                full = ws / path
-                # Security: ensure path stays within workspace
                 try:
-                    full.relative_to(ws)
+                    full = _safe_workspace_path(ws, path)
                 except ValueError:
                     return "Error: Path traversal not allowed"
                 full.parent.mkdir(parents=True, exist_ok=True)
@@ -95,15 +112,30 @@ class SmolagentsPatchAgent:
         class ListFiles(Tool):
             name = "list_files"
             description = "List files in a directory"
-            inputs = {"path": {"type": "string", "description": "Relative path from workspace root (default: .)"}}
+            inputs = {
+                "path": {
+                    "type": "string",
+                    "description": "Relative path from workspace root (default: .)",
+                    "nullable": True,
+                }
+            }
             output_type = "string"
 
             def forward(self, path: str = ".") -> str:
-                full = ws / path
+                try:
+                    full = _safe_workspace_path(ws, path)
+                except ValueError:
+                    return "Error: Path traversal not allowed"
                 if not full.exists() or not full.is_dir():
                     return f"Error: Directory not found: {path}"
                 try:
-                    files = [str(f.relative_to(ws)) for f in full.rglob("*") if f.is_file()]
+                    files = []
+                    for item in full.rglob("*"):
+                        if item.is_file():
+                            try:
+                                files.append(str(item.resolve().relative_to(ws)))
+                            except ValueError:
+                                continue
                     return "\n".join(sorted(files))
                 except Exception as e:
                     return f"Error listing files: {e}"
@@ -113,14 +145,41 @@ class SmolagentsPatchAgent:
             description = "Run a shell command in the workspace"
             inputs = {
                 "command": {"type": "string", "description": "Command to run"},
-                "timeout": {"type": "integer", "description": "Timeout in seconds (default: 60)"},
+                "timeout": {
+                    "type": "integer",
+                    "description": "Timeout in seconds (default: 60)",
+                    "nullable": True,
+                },
             }
             output_type = "string"
 
             def forward(self, command: str, timeout: int = 60) -> str:
+                # This tool deliberately exposes a small, read-only command
+                # surface. Parse into argv and never invoke a shell.
+                try:
+                    argv = shlex.split(command, posix=os.name != "nt")
+                except ValueError:
+                    return "Error: Invalid command syntax"
+                if not argv or len(argv) > 32:
+                    return "Error: Command is empty or too long"
+                executable = argv[0]
+                if Path(executable).name != executable:
+                    return "Error: Executable paths are not allowed"
+                allowed_git = {"status", "diff", "log", "show", "ls-files"}
+                if executable == "git":
+                    if len(argv) < 2 or argv[1] not in allowed_git:
+                        return "Error: Only read-only git commands are allowed"
+                elif executable not in {"ls", "dir", "type", "cat"}:
+                    return "Error: Executable is not allowed"
+                resolved = shutil.which(executable)
+                if not resolved or not Path(resolved).is_file():
+                    return "Error: Executable is unavailable"
                 try:
                     result = subprocess.run(
-                        command, shell=True, cwd=ws, capture_output=True, text=True, timeout=timeout
+                        [resolved, *argv[1:]], shell=False, cwd=ws,
+                        capture_output=True, text=True,
+                        timeout=min(60, max(1, int(timeout))),
+                        env={key: os.environ[key] for key in ("PATH", "SYSTEMROOT", "WINDIR") if key in os.environ},
                     )
                     return f"Exit code: {result.returncode}\nstdout:\n{result.stdout}\nstderr:\n{result.stderr}"
                 except subprocess.TimeoutExpired:

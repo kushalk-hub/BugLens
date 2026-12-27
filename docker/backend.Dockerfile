@@ -36,7 +36,14 @@ RUN pip install --no-cache-dir \
     "email-validator>=2.1" \
     "psycopg[binary]>=3.1" \
     "pgvector>=0.2.5" \
-    "pytest>=8.0"
+    "pytest>=8.0" \
+    "langgraph>=0.1" \
+    "transformers>=4.40" \
+    "prometheus-client>=0.20"
+
+# GPT-2 runs on CPU in the supported Docker configuration. Install the CPU
+# wheel explicitly so the general PyPI torch package cannot pull CUDA runtimes.
+RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu "torch==2.7.1+cpu"
 
 # Graphify-Labs CLI (https://github.com/Graphify-Labs/graphify) — the real code
 # graph used in the report. Run offline by the backend: `graphify extract <repo>
@@ -44,6 +51,9 @@ RUN pip install --no-cache-dir \
 # --no-label`. `--code-only` is local AST only, so no API key is needed; the
 # page it emits loads vis-network from unpkg.com in the browser.
 RUN pip install --no-cache-dir "graphifyy>=0.9.91,<0.10"
+
+# GitHub CLI for draft PR creation (requires GH_TOKEN/GITHUB_TOKEN at runtime).
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates gnupg     && mkdir -p -m 755 /etc/apt/keyrings     && curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg -o /etc/apt/keyrings/githubcli-archive-keyring.gpg     && chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg     && echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" > /etc/apt/sources.list.d/github-cli.list     && apt-get update && apt-get install -y --no-install-recommends gh     && rm -rf /var/lib/apt/lists/*
 
 RUN if [ "$INSTALL_ML" = "true" ]; then \
         echo "Installing ML extras (sentence-transformers + torch)"; \

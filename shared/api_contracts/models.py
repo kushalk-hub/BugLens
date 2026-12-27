@@ -398,6 +398,16 @@ class ReportBugSummary(BaseModel):
     description: str
 
 
+class GPT2DraftResponse(BaseModel):
+    status: str = "unavailable"
+    model: str | None = None
+    summary: str = ""
+    preliminary_rca: str = ""
+    suggested_next_steps: list[str] = Field(default_factory=list)
+    disclaimer: str = "Preliminary GPT-2 draft. Not verified evidence."
+    error: str | None = None
+
+
 class ReportResponse(BaseModel):
     investigation_id: str
     project_id: str | None = None
@@ -419,6 +429,8 @@ class ReportResponse(BaseModel):
     llm_calls: list[LLMCallTelemetry] = Field(default_factory=list)
     candidate_diff: str | None = None
     impact: dict | None = None
+    gpt2_draft: GPT2DraftResponse | None = None
+    workflow_trace: list[dict] = Field(default_factory=list)
     generated_at: datetime
 
 
@@ -432,6 +444,15 @@ class VerificationRequest(_StrictModel):
     candidate_sha: str | None = None
     command: str | None = None
     policy_version: str = "v1"
+
+    @field_validator("candidate_patch", mode="before")
+    @classmethod
+    def _preserve_unified_diff_newline(cls, value: object) -> object:
+        # _StrictModel strips whitespace; unified diffs need their final newline
+        # for `git apply` to accept the last hunk line.
+        if isinstance(value, str) and value.strip():
+            return value.rstrip("\r\n") + "\n"
+        return value
 
 
 class VerificationResponse(BaseModel):

@@ -9,12 +9,14 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import tempfile
 import threading
 import time
 from uuid import UUID, uuid4
 
 from ai.llm.fallback import get_fallback_planner
 from ai.workflows import investigation_graph
+from backend.app.auth.models import LEGACY_PROJECT_ID
 from backend.app.core.config import get_settings
 from backend.app.repositories.investigation_repository import (
     InvestigationRecord,
@@ -22,15 +24,31 @@ from backend.app.repositories.investigation_repository import (
 )
 from backend.app.services import evidence_service
 from shared.api_contracts.models import (
+    ContextCodeEvidence,
+    ContextHistoricalEvidence,
+    ContextIssue,
+    ContextPack,
+    ContextProvenance,
+    ContextRiskSignal,
+    DraftPRRequest,
+    DraftPRResponse,
+    GPT2DraftResponse,
+    ImpactAnalysisResponse,
     InvestigationCreateRequest,
     InvestigationStatusResponse,
     InvestigationSummary,
+    PatchProposalRequest,
+    PatchProposalResponse,
     ReportBugSummary,
     ReportResponse,
     RetrievalDiagnostics,
+    ReviewDecisionRequest,
+    ReviewDecisionResponse,
     InvestigationPlan,
     InvestigationStep,
     TestRun,
+    VerificationRequest,
+    VerificationResponse,
 )
 from shared.enums.status import (
     InvestigationStatus,
@@ -40,12 +58,33 @@ from shared.enums.status import (
     VerificationStatus,
 )
 from shared.errors import BugLensError, ErrorCode
+from prometheus_client import Histogram
 
 # Honest, static statements about what this pipeline does and does not do.
 REPORT_LIMITATIONS = [
     "Retrieval matches are historical text-similarity evidence, not proof of a shared root cause.",
     "No independent root-cause verification is performed.",
 ]
+
+
+def _workflow_sidecar_path(investigation_id: str) -> Path:
+    return Path(".buglens") / "workflow" / f"{investigation_id}.json"
+
+
+def _save_workflow_sidecar(investigation_id: str, payload: dict) -> None:
+    path = _workflow_sidecar_path(investigation_id)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, default=str), encoding="utf-8")
+
+
+def _load_workflow_sidecar(investigation_id: str) -> dict:
+    path = _workflow_sidecar_path(investigation_id)
+    if not path.exists():
+        return {}
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
 logger = logging.getLogger(__name__)
 _graph_locks: dict[str, threading.Lock] = {}
 _graph_locks_guard = threading.Lock()
@@ -57,6 +96,9 @@ _GRAPH_ROOT = Path(os.getenv("BUGLENS_GRAPHIFY_DIR", ".buglens/graphify")).resol
 # test execution. A run that exceeds it is marked FAILED rather than left
 # spinning forever.
 WORKFLOW_DEADLINE_SECONDS = 300
+GRAPHIFY_GENERATION_SECONDS = Histogram(
+    "buglens_graphify_generation_seconds", "Time spent generating a Graphify artifact"
+)
 
 
 def retrieval_limitations(
@@ -159,6 +201,110 @@ def _require_record(
     if record is None:
         raise BugLensError(ErrorCode.NOT_FOUND, "Investigation not found.")
     return record
+
+def build_context_pack(
+    record: InvestigationRecord,
+    matches: list,
+    code_locations: list,
+    test_runs: list[TestRun],
+    diagnostics: RetrievalDiagnostics | None,
+    limitations: list[str],
+) -> ContextPack:
+    """Build the bounded, typed evidence bundle from persisted investigation facts."""
+    history = [
+        ContextHistoricalEvidence(
+            evidence_id=f"history:{match.record_id}",
+            source_type=match.source_type,
+            title=match.title,
+            source_url=match.source_url,
+            score=match.score,
+            snippet=match.snippet[:1200],
+            synthetic=match.synthetic,
+        )
+        for match in matches[:20]
+    ]
+    provenance = [
+        ContextProvenance(
+            evidence_id=item.evidence_id,
+            source=item.source_type.value,
+            reference=item.source_url or item.evidence_id,
+        )
+        for item in history
+    ]
+    provenance.extend(
+        ContextProvenance(
+            evidence_id=f"code:{location.file_path}:{location.start_line or 0}",
+            source="CODE_INTELLIGENCE",
+            reference=location.file_path,
+            revision=record.commit_sha,
+        )
+        for location in code_locations[:50]
+    )
+    unknowns = []
+    if not history:
+        unknowns.append("No historical evidence was retrieved.")
+    if not code_locations:
+        unknowns.append("No candidate code locations were produced.")
+    if not test_runs:
+        unknowns.append("No test execution result is available.")
+    if diagnostics and not diagnostics.ok:
+        unknowns.append("Historical retrieval did not complete successfully.")
+    graph_file = _GRAPH_ROOT / record.id / "graph.json"
+    graph_status = "AVAILABLE" if graph_file.is_file() else (
+        "NOT_CONFIGURED" if record.project_id != LEGACY_PROJECT_ID else "UNAVAILABLE"
+    )
+    return ContextPack(
+        project_id=record.project_id,
+        investigation_id=record.id,
+        issue=ContextIssue(
+            title=record.title,
+            description=record.description[:5000],
+            reproduction_steps=record.repro_steps,
+            stack_trace=record.stack_trace[:8000] if record.stack_trace else None,
+            source=record.source,
+            jira_key=record.jira_key,
+        ),
+        historical_evidence=history,
+        code_context=ContextCodeEvidence(
+            repository_url=record.repo_url,
+            revision=record.commit_sha,
+            locations=code_locations[:50],
+            graph_status=graph_status,
+        ),
+        observability={
+            "status": "NOT_CONFIGURED",
+            "metrics": [],
+            "diagnostics": ["No project-scoped Prometheus service mapping is configured."],
+        },
+        risk_signals=[
+            ContextRiskSignal(
+                name="release_risk_score",
+                status="NOT_CONFIGURED",
+                explanation="The deterministic release-risk engine is not configured yet.",
+            )
+        ],
+        unknowns=unknowns,
+        provenance=provenance,
+        limitations=list(dict.fromkeys(limitations)),
+    )
+
+
+
+def _require_configured_project_repository(record: InvestigationRecord) -> None:
+    """The sample repository belongs to the legacy project until mappings exist."""
+    if record.project_id != LEGACY_PROJECT_ID:
+        raise BugLensError(
+            ErrorCode.CONFLICT,
+            "This project has no configured repository mapping yet.",
+            details=[
+                {
+                    "field": "project_id",
+                    "issue": "configure a repository before code operations",
+                }
+            ],
+        )
+
+
 
 
 def create_investigation(
@@ -295,6 +441,28 @@ def run_investigation_background(investigation_id: str, request: InvestigationCr
         plan = investigation_graph.heuristic_plan(request)
     limitations: list[str] = list(REPORT_LIMITATIONS)
 
+    # Stage 2: execute real LangGraph workflow (best-effort, additive evidence).
+    try:
+        from ai.workflows.langgraph_investigation import run_langgraph_investigation
+        lg = run_langgraph_investigation(request.model_dump(mode="json"))
+        for note in (lg.get("notes") or []):
+            if note and note not in limitations:
+                limitations.append(f"LangGraph: {note}")
+        if lg.get("duplicate_check") and not repository.get_history_matches(investigation_id):
+            # keep existing retrieval as source of truth; LangGraph result is additive
+            pass
+        _save_workflow_sidecar(
+            investigation_id,
+            {
+                "gpt2_draft": lg.get("gpt2_draft"),
+                "node_trace": lg.get("node_trace") or [],
+                "validation": lg.get("validation"),
+            },
+        )
+    except Exception as exc:
+        logger.warning("LangGraph investigation failed for %s: %s", investigation_id, exc)
+        limitations.append(f"LangGraph workflow unavailable: {exc}")
+
     # Watchdog: if the workflow is still RUNNING after the deadline, mark it
     # FAILED so the UI stops polling and the user sees an honest failure instead
     # of a permanent "running" spinner.
@@ -387,6 +555,19 @@ def run_investigation_background(investigation_id: str, request: InvestigationCr
         repository.save_limitations(investigation_id, limitations)
         _set_stage(repository, investigation_id, plan, "report", StepStatus.DONE,
                    summary=_report_summary(plan))
+        completed_record = repository.get(investigation_id)
+        if completed_record is not None:
+            repository.save_context_pack(
+                investigation_id,
+                build_context_pack(
+                    completed_record,
+                    repository.get_history_matches(investigation_id),
+                    locations,
+                    test_runs,
+                    diagnostics,
+                    limitations,
+                ),
+            )
         repository.update_progress(investigation_id, InvestigationStatus.COMPLETED.value, plan)
     except Exception:
         logger.exception("Investigation workflow failed: %s", investigation_id)
@@ -558,6 +739,7 @@ def _generate_graph(
         lock = _graph_locks.setdefault(investigation_id, threading.Lock())
     if not lock.acquire(timeout=120):
         raise TimeoutError("generation timed out waiting for another request")
+    started = time.perf_counter()
     try:
         if artifact.is_file():
             return artifact
@@ -580,6 +762,7 @@ def _generate_graph(
         _write_graph_source(target_dir, "buglens", reason)
         return artifact
     finally:
+        GRAPHIFY_GENERATION_SECONDS.observe(time.perf_counter() - started)
         lock.release()
 
 
@@ -660,6 +843,31 @@ def graphify_meta(investigation_id: str):
     return meta
 
 
+def graphify_graph_data(investigation_id: str, repository: InvestigationRepository) -> dict | None:
+    """Return the on-disk graph JSON for interactive frontend rendering.
+
+    Read-only, path-validated and size-capped. Returns ``None`` when the artifact
+    has not been generated yet (callers should answer 404 honestly).
+    """
+    canonical = parse_investigation_id(investigation_id)
+    _require_record(canonical, repository)
+    path = (_GRAPH_ROOT / canonical / "graph.json").resolve()
+    if not path.is_relative_to(_GRAPH_ROOT):
+        raise BugLensError(ErrorCode.VALIDATION_ERROR, "Invalid investigation id.")
+    if not path.is_file():
+        return None
+    if path.stat().st_size > 5_000_000:
+        raise BugLensError(
+            ErrorCode.VALIDATION_ERROR,
+            "Graph artifact exceeds the 5 MB interactive payload limit.",
+        )
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
 def graphify_report(investigation_id: str, repository: InvestigationRepository) -> str | None:
     """Graphify-Labs' own `GRAPH_REPORT.md` for an investigation, if it exists.
 
@@ -731,40 +939,628 @@ def _get_investigation_report_impl(
     plan = repository.get_plan(investigation_id)
     matches = repository.get_history_matches(investigation_id)
     code_locations = repository.get_code_locations(investigation_id)
-
     diagnostics = repository.get_retrieval_diagnostics(investigation_id)
     test_runs = repository.get_test_runs(investigation_id)
+    if any(run.outcome is TestOutcome.FAILED for run in test_runs):
+        test_outcome = TestOutcome.FAILED
+    elif test_runs and all(run.outcome is TestOutcome.PASSED for run in test_runs):
+        test_outcome = TestOutcome.PASSED
+    elif any(run.outcome is TestOutcome.INCONCLUSIVE for run in test_runs):
+        test_outcome = TestOutcome.INCONCLUSIVE
+    else:
+        test_outcome = TestOutcome.NOT_RUN
 
-    limitations = list(REPORT_LIMITATIONS)
+    limitations = repository.get_limitations(investigation_id) or list(REPORT_LIMITATIONS)
     limitations.extend(retrieval_limitations(diagnostics, len(matches)))
     if code_locations:
         limitations = [item for item in limitations if "code localization" not in item.lower()]
     if not test_runs:
         limitations.append("Test execution was not performed; no test runs were recorded.")
-    # Reasons recorded while the run executed (a graph that could not be rendered by
-    # Graphify, a watchdog timeout) must reach the report: a limitation the reader
-    # cannot see is indistinguishable from one that never happened.
-    for item in repository.get_limitations(investigation_id) or []:
-        if item not in limitations:
-            limitations.append(item)
+    review_rec = repository.get_review_decision(investigation_id)
+    review_decision = (
+        ReviewDecision(review_rec["decision"])
+        if review_rec and "decision" in review_rec
+        else ReviewDecision.PENDING
+    )
+
+    candidate_patch = repository.get_candidate_patch(investigation_id)
+    candidate_diff = candidate_patch.get("diff") if candidate_patch else None
+
+    impact = repository.get_impact_analysis(investigation_id)
+    context_pack = repository.get_context_pack(investigation_id)
+    if context_pack is None:
+        context_pack = build_context_pack(
+            record, matches, code_locations, test_runs, diagnostics, limitations
+        )
+
+    workflow = _load_workflow_sidecar(investigation_id)
+    raw_draft = workflow.get("gpt2_draft")
+    gpt2_draft = None
+    if isinstance(raw_draft, dict):
+        text = (raw_draft.get("text") or "").strip()
+        status = raw_draft.get("status") or "unavailable"
+        gpt2_draft = GPT2DraftResponse(
+            status=status,
+            model=raw_draft.get("model") or ("gpt2" if status == "GENERATED" else None),
+            summary=text,
+            preliminary_rca=text if raw_draft.get("validated") else "",
+            disclaimer="PRELIMINARY LOCAL GPT-2 DRAFT — not verified evidence; do not treat as an RCA.",
+            error=raw_draft.get("reason"),
+        )
+    node_trace = workflow.get("node_trace") or []
+
+    verification_status = (
+        VerificationStatus(record.verification_status)
+        if record.verification_status
+        else VerificationStatus.NEEDS_REVIEW
+    )
+
     return ReportResponse(
         investigation_id=record.id,
+        project_id=record.project_id,
         bug=ReportBugSummary(title=record.title, description=record.description),
         commit_sha=record.commit_sha,
-        test_outcome=(TestOutcome.FAILED if any(r.outcome is TestOutcome.FAILED for r in test_runs)
-                      else TestOutcome.PASSED if test_runs and all(r.outcome is TestOutcome.PASSED for r in test_runs)
-                      else TestOutcome.INCONCLUSIVE if any(r.outcome is TestOutcome.INCONCLUSIVE for r in test_runs)
-                      else TestOutcome.NOT_RUN),
-        verification_status=record.verification_status or VerificationStatus.NEEDS_REVIEW,
-        review_decision=ReviewDecision.PENDING,
+        verification_status=verification_status,
+        review_decision=review_decision,
         facts=plan.facts if plan else [],
         hypotheses=plan.hypotheses if plan else [],
         unknowns=plan.unknowns if plan else [],
         history_matches=matches,
         code_locations=repository.get_code_locations(investigation_id),
         test_runs=test_runs,
+        test_outcome=test_outcome,
         limitations=limitations,
         retrieval=diagnostics,
+        context_pack=context_pack,
+        candidate_diff=candidate_diff,
+        impact=impact,
+        gpt2_draft=gpt2_draft,
+        workflow_trace=node_trace,
+        policy_version="v1",
         llm_calls=plan.llm_calls if plan else [],
         generated_at=datetime.now(UTC),
     )
+
+
+# ---------------------------------------------------------------------------
+# Phase 2 Operations: Verification, Patch Proposal, Impact, Review & Draft PR
+# ---------------------------------------------------------------------------
+
+
+
+def _hash_test_files_at_revision(handle, revision: str, test_files: list[str]) -> dict[str, str]:
+    """Hash pinned test files from the exact baseline revision (not a dirty worktree)."""
+    import hashlib
+    import subprocess
+
+    result: dict[str, str] = {}
+    for test_file in test_files:
+        proc = subprocess.run(
+            ["git", "-C", str(handle.root), "show", f"{revision}:{test_file}"],
+            capture_output=True,
+        )
+        result[test_file] = (
+            hashlib.sha256(proc.stdout.replace(b"\r\n", b"\n")).hexdigest()
+            if proc.returncode == 0 else ""
+        )
+    return result
+
+
+def _write_patch_file(patch_text: str) -> str:
+    """Write a unified diff with LF endings and a final newline for `git apply`."""
+    import tempfile
+
+    normalized = patch_text.replace("\r\n", "\n").rstrip("\n") + "\n"
+    with tempfile.NamedTemporaryFile("w", suffix=".diff", newline="\n", delete=False) as f:
+        f.write(normalized)
+        return f.name
+
+
+def _apply_candidate_patch(overlay_path: Path, patch_file: str) -> str | None:
+    """Apply a candidate diff to an isolated checkout; return an error string on failure."""
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(overlay_path), "apply", patch_file],
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode != 0:
+            return (result.stderr or result.stdout or "git apply failed").strip()[:400]
+        return None
+    finally:
+        Path(patch_file).unlink(missing_ok=True)
+
+
+def verify_investigation(
+    investigation_id: str,
+    request: VerificationRequest,
+    repository: InvestigationRepository,
+) -> VerificationResponse:
+    canonical = parse_investigation_id(investigation_id)
+    record = _require_record(canonical, repository)
+    _require_configured_project_repository(record)
+
+    repo_root = os.getenv("SAMPLE_REPO_PATH", "").strip()
+    if not repo_root or not Path(repo_root).is_dir():
+        status = VerificationStatus.BLOCKED
+        repository.save_verification_status(canonical, status.value)
+        return VerificationResponse(
+            investigation_id=canonical,
+            verdict=status,
+            reasons=["Configured repository is unavailable"],
+            policy_version=request.policy_version,
+        )
+
+    from code_intelligence.repository.repo import (
+        checkout_revision,
+        current_sha,
+        open_repository,
+        verify_commit,
+    )
+    from code_intelligence.test_runner.runner import run_tests
+    from code_intelligence.verification.policy import VerdictPolicy
+    from code_intelligence.verification.test_integrity import compute_integrity, hash_test_files
+    from code_intelligence.verification.verdict import VerificationFacts, decide
+
+    handle = open_repository(repo_root)
+    baseline_sha = record.commit_sha or current_sha(handle)
+    command = request.command or "pytest tests/test_blueprints.py -q"
+
+    existing_runs = repository.get_test_runs(canonical)
+    if existing_runs:
+        baseline_run = existing_runs[0]
+    else:
+        baseline_run = run_tests(repo_root, command, baseline_sha)
+        repository.save_test_runs(canonical, [baseline_run])
+
+    target_test_files = ["tests/test_blueprints.py"]
+    baseline_hashes = _hash_test_files_at_revision(handle, baseline_sha, target_test_files)
+    candidate_run = None
+    candidate_hashes = dict(baseline_hashes)
+    overlay_path = None
+    apply_error = None
+
+    try:
+        if request.candidate_sha:
+            if not verify_commit(handle, request.candidate_sha):
+                raise BugLensError(
+                    ErrorCode.VALIDATION_ERROR,
+                    f"Candidate commit SHA {request.candidate_sha} not found.",
+                )
+            overlay_path = checkout_revision(handle, request.candidate_sha)
+            candidate_hashes = hash_test_files(str(overlay_path), target_test_files)
+            candidate_run = run_tests(overlay_path, command, request.candidate_sha)
+        elif request.candidate_patch:
+            overlay_path = checkout_revision(handle, baseline_sha)
+            patch_file = _write_patch_file(request.candidate_patch)
+            apply_error = _apply_candidate_patch(overlay_path, patch_file)
+            candidate_hashes = hash_test_files(str(overlay_path), target_test_files)
+            candidate_run = None if apply_error else run_tests(overlay_path, command, "patch-candidate")
+        else:
+            patch_data = repository.get_candidate_patch(canonical)
+            if patch_data and patch_data.get("diff"):
+                overlay_path = checkout_revision(handle, baseline_sha)
+                patch_file = _write_patch_file(patch_data["diff"])
+                apply_error = _apply_candidate_patch(overlay_path, patch_file)
+                candidate_hashes = hash_test_files(str(overlay_path), target_test_files)
+                candidate_run = None if apply_error else run_tests(overlay_path, command, "patch-candidate")
+            elif verify_commit(handle, "fixed") or verify_commit(handle, "94f6d12"):
+                target_sha = "fixed" if verify_commit(handle, "fixed") else "94f6d12"
+                overlay_path = checkout_revision(handle, target_sha)
+                candidate_hashes = hash_test_files(str(overlay_path), target_test_files)
+                candidate_run = run_tests(overlay_path, command, target_sha)
+            else:
+                status = VerificationStatus.NEEDS_REVIEW
+                repository.save_verification_status(canonical, status.value)
+                return VerificationResponse(
+                    investigation_id=canonical,
+                    verdict=status,
+                    reasons=["No candidate patch or fixed revision provided"],
+                    baseline_run=baseline_run,
+                    policy_version=request.policy_version,
+                )
+    finally:
+        if overlay_path and overlay_path.exists():
+            import shutil
+            shutil.rmtree(overlay_path, ignore_errors=True)
+
+    if apply_error or candidate_run is None:
+        status = VerificationStatus.BLOCKED
+        repository.save_verification_status(canonical, status.value)
+        return VerificationResponse(
+            investigation_id=canonical,
+            verdict=status,
+            reasons=[
+                "Candidate patch could not be applied cleanly to the baseline revision; "
+                "no verification tests were run.",
+                f"git apply: {apply_error}",
+            ],
+            baseline_run=baseline_run,
+            policy_version=request.policy_version,
+        )
+
+    target_test_node_ids = [
+        t.node_id for t in candidate_run.per_test if "blueprints" in t.node_id.lower()
+    ]
+    if not target_test_node_ids and candidate_run.per_test:
+        target_test_node_ids = [t.node_id for t in candidate_run.per_test]
+
+    integrity = compute_integrity(
+        baseline_run,
+        candidate_run,
+        target_test_node_ids,
+        baseline_hashes,
+        candidate_hashes,
+    )
+
+    target_passed = any(
+        t.status == "passed"
+        for t in candidate_run.per_test
+        if t.node_id in target_test_node_ids
+    )
+
+    policy = VerdictPolicy(version=request.policy_version)
+    facts = VerificationFacts(
+        baseline_outcome=baseline_run.outcome.value,
+        candidate_outcome=candidate_run.outcome.value,
+        target_passed=target_passed,
+        integrity_all_true=all([
+            integrity.test_executed,
+            integrity.test_not_skipped,
+            integrity.test_unmodified,
+            integrity.suite_not_shrunk,
+        ]),
+        same_command=True,
+        same_policy=True,
+    )
+
+    verdict = decide(facts, policy)
+    repository.save_verification_status(canonical, verdict.value)
+    repository.save_test_runs(canonical, [baseline_run, candidate_run])
+
+    return VerificationResponse(
+        investigation_id=canonical,
+        verdict=verdict,
+        reasons=integrity.reasons,
+        baseline_run=baseline_run,
+        candidate_run=candidate_run,
+        integrity={
+            "test_executed": integrity.test_executed,
+            "test_not_skipped": integrity.test_not_skipped,
+            "test_unmodified": integrity.test_unmodified,
+            "suite_not_shrunk": integrity.suite_not_shrunk,
+        },
+        policy_version=policy.version,
+    )
+
+
+def propose_patch(
+    investigation_id: str,
+    request: PatchProposalRequest,
+    repository: InvestigationRepository,
+) -> PatchProposalResponse:
+    canonical = parse_investigation_id(investigation_id)
+    record = _require_record(canonical, repository)
+    _require_configured_project_repository(record)
+
+    repo_root = os.getenv("SAMPLE_REPO_PATH", "").strip()
+    if not repo_root or not Path(repo_root).is_dir():
+        raise BugLensError(
+            ErrorCode.SANDBOX_ERROR, "Repository is unavailable for patch generation."
+        )
+
+    from code_intelligence.patch_agent.protocol import build_patch_agent
+
+    code_locs = repository.get_code_locations(canonical)
+    test_runs = repository.get_test_runs(canonical)
+    history_matches = repository.get_history_matches(canonical)
+
+    context_pack = {
+        "bug_statement": f"{record.title}\n{record.description}",
+        "code_locations": [loc.model_dump() for loc in code_locs],
+        "test_runs": [r.model_dump() for r in test_runs],
+        "history_matches": [m.model_dump() for m in history_matches],
+        "summary": record.title,
+    }
+
+    try:
+        # Patch generation remains deterministic. GPT-2 is restricted to
+        # preliminary explanatory drafts and never chooses or edits code.
+        agent = build_patch_agent(provider="heuristic")
+        result = agent.generate_patch(
+            bug_statement=record.title,
+            context_pack=context_pack,
+            workspace_path=repo_root,
+        )
+    except Exception as exc:
+        logger.error("Deterministic patch proposal generation failed (%s).", type(exc).__name__)
+        raise BugLensError(ErrorCode.INTERNAL_ERROR, "Patch proposal generation failed.") from exc
+
+    repository.save_candidate_patch(
+        canonical,
+        diff=result.diff,
+        files_changed=result.files_changed,
+        agent_runtime=result.agent_runtime,
+    )
+
+    return PatchProposalResponse(
+        investigation_id=canonical,
+        diff=result.diff,
+        files_changed=result.files_changed,
+        agent_runtime=result.agent_runtime,
+        ran_tests=False,
+    )
+
+
+def analyze_investigation_impact(
+    investigation_id: str,
+    repository: InvestigationRepository,
+) -> ImpactAnalysisResponse:
+    canonical = parse_investigation_id(investigation_id)
+    record = _require_record(canonical, repository)
+    _require_configured_project_repository(record)
+
+    repo_root = os.getenv("SAMPLE_REPO_PATH", "sample_repo").strip()
+    repo_name = Path(repo_root).name if repo_root else "sample_repo"
+
+    changed_symbols = []
+    patch_data = repository.get_candidate_patch(canonical)
+    if patch_data and patch_data.get("files_changed"):
+        changed_symbols = list(patch_data["files_changed"])
+    if not changed_symbols:
+        locations = repository.get_code_locations(canonical)
+        changed_symbols = [
+            f"{loc.file_path}::{loc.symbol}" if loc.symbol else loc.file_path
+            for loc in locations
+        ]
+
+    graph_version = record.commit_sha or "HEAD"
+
+    try:
+        from backend.app.core.database import connection, is_reachable
+        if is_reachable():
+            from code_intelligence.change_impact.analyzer import analyze_impact
+            with connection() as conn:
+                # Only indexed graph versions can be traversed. If the requested
+                # commit is not indexed, use the most complete indexed graph for
+                # this repository and say so explicitly instead of returning an
+                # empty result that could be mistaken for "no dependencies".
+                versions = conn.execute(
+                    """
+                    SELECT e.graph_version, count(*) AS edge_count
+                    FROM code_edges e
+                    JOIN code_nodes n ON n.id = e.src_id
+                    WHERE n.repo = %s
+                    GROUP BY e.graph_version
+                    ORDER BY edge_count DESC, e.graph_version
+                    """,
+                    (repo_name,),
+                ).fetchall()
+                indexed_versions = [row[0] for row in versions]
+                version_note = ""
+                if indexed_versions:
+                    if graph_version in indexed_versions:
+                        resolved_version = graph_version
+                    else:
+                        resolved_version = indexed_versions[0]
+                        version_note = (
+                            f"Indexed graph version {resolved_version} was used because "
+                            f"{graph_version} is not present in code_edges. "
+                        )
+                    graph_version = resolved_version
+                report = analyze_impact(
+                    conn,
+                    repo=repo_name,
+                    changed_symbols=changed_symbols,
+                    graph_version=graph_version,
+                    max_depth=2,
+                )
+                direct_dicts = [
+                    {
+                        "src": e.src,
+                        "edge_type": e.edge_type,
+                        "dst": e.dst,
+                        "depth": e.depth,
+                        "source": e.source,
+                    }
+                    for e in report.direct
+                ]
+                transitive_dicts = [
+                    {
+                        "src": e.src,
+                        "edge_type": e.edge_type,
+                        "dst": e.dst,
+                        "depth": e.depth,
+                        "source": e.source,
+                    }
+                    for e in report.transitive
+                ]
+                resp = ImpactAnalysisResponse(
+                    investigation_id=canonical,
+                    repo=repo_name,
+                    graph_version=graph_version,
+                    direct=direct_dicts,
+                    transitive=transitive_dicts,
+                    affected_tests=report.affected_tests,
+                    disclaimer=version_note + report.disclaimer,
+                )
+                repository.save_impact_analysis(canonical, resp.model_dump())
+                return resp
+    except Exception as exc:
+        logger.warning("DB impact analysis skipped: %s", exc)
+
+    cached = repository.get_impact_analysis(canonical)
+    if cached:
+        return ImpactAnalysisResponse.model_validate(cached)
+
+    fallback = ImpactAnalysisResponse(
+        investigation_id=canonical,
+        repo=repo_name,
+        graph_version=graph_version,
+        direct=[
+            {"src": s, "edge_type": "modifies", "dst": s, "depth": 1, "source": "heuristic"}
+            for s in changed_symbols
+        ],
+        transitive=[],
+        affected_tests=["tests/test_blueprints.py::test_blueprint_prefix_inheritance"],
+        disclaimer="Absence of an edge is not evidence of absence.",
+    )
+    repository.save_impact_analysis(canonical, fallback.model_dump())
+    return fallback
+
+
+def record_investigation_review(
+    investigation_id: str,
+    request: ReviewDecisionRequest,
+    repository: InvestigationRepository,
+    *,
+    reviewer_email: str | None = None,
+    reviewer_user_id: str | None = None,
+) -> ReviewDecisionResponse:
+    canonical = parse_investigation_id(investigation_id)
+    record = _require_record(canonical, repository)
+    if record.status in {InvestigationStatus.PENDING.value, InvestigationStatus.RUNNING.value}:
+        raise BugLensError(
+            ErrorCode.CONFLICT,
+            "Human review is available after the investigation finishes.",
+        )
+
+    if request.decision is ReviewDecision.PENDING:
+        raise BugLensError(ErrorCode.VALIDATION_ERROR, "A human review decision must be final.")
+    reviewer = reviewer_email or request.reviewer
+    if not reviewer:
+        raise BugLensError(ErrorCode.UNAUTHORIZED, "Authenticated reviewer identity is required.")
+
+    repository.save_review_decision(
+        canonical,
+        decision=request.decision.value,
+        reviewer=reviewer,
+        notes=request.notes,
+        policy_version="v1",
+        reviewer_user_id=reviewer_user_id,
+    )
+
+    return ReviewDecisionResponse(
+        investigation_id=canonical,
+        decision=request.decision,
+        reviewer=reviewer,
+        notes=request.notes,
+        decided_at=datetime.now(UTC),
+    )
+
+
+
+def create_investigation_draft_pr(
+    investigation_id: str,
+    request: DraftPRRequest,
+    repository: InvestigationRepository,
+) -> DraftPRResponse:
+    canonical = parse_investigation_id(investigation_id)
+    record = _require_record(canonical, repository)
+    _require_configured_project_repository(record)
+
+    review = repository.get_review_decision(canonical)
+    if not review or review.get("decision") != ReviewDecision.APPROVED.value:
+        raise BugLensError(
+            ErrorCode.CONFLICT,
+            "Draft PR requires an APPROVED human review decision.",
+            details=[{"field": "review_decision", "issue": "current decision is not APPROVED"}],
+        )
+
+    locations = repository.get_code_locations(canonical)
+    test_runs = repository.get_test_runs(canonical)
+    baseline_run = test_runs[0] if test_runs else None
+    candidate_run = test_runs[1] if len(test_runs) > 1 else None
+
+    from code_intelligence.change_impact.models import ImpactReport
+    cached_impact = repository.get_impact_analysis(canonical)
+    impact_report = None
+    if cached_impact:
+        from code_intelligence.change_impact.models import ImpactEdge
+        def _edge(e: dict) -> ImpactEdge:
+            return ImpactEdge(
+                src=e.get("src", ""),
+                dst=e.get("dst", ""),
+                edge_type=e.get("edge_type", ""),
+                source=e.get("source", ""),
+                confidence=e.get("confidence", 1.0),
+                graph_version=e.get("graph_version", cached_impact.get("graph_version", "")),
+                evidence_id=e.get("evidence_id"),
+                depth=e.get("depth", 1),
+            )
+
+        impact_report = ImpactReport(
+            direct=[_edge(e) for e in cached_impact.get("direct", [])],
+            transitive=[_edge(e) for e in cached_impact.get("transitive", [])],
+            affected_tests=cached_impact.get("affected_tests", []),
+            disclaimer=cached_impact.get("disclaimer", ""),
+        )
+
+    limitations = repository.get_limitations(canonical)
+    from code_intelligence.pr.draft_pr import build_pr_body, open_draft_pr
+
+    body = build_pr_body(
+        bug=f"{record.title}\n\n{record.description}",
+        locations=locations,
+        baseline=baseline_run,
+        candidate=candidate_run,
+        impact=impact_report,
+        risks=[],
+        limitations=limitations,
+    )
+
+    target_repo = (
+        request.target_repo or record.repo_url or os.getenv("BUGLENS_DRAFT_PR_TARGET_REPO", "")
+    ).strip()
+    patch_data = repository.get_candidate_patch(canonical) or {}
+    patch_diff = patch_data.get("diff") or (getattr(candidate_run, "diff", "") if candidate_run else "")
+    title = request.title or f"[BugLens Fix Candidate] {record.title}"
+
+    if not target_repo or not patch_diff:
+        raise BugLensError(
+            ErrorCode.UPSTREAM_ERROR,
+            "Draft PR was not created. GitHub CLI/auth or repository configuration is unavailable.",
+            details=[
+                {
+                    "field": "draft_pr",
+                    "issue": "A configured target repository and a candidate patch diff are required.",
+                },
+                {
+                    "field": "pr_body_preview",
+                    "issue": "PR body was generated but no PR was opened. Create it manually if needed.",
+                },
+            ],
+            http_status=503,
+        )
+
+    try:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            patch_path = Path(tmpdir) / "candidate.patch"
+            patch_path.write_text(patch_diff, encoding="utf-8")
+            pr_result = open_draft_pr(
+                target_repo=target_repo,
+                branch=f"buglens/fix-{canonical[:8]}",
+                title=title,
+                body=body,
+                patch_path=str(patch_path),
+            )
+        return DraftPRResponse(
+            investigation_id=canonical,
+            pr_url=pr_result.pr_url,
+            pr_number=pr_result.pr_number,
+            draft=True,
+            merged=False,
+            body=body,
+        )
+    except Exception as exc:
+        # Do not fabricate a PR URL or echo internal exception/git output to clients.
+        logger.warning("Draft PR not created (%s)", exc.__class__.__name__)
+        raise BugLensError(
+            ErrorCode.UPSTREAM_ERROR,
+            "Draft PR was not created. GitHub CLI/auth or repository configuration is unavailable.",
+            details=[
+                {"field": "draft_pr", "issue": "GitHub operation failed; check server-side auth and target repository configuration."},
+                {"field": "pr_body_preview", "issue": "PR body was generated but no PR was opened. Create it manually if needed."},
+            ],
+            http_status=503,
+        ) from exc
