@@ -217,7 +217,7 @@ def source_availability(
             """
             SELECT DISTINCT source_type FROM indexed_documents
             WHERE indexing_status <> 'DELETED'
-              AND (%s IS NULL OR project_id=%s)
+              AND (%s::uuid IS NULL OR project_id=%s::uuid)
             """
         , (project_id, project_id)).fetchall()
         return sorted(row[0] for row in rows), {}
@@ -252,7 +252,7 @@ def _source_counts(
         FROM indexed_documents
         WHERE source_type = ANY(%s::text[])
           AND indexing_status <> 'DELETED'
-          AND (%s IS NULL OR project_id=%s)
+          AND (%s::uuid IS NULL OR project_id=%s::uuid)
         GROUP BY source_type
         """,
         (list(sources), project_id, project_id),

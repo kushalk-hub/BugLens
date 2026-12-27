@@ -58,7 +58,10 @@ def run_tests(repo_root: str | Path, command: str, commit_sha: str = "") -> Test
     timer = time.monotonic()
     junit_path = None
     try:
-        env = os.environ.copy()
+        # Test code is untrusted. Pass only the minimum runtime environment,
+        # never inherited credentials or application configuration.
+        approved_env = ("PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "LANG", "LC_ALL")
+        env = {key: os.environ[key] for key in approved_env if key in os.environ}
         # pytest >=9 with -q suppresses the final summary line on all-pass
         # runs ("2 passed in 0.01s" never printed), leaving counts unparsable.
         # PYTEST_ADDOPTS is processed before CLI args, so one -v here nets the

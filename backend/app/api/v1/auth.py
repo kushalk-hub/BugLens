@@ -124,13 +124,13 @@ def create_user(
     return AuthUserResponse(id=user.id, email=user.email, display_name=user.display_name)
 
 
-@router.post("/logout", status_code=204)
+@router.post("/logout")
 def logout(
-    response: Response,
     principal: Annotated[Principal, Depends(require_csrf)],
     auth_repository: Annotated[AuthRepository, Depends(get_auth_repository_dependency)],
 ) -> Response:
     auth_repository.revoke_session(principal.session_token_hash)
+    response = Response(status_code=204)
     response.delete_cookie(
         key=get_settings().auth_cookie_name,
         path="/",

@@ -201,7 +201,7 @@ def index_embedding_coverage(
         SELECT count(*) FILTER (WHERE embedding IS NOT NULL), count(*)
         FROM indexed_documents
         WHERE indexing_status <> 'DELETED'
-          AND (%s IS NULL OR project_id=%s)
+          AND (%s::uuid IS NULL OR project_id=%s::uuid)
         """
         , (project_id, project_id)
     ).fetchone()

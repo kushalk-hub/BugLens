@@ -18,16 +18,21 @@ export default {
         },
         ink: {
           DEFAULT: '#1a1a1a',
-          muted: '#555555',
-          faint: '#777777',
+          muted: '#4f4f4f',
+          faint: '#5f5f5f',
         },
         accent: {
           yellow: '#ffcc00',
           'yellow-hover': '#ffd633',
           'yellow-active': '#e6b800',
-          red: '#e63b2e',
+          'yellow-soft': '#fff6d6',
+          red: '#b83227',
+          'red-bright': '#e63b2e',
+          'red-soft': '#fbeceb',
           blue: '#0055ff',
-          green: '#10b981',
+          green: '#0f7a58',
+          'green-bright': '#10b981',
+          'green-soft': '#e6f4ee',
         },
         border: {
           DEFAULT: '#1a1a1a',
@@ -38,9 +43,9 @@ export default {
         text: {
           primary: '#1a1a1a',
           secondary: '#4a4a4a',
-          muted: '#555555',
+          muted: '#4f4f4f',
           accent: '#0055ff',
-          dim: '#777777',
+          dim: '#5f5f5f',
         },
         // Legacy names remapped onto the light system (removed as pages are rebuilt)
         severity: {
@@ -86,6 +91,8 @@ export default {
         'brutal-xl': '6px 6px 0px #1a1a1a',
         'card': '3px 3px 0px #1a1a1a',
         'card-hover': '5px 5px 0px #1a1a1a',
+        'soft': '0 1px 2px rgba(26, 26, 26, 0.06), 0 4px 12px rgba(26, 26, 26, 0.04)',
+        'soft-lg': '0 2px 6px rgba(26, 26, 26, 0.06), 0 12px 28px rgba(26, 26, 26, 0.07)',
       },
       borderRadius: {
         DEFAULT: '2px',

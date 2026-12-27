@@ -24,9 +24,11 @@ services:
       # Same-origin API via the nginx proxy; CORS stays equal to the
       # frontend origin as a belt-and-braces measure.
       CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:-http://localhost:8080,http://localhost:5173}
-      LLM_PROVIDER: ${LLM_PROVIDER:-openrouter}
-      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
-      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openrouter/free}
+      LLM_PROVIDER: ${LLM_PROVIDER:-local}
+      LLM_MODEL: ${LLM_MODEL:-gpt2}
+      GPT2_MODEL_PATH: /opt/models/gpt2
+      GPT2_DEVICE: ${GPT2_DEVICE:-cpu}
+      GPT2_MAX_NEW_TOKENS: ${GPT2_MAX_NEW_TOKENS:-160}
       SAMPLE_REPO_PATH: /app/sample_repo
       # Same values as the dev stack: both must behave identically, and the
       # container settings are literal (not interpolated from .env) so a local

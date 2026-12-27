@@ -22,7 +22,7 @@ async def observability_metrics(query: str = Query(default="up", max_length=500)
 
 @router.get("/observability/logs")
 async def observability_logs(
-    query: str = Query(default='{job=~".+"}', max_length=500),
+    query: str = Query(default='{job="buglens"}', max_length=500),
     limit: int = Query(default=50, ge=1, le=200),
 ) -> dict:
     """Query Loki (live when configured) or return explicitly-labeled simulated logs."""

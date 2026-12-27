@@ -17,7 +17,12 @@ class IntegrityResult:
 
 
 def hash_test_files(workspace: str, test_files: list[str]) -> dict[str, str]:
-    """Compute SHA256 hash of each test file."""
+    """Compute SHA256 hash of each test file, normalizing CRLF to LF.
+
+    On Windows, ``git archive`` may materialize an overlay checkout with CRLF
+    while the committed blob uses LF. Normalizing line endings keeps integrity
+    checks sensitive to content edits without flagging platform EOL differences.
+    """
     import hashlib
     from pathlib import Path
     result = {}
@@ -25,7 +30,7 @@ def hash_test_files(workspace: str, test_files: list[str]) -> dict[str, str]:
     for f in test_files:
         p = ws / f
         if p.is_file():
-            result[f] = hashlib.sha256(p.read_bytes()).hexdigest()
+            result[f] = hashlib.sha256(p.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
         else:
             result[f] = ""
     return result

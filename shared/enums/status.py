@@ -14,6 +14,8 @@ class SourceType(StrEnum):
     GITHUB_PR = "GITHUB_PR"
     CONFLUENCE = "CONFLUENCE"
     RCA = "RCA"
+    BUGZILLA = "BUGZILLA"
+    SYNTHETIC = "SYNTHETIC"
 
 
 class InvestigationStatus(StrEnum):

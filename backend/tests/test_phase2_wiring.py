@@ -24,21 +24,67 @@ def test_verify_endpoint_blocked_when_repo_unavailable(client):
     assert any("unavailable" in r.lower() for r in data.reasons)
 
 
-def test_verify_endpoint_with_sample_repo_revisions(client, monkeypatch):
-    monkeypatch.setenv("SAMPLE_REPO_PATH", "sample_repo")
+def _git(repo, *args):
+    import subprocess
+
+    return subprocess.run(
+        ["git", "-C", str(repo), *args], check=True, capture_output=True, text=True
+    ).stdout.strip()
+
+
+def test_verify_endpoint_with_sample_repo_revisions(client, monkeypatch, tmp_path):
+    """Real failing-baseline -> approved-patch-in-isolation -> passing-after check.
+
+    Build a controlled git repo from the current sample_repo tree (fixed source
+    plus the authoritative regression tests), then create a buggy-baseline
+    commit by restoring the known BL-001 defect files. Test files are identical
+    in both revisions, so integrity checks verify genuine test evidence.
+    """
+    import shutil
+    import subprocess
+    from pathlib import Path
+
+    source = Path(__file__).resolve().parents[2] / "sample_repo"
+    repo = tmp_path / "sample_repo"
+    shutil.copytree(
+        source, repo, ignore=shutil.ignore_patterns(".git", "__pycache__", ".pytest_cache")
+    )
+    _git(repo, "init")
+    _git(repo, "config", "user.name", "BugLens")
+    _git(repo, "config", "user.email", "bot@buglens.dev")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-m", "fixed-candidate")
+    fixed_sha = _git(repo, "rev-parse", "HEAD")
+
+    for rel in ("src/tinyroute/blueprints.py", "src/tinyroute/app.py"):
+        buggy = subprocess.check_output(
+            ["git", "-C", str(source), "show", f"buggy-baseline:{rel}"], text=True
+        )
+        (repo / rel).write_text(buggy, encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-m", "buggy-baseline")
+    buggy_sha = _git(repo, "rev-parse", "HEAD")
+
+    monkeypatch.setenv("SAMPLE_REPO_PATH", str(repo))
     created = client.post(
         "/api/v1/investigations",
-        json={"title": "BL-001 blueprint prefix", "description": "Child blueprint prefix"},
+        json={
+            "title": "BL-001 blueprint prefix",
+            "description": "Child blueprint prefix",
+            "commit_sha": buggy_sha,
+        },
     )
+    assert created.status_code == 201
     inv_id = created.json()["id"]
 
-    # Verify candidate revision a95eca7 vs baseline
     res = client.post(
         f"/api/v1/investigations/{inv_id}/verify",
-        json={"candidate_sha": "fixed"},
+        json={"candidate_sha": fixed_sha},
     )
     assert res.status_code == 200
     data = VerificationResponse.model_validate(res.json())
+    assert data.baseline_run is not None and data.baseline_run.outcome.value == "FAILED"
+    assert data.candidate_run is not None and data.candidate_run.outcome.value == "PASSED"
     assert data.verdict == VerificationStatus.VERIFIED
     assert data.integrity is not None
     assert data.integrity["test_executed"] is True

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { RepositoriesPage } from '@/pages/RepositoriesPage';
+import { saveRepos, STORAGE_KEY } from '@/services/repoStore';
 
 function renderPage() {
   return render(
@@ -11,10 +12,14 @@ function renderPage() {
   );
 }
 
+function headerCta() {
+  return screen.getAllByRole('button', { name: /new repository/i })[0];
+}
+
 describe('RepositoriesPage (Stitch light)', () => {
   it('renders light Bauhaus shell: paper bg, black borders, yellow CTA', () => {
     renderPage();
-    const cta = screen.getByRole('button', { name: /new repository/i });
+    const cta = headerCta();
     expect(cta.className).toMatch(/ffcc00/);
     expect(cta.className).toMatch(/border-black/);
     expect(cta.className).toMatch(/shadow-brutal/);
@@ -32,24 +37,30 @@ describe('RepositoriesPage (Stitch light)', () => {
     expect(body).not.toMatch(/pending queue/i);
   });
 
-  it('labels synthetic seeds and shows catalogue-only copy', () => {
+  it('shows catalogue-only copy and an honest empty state (no synthetic seeds)', () => {
     renderPage();
-    expect(screen.getAllByText(/synthetic/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/local catalogue only/i)).toBeTruthy();
+    expect(screen.getByText(/connect your first repository/i)).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/synthetic/i);
   });
 
   it('search filters by name or path', () => {
+    window.localStorage.removeItem(STORAGE_KEY);
+    saveRepos([{
+      id: 'r1', name: 'tinyroute', path: '/tmp/tinyroute', description: '',
+      language: 'Python', synthetic: false, createdAt: new Date().toISOString(),
+    }]);
     renderPage();
     const search = screen.getByLabelText(/search repositories/i);
     fireEvent.change(search, { target: { value: 'zzz-no-match' } });
     expect(screen.getByText(/no repositories match/i)).toBeTruthy();
-    fireEvent.change(search, { target: { value: 'demo corpus' } });
-    expect(screen.getByText(/BugLens demo corpus/i)).toBeTruthy();
+    fireEvent.change(search, { target: { value: 'tinyroute' } });
+    expect(screen.getByText('tinyroute')).toBeTruthy();
   });
 
   it('opens the New Repository dialog and validates required fields', () => {
     renderPage();
-    fireEvent.click(screen.getByRole('button', { name: /new repository/i }));
+    fireEvent.click(headerCta());
     fireEvent.click(screen.getByRole('button', { name: /create repository/i }));
     expect(screen.getByText(/name is required/i)).toBeTruthy();
     expect(screen.getByText(/path is required/i)).toBeTruthy();
@@ -57,7 +68,7 @@ describe('RepositoriesPage (Stitch light)', () => {
 
   it('creates a repository and persists it across reload', () => {
     renderPage();
-    fireEvent.click(screen.getByRole('button', { name: /new repository/i }));
+    fireEvent.click(headerCta());
     fireEvent.change(screen.getByLabelText(/name/i), { target: { value: 'my-repo' } });
     fireEvent.change(screen.getByLabelText(/path/i), { target: { value: '/tmp/my-repo' } });
     fireEvent.click(screen.getByRole('button', { name: /create repository/i }));

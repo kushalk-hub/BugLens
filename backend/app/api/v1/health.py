@@ -14,10 +14,11 @@ router = APIRouter(tags=["health"])
 
 def _llm_status(settings: Settings) -> str:
     provider = (settings.llm_provider or "").strip().lower()
-    if provider == "openrouter" and settings.openrouter_api_key:
-        return "configured"
-    if provider == "ollama" and settings.ollama_base_url:
-        return "configured"
+    if provider in {"local", "gpt2", "local_gpt2"}:
+        from pathlib import Path
+
+        model_path = (settings.gpt2_model_path or "").strip()
+        return "configured" if model_path and Path(model_path).is_dir() else "unconfigured"
     return "unconfigured"
 
 

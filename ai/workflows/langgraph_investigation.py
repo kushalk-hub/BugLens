@@ -31,6 +31,7 @@ class InvestigationState(TypedDict, total=False):
     unknowns: list[str]
     fix_recommendations: list[str]
     plan: dict[str, Any]
+    gpt2_draft: dict[str, Any]
     node_trace: list[dict[str, Any]]
     errors: list[str]
 
@@ -118,17 +119,24 @@ def analyze_observability(state: InvestigationState) -> InvestigationState:
 
 def generate_rca_fix(state: InvestigationState) -> InvestigationState:
     # Use existing deterministic planner to produce grounded hypotheses/steps.
-    plan: InvestigationPlan = heuristic_graph.heuristic_plan(
-        title=state.get("title") or "",
+    from shared.api_contracts.models import InvestigationCreateRequest
+    bug = InvestigationCreateRequest(
+        title=state.get("title") or "Untitled bug",
         description=state.get("description") or "",
         repro_steps=state.get("repro_steps"),
         stack_trace=state.get("stack_trace"),
-        history_matches=[],  # matches already summarized in facts; keep planner stable
+    )
+    plan: InvestigationPlan = heuristic_graph.heuristic_plan(
+        bug,
+        history_matches=[],
         code_locations=[],
     )
     facts = list(state.get("facts") or [])
     hypotheses = [h.model_dump(mode="json") for h in plan.hypotheses]
-    fix_recommendations = [s.action for s in plan.suggested_steps if "fix" in s.action.lower() or "verify" in s.action.lower() or "inspect" in s.action.lower()]
+    fix_recommendations = [
+        s.summary for s in plan.steps
+        if any(k in (s.summary or "").lower() for k in ("fix", "verify", "inspect", "test"))
+    ]
     if not fix_recommendations:
         fix_recommendations = [
             "Inspect the top localized code location and the matching historical fix.",
@@ -145,6 +153,38 @@ def generate_rca_fix(state: InvestigationState) -> InvestigationState:
     }
 
 
+def gpt2_draft_generation(state: InvestigationState) -> InvestigationState:
+    # Local GPT-2 draft text from evidence only; deterministic results stay authoritative.
+    try:
+        from backend.app.services.llm.gpt2_service import generate_investigation_draft
+        draft = generate_investigation_draft(
+            title=state.get("title") or "",
+            description=state.get("description") or "",
+            facts=state.get("facts") or [],
+            duplicate_candidates=state.get("duplicate_candidates") or [],
+            hypotheses=state.get("hypotheses") or [],
+            fix_recommendations=state.get("fix_recommendations") or [],
+        )
+    except Exception as exc:
+        draft = {"status": "ERROR", "text": "", "reason": str(exc)[:300]}
+    facts = list(state.get("facts") or [])
+    if draft.get("status") == "GENERATED":
+        facts.append("Local GPT-2 generated a preliminary draft summary (not verified evidence).")
+    else:
+        facts.append(f"Local GPT-2 draft unavailable: {draft.get('status')}")
+    return {**state, "gpt2_draft": draft, "facts": facts, "node_trace": _trace(state, "gpt2_draft_generation", draft.get("status", "unknown"))}
+
+
+def validate_draft_output(state: InvestigationState) -> InvestigationState:
+    draft = dict(state.get("gpt2_draft") or {})
+    text = (draft.get("text") or "").strip()
+    draft["validated"] = bool(text) and draft.get("status") == "GENERATED"
+    unknowns = list(state.get("unknowns") or [])
+    if not draft["validated"]:
+        unknowns.append(f"GPT-2 draft was not accepted: {draft.get('status')} {draft.get('reason','')}")
+    return {**state, "gpt2_draft": draft, "unknowns": unknowns, "node_trace": _trace(state, "validate_draft_output", "ok" if draft["validated"] else "skipped")}
+
+
 def build_report(state: InvestigationState) -> InvestigationState:
     unknowns = list(state.get("unknowns") or [])
     unknowns.append("Root cause remains a hypothesis until reproduced and verified with tests.")
@@ -159,6 +199,8 @@ def build_investigation_graph():
     g.add_node("localize_code", localize_code)
     g.add_node("analyze_observability", analyze_observability)
     g.add_node("generate_rca_fix", generate_rca_fix)
+    g.add_node("gpt2_draft_generation", gpt2_draft_generation)
+    g.add_node("validate_draft_output", validate_draft_output)
     g.add_node("build_report", build_report)
     g.set_entry_point("understand_bug")
     g.add_edge("understand_bug", "retrieve_history")
@@ -166,7 +208,9 @@ def build_investigation_graph():
     g.add_edge("detect_duplicates", "localize_code")
     g.add_edge("localize_code", "analyze_observability")
     g.add_edge("analyze_observability", "generate_rca_fix")
-    g.add_edge("generate_rca_fix", "build_report")
+    g.add_edge("generate_rca_fix", "gpt2_draft_generation")
+    g.add_edge("gpt2_draft_generation", "validate_draft_output")
+    g.add_edge("validate_draft_output", "build_report")
     g.add_edge("build_report", END)
     return g.compile()
 

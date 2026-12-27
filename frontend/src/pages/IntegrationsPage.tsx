@@ -70,7 +70,7 @@ const INTEGRATIONS: Integration[] = [
 
 const statusConfig = {
   supported: { icon: <CheckCircle2 className="w-4 h-4" />, color: 'text-accent-green', label: 'Supported', bg: 'bg-accent-green/10 border-accent-green/25' },
-  partial: { icon: <Clock className="w-4 h-4" />, color: 'text-status-needs_review', label: 'Partial / Config Required', bg: 'bg-amber-950/20 border-amber-800/40' },
+  partial: { icon: <Clock className="w-4 h-4" />, color: 'text-[#7a5000]', label: 'Partial / Config Required', bg: 'bg-[#fff4d6] border-[#a36b00]' },
   not_implemented: { icon: <XCircle className="w-4 h-4" />, color: 'text-text-muted', label: 'Not Implemented', bg: 'bg-bg-elevated border-border' },
 };
 
@@ -116,7 +116,7 @@ export function IntegrationsPage() {
         </div>
       </div>
 
-      <div className="flex items-start gap-2 rounded-md border border-amber-800/40 bg-amber-950/20 px-3 py-2.5 text-[11px] text-amber-300">
+      <div className="flex items-start gap-2 rounded-md border border-[#a36b00] bg-[#fff4d6] px-3 py-2.5 text-[11px] text-[#7a5000]">
         <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
         <span>This page shows honest capability status. BugLens does not claim live OAuth-connected integrations unless they are actually configured. Webhook endpoints exist for Jira/GitHub; observability endpoints support live Prometheus/Loki when configured and explicit simulation mode otherwise.</span>
       </div>

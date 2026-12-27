@@ -74,7 +74,9 @@ def build_patch_agent(provider: str | None = None) -> PatchAgent:
     import os
     import sys
 
-    provider = provider or os.getenv("PATCH_AGENT_PROVIDER", "smolagents").lower()
+    # Default to the offline heuristic agent so local runs never silently call a
+    # hosted model; smolagents/openhands require explicit opt-in and credentials.
+    provider = provider or os.getenv("PATCH_AGENT_PROVIDER", "heuristic").lower()
 
     if provider == "openhands":
         if sys.version_info < (3, 12):
@@ -89,6 +91,10 @@ def build_patch_agent(provider: str | None = None) -> PatchAgent:
     elif provider == "smolagents":
         from code_intelligence.patch_agent.smolagents_adapter import SmolagentsPatchAgent
         return SmolagentsPatchAgent()
+
+    elif provider == "heuristic":
+        from code_intelligence.patch_agent.heuristic_adapter import HeuristicPatchAgent
+        return HeuristicPatchAgent()
 
     else:
         raise ValueError(f"Unknown patch agent provider: {provider}")

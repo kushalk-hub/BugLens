@@ -5,8 +5,13 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import AliasChoices, Field
+from dotenv import load_dotenv
+from pydantic import AliasChoices, Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Populate os.environ for services that read configuration via os.getenv
+# directly (e.g. SAMPLE_REPO_PATH), without overriding real env vars.
+load_dotenv(dotenv_path=".env", override=False)
 
 
 class Settings(BaseSettings):
@@ -30,24 +35,29 @@ class Settings(BaseSettings):
     )
     investigation_repository: str = "memory"
 
-    cors_allow_origins: str = "http://localhost:5173"
+    cors_allow_origins: str = (
+        "http://localhost:5173,http://127.0.0.1:5173,"
+        "http://localhost:5175,http://127.0.0.1:5175"
+    )
     auth_cookie_name: str = "buglens_session"
     auth_enabled: bool = False
     auth_session_ttl_seconds: int = 28800
     auth_cookie_secure: bool = False
     auth_cookie_samesite: Literal["lax", "strict", "none"] = "lax"
 
-    llm_provider: str = "heuristic"
-    openrouter_api_key: str = ""
-    openrouter_model: str = "openai/gpt-4o-mini"
-    openrouter_base_url: str = "https://openrouter.ai/api/v1"
-    ollama_base_url: str = "http://localhost:11434"
-    ollama_model: str = "llama3.1"
+    llm_provider: str = "local"
+    gpt2_model_path: str = ""
+    gpt2_device: str = "cpu"
+    gpt2_max_new_tokens: int = 160
+    gpt2_temperature: float = 0.7
+    gpt2_top_p: float = 0.95
+    gpt2_repetition_penalty: float = 1.1
+    llm_model: str = "gpt2"
     # ``.env.example`` documents LLM_REQUEST_TIMEOUT_SECONDS / LLM_MAX_RETRIES.
     # Accept those names (and the field names) so a documented setting is never
     # silently ignored. One LLM attempt may take up to ``llm_timeout_seconds``.
     llm_timeout_seconds: float = Field(
-        60.0,
+        90.0,
         validation_alias=AliasChoices(
             "LLM_REQUEST_TIMEOUT_SECONDS", "LLM_TIMEOUT_SECONDS", "llm_timeout_seconds"
         ),
@@ -61,6 +71,17 @@ class Settings(BaseSettings):
     prometheus_url: str = ""
     loki_url: str = ""
     observability_simulation_allowed: bool = True
+
+    @model_validator(mode="after")
+    def validate_production_security(self) -> "Settings":
+        if self.app_env.strip().lower() == "production":
+            if not self.auth_enabled:
+                raise ValueError("AUTH_ENABLED must be true in production.")
+            if not self.cors_origins() or "*" in self.cors_origins():
+                raise ValueError("Production CORS origins must be explicit.")
+            if self.auth_cookie_samesite == "none" and not self.secure_auth_cookie():
+                raise ValueError("SameSite=None cookies require Secure.")
+        return self
 
     def sqlalchemy_dsn(self) -> str:
         """Return a plain libpq DSN suitable for psycopg."""

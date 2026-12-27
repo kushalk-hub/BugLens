@@ -108,7 +108,7 @@ async def get_prometheus_metrics(query: str = "up") -> dict[str, Any]:
                 "source": base, "summary": {}, "series": [], "generated_at": _now().isoformat()}
 
 
-async def get_loki_logs(query: str = '{job=~".+"}', limit: int = 50) -> dict[str, Any]:
+async def get_loki_logs(query: str = '{job="buglens"}', limit: int = 50) -> dict[str, Any]:
     settings = get_settings()
     base = (settings.loki_url or "").strip().rstrip("/")
     if not base:
@@ -160,7 +160,11 @@ async def get_loki_logs(query: str = '{job=~".+"}', limit: int = 50) -> dict[str
 
 async def get_observability_overview() -> dict[str, Any]:
     settings = get_settings()
-    prom = await get_prometheus_metrics("up")
+    # Counters provide useful live values even immediately after startup, unlike
+    # rate() queries which need at least two scrape samples before they resolve.
+    prom = await get_prometheus_metrics(
+        "sum by (route, status)(buglens_http_requests_total)"
+    )
     logs = await get_loki_logs(limit=20)
     prom_configured = bool((settings.prometheus_url or "").strip())
     loki_configured = bool((settings.loki_url or "").strip())

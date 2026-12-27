@@ -1,12 +1,22 @@
 import { useMemo, useState } from 'react';
-import { GitBranch, LayoutGrid, List, AlertTriangle } from 'lucide-react';
+import { GitBranch, LayoutGrid, List } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { loadRepos, createRepo, type RepoEntry, type CreateRepoInput } from '@/services/repoStore';
 import { NewRepoDialog } from '@/components/repos/NewRepoDialog';
 import { RepoCard } from '@/components/repos/RepoCard';
 import { LButton } from '@/components/light/LButton';
-import { EmptyState } from '@/components/light/Panels';
 import { MaterialIcon } from '@/components/light/MaterialIcon';
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  EmptyState,
+  ErrorState,
+  Field,
+  Input,
+  SectionHeading,
+} from '@/components/ui';
 
 export function RepositoriesPage() {
   const [repos, setRepos] = useState<RepoEntry[]>(() => loadRepos());
@@ -34,119 +44,145 @@ export function RepositoriesPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-7xl flex-1 p-8">
-      {/* Header: title + live counter + search + CTA (Stitch code.html:183-229) */}
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div className="flex items-center gap-4">
-          <div>
-            <h1 className="font-headline text-2xl font-extrabold tracking-tight text-black">
-              Repositories
-            </h1>
-          </div>
-          <div className="inline-flex items-center gap-1.5 border-2 border-black bg-white px-3 py-1 shadow-brutal-sm">
-            <span className="h-2.5 w-2.5 animate-pulse rounded-full border border-black bg-[#10b981]" />
-            <span className="font-mono text-xs font-bold text-black">
-              {filtered.length} {filtered.length === 1 ? 'Active Unit' : 'Active Units'}
-            </span>
-          </div>
+    <div className="mx-auto w-full max-w-7xl flex-1 p-5 md:p-8">
+      <div className="flex flex-col gap-4 border-b border-border-subtle pb-5 md:flex-row md:items-end md:justify-between">
+        <div>
+          <p className="bl-label">BugLens / Workspace</p>
+          <h1 className="mt-1 font-headline text-2xl font-extrabold tracking-tight text-ink">
+            Repositories
+          </h1>
+          <p className="mt-1 text-xs text-ink-muted">
+            Local catalogue of repository paths saved in this browser.
+          </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="relative w-full sm:w-64">
-            <MaterialIcon name="search" className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[18px] text-black" />
-            <input
-              type="text"
-              aria-label="Search repositories"
-              placeholder="Search repositories, paths..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full border-2 border-black bg-[#f5f0e8] py-1.5 pl-8 pr-14 font-mono text-xs text-black placeholder:text-[#777] focus:bg-white focus:outline-none focus:shadow-brutal-sm"
-            />
-            <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 border border-black bg-white px-1 py-0.2 font-mono text-[10px] text-black">
-              ⌘K
-            </kbd>
-          </div>
-          <LButton variant="yellow" onClick={() => setDialogOpen(true)}>
-            <MaterialIcon name="add" className="text-[16px] font-bold" />
-            + New Repository
-          </LButton>
-        </div>
+        <LButton variant="yellow" onClick={() => setDialogOpen(true)}>
+          <MaterialIcon name="add" className="text-[16px] font-bold" />
+          + New Repository
+        </LButton>
       </div>
 
-      <p className="mt-2 font-body text-xs text-[#555]">
-        Local catalogue only — selecting a card does not change backend analysis (fixed server
-        SAMPLE_REPO_PATH). Card paths are never sent to any endpoint.
-      </p>
+      <Card className="mt-5">
+        <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-2 text-xs text-ink-secondary">
+            <MaterialIcon name="info" className="mt-0.5 text-base text-ink" />
+            <p>
+              <span className="font-bold text-ink">Local catalogue only</span> — selecting a card does
+              not change backend analysis (fixed server SAMPLE_REPO_PATH). Card paths are never sent
+              to any endpoint.
+            </p>
+          </div>
+          <Badge tone="neutral" className="shrink-0 self-start sm:self-center">
+            {repos.length} saved {repos.length === 1 ? 'entry' : 'entries'}
+          </Badge>
+        </CardContent>
+      </Card>
 
       {formError && (
-        <div className="mt-4 flex items-start gap-2 border-2 border-black bg-white px-3 py-2.5 text-[11px] text-[#e63b2e] shadow-brutal-sm">
-          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <span>{formError}</span>
+        <div className="mt-4">
+          <ErrorState code="Catalogue error" message={formError} />
         </div>
       )}
 
-      {/* Grid / list toggle */}
-      <div className="mt-4 flex items-center justify-end gap-1 border-2 border-black bg-white p-1 shadow-brutal-sm" role="group" aria-label="View">
-        <button
-          type="button"
-          aria-label="Grid view"
-          aria-pressed={view === 'grid'}
-          onClick={() => setView('grid')}
-          className={cn('p-1.5 transition-colors', view === 'grid' ? 'bg-black/5' : 'hover:bg-black/5')}
-        >
-          <LayoutGrid className="h-4 w-4" />
-        </button>
-        <button
-          type="button"
-          aria-label="List view"
-          aria-pressed={view === 'list'}
-          onClick={() => setView('list')}
-          className={cn('p-1.5 transition-colors', view === 'list' ? 'bg-black/5' : 'hover:bg-black/5')}
-        >
-          <List className="h-4 w-4" />
-        </button>
+      <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
+        <Field label="Search repositories" className="w-full sm:w-72" htmlFor="repo-search">
+          <div className="relative">
+            <MaterialIcon
+              name="search"
+              className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[18px] text-ink-muted"
+            />
+            <Input
+              id="repo-search"
+              type="text"
+              placeholder="Name or local path..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-8 font-mono text-xs"
+            />
+          </div>
+        </Field>
+        <div className="flex items-center gap-2">
+          <span className="bl-label">View</span>
+          <div className="inline-flex border border-border-subtle bg-white p-0.5 shadow-soft" role="group" aria-label="View">
+            <button
+              type="button"
+              aria-label="Grid view"
+              aria-pressed={view === 'grid'}
+              onClick={() => setView('grid')}
+              className={cn(
+                'p-1.5 text-ink-muted transition-colors hover:text-ink',
+                view === 'grid' && 'bg-accent-yellow-soft text-ink'
+              )}
+            >
+              <LayoutGrid className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              aria-label="List view"
+              aria-pressed={view === 'list'}
+              onClick={() => setView('list')}
+              className={cn(
+                'p-1.5 text-ink-muted transition-colors hover:text-ink',
+                view === 'list' && 'bg-accent-yellow-soft text-ink'
+              )}
+            >
+              <List className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
       </div>
 
-      {filtered.length === 0 ? (
-        <div className="mt-6">
+      <div className="mt-6">
+        <SectionHeading
+          title="Catalogue"
+          count={filtered.length}
+          description="Entries are stored only in this browser; no indexing status is reported."
+        />
+
+        {filtered.length === 0 ? (
           <EmptyState
             icon="filter_center_focus"
             title={repos.length === 0 ? 'Connect your first repository' : `No repositories match "${search}".`}
-            body="Point BugLens to your codebase to index symbols, build AST call graphs, and start automated root-cause investigations. Entries are stored only in this browser."
+            body={
+              repos.length === 0
+                ? 'Add a repository name and local path to your browser catalogue. Entries are local bookmarks only and are not sent to the backend.'
+                : 'Try a different name or path search.'
+            }
             action={
-              <LButton variant="yellow" onClick={() => setDialogOpen(true)}>
-                <MaterialIcon name="add_circle" className="text-[16px]" />
-                + New Repository
-              </LButton>
+              repos.length === 0 ? (
+                <LButton variant="yellow" onClick={() => setDialogOpen(true)}>
+                  <MaterialIcon name="add_circle" className="text-[16px]" />
+                  + New Repository
+                </LButton>
+              ) : (
+                <Button variant="secondary" size="sm" onClick={() => setSearch('')}>
+                  Clear search
+                </Button>
+              )
             }
           />
-        </div>
-      ) : view === 'grid' ? (
-        <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
-          {filtered.map((repo) => (
-            <RepoCard key={repo.id} repo={repo} />
-          ))}
-        </div>
-      ) : (
-        <div className="mt-6 space-y-2">
-          {filtered.map((repo) => (
-            <div key={repo.id} className="flex items-center gap-3 border-2 border-black bg-white p-4 shadow-brutal-sm">
-              <GitBranch className="h-4 w-4 shrink-0" />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="truncate font-mono text-sm font-bold text-black">{repo.name}</span>
-                  {repo.synthetic && (
-                    <span className="border border-black bg-[#ffcc00] px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-black">
-                      Synthetic
-                    </span>
-                  )}
-                </div>
-                <div className="truncate font-mono text-[11px] text-[#555]">{repo.path}</div>
-              </div>
-              <span className="shrink-0 font-mono text-xs text-[#555]">{repo.language}</span>
-            </div>
-          ))}
-        </div>
-      )}
+        ) : view === 'grid' ? (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {filtered.map((repo) => (
+              <RepoCard key={repo.id} repo={repo} />
+            ))}
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {filtered.map((repo) => (
+              <Card key={repo.id}>
+                <CardContent className="flex items-center gap-3 py-3.5">
+                  <GitBranch className="h-4 w-4 shrink-0 text-ink-muted" />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-headline text-sm font-bold text-ink">{repo.name}</div>
+                    <div className="truncate font-mono text-[11px] text-ink-muted">{repo.path}</div>
+                  </div>
+                  <span className="shrink-0 font-mono text-xs text-ink-muted">{repo.language}</span>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
 
       <NewRepoDialog open={dialogOpen} onOpenChange={setDialogOpen} onCreate={handleCreate} />
     </div>

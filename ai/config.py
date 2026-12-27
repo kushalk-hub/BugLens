@@ -21,12 +21,14 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    llm_provider: str = "heuristic"
-    openrouter_api_key: str = ""
-    openrouter_model: str = "openai/gpt-4o-mini"
-    openrouter_base_url: str = "https://openrouter.ai/api/v1"
-    ollama_base_url: str = "http://localhost:11434"
-    ollama_model: str = "llama3.1"
+    llm_provider: str = "local"
+    gpt2_model_path: str = ""
+    gpt2_device: str = "cpu"
+    gpt2_max_new_tokens: int = 160
+    gpt2_temperature: float = 0.7
+    gpt2_top_p: float = 0.95
+    gpt2_repetition_penalty: float = 1.1
+    llm_model: str = "gpt2"
     # Must match ``backend/app/core/config.py``: the same environment variables
     # drive both paths, including the names documented in ``.env.example``.
     llm_timeout_seconds: float = Field(

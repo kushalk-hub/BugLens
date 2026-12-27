@@ -84,3 +84,13 @@ def test_duplicate_webhook_is_flagged(monkeypatch):
 
     assert response.status_code == 202
     assert response.json()["duplicate"] is True
+
+
+def test_oversized_webhook_is_rejected_before_handler(monkeypatch):
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/v1/webhooks/github",
+            content=b"{}",
+            headers={"content-length": str(1_048_577)},
+        )
+    assert response.status_code == 413
