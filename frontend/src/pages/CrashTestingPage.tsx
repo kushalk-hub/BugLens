@@ -22,6 +22,8 @@ import {
 import type { Column } from '@/components/ui';
 import { cn } from '@/lib/utils';
 
+// Backend JSON payloads are loosely typed; access is guarded at the call site.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyObj = Record<string, any>;
 type Tone = 'neutral' | 'success' | 'danger' | 'warning' | 'info' | 'running';
 

@@ -1,4 +1,7 @@
-﻿import { Plug, CheckCircle2, XCircle, Clock, ExternalLink, AlertTriangle, Webhook } from 'lucide-react';
+﻿import { Link } from 'react-router-dom';
+import { CheckCircle2, Clock, ExternalLink, Webhook, XCircle } from 'lucide-react';
+import { PageHeader } from '@/components/light/Panels';
+import { Badge, Card, CardContent } from '@/components/ui';
 import { cn } from '@/lib/utils';
 
 interface Integration {
@@ -68,72 +71,92 @@ const INTEGRATIONS: Integration[] = [
   },
 ];
 
-const statusConfig = {
-  supported: { icon: <CheckCircle2 className="w-4 h-4" />, color: 'text-accent-green', label: 'Supported', bg: 'bg-accent-green/10 border-accent-green/25' },
-  partial: { icon: <Clock className="w-4 h-4" />, color: 'text-[#7a5000]', label: 'Partial / Config Required', bg: 'bg-[#fff4d6] border-[#a36b00]' },
-  not_implemented: { icon: <XCircle className="w-4 h-4" />, color: 'text-text-muted', label: 'Not Implemented', bg: 'bg-bg-elevated border-border' },
+const STATUS_META = {
+  supported: { icon: CheckCircle2, tone: 'success' as const, label: 'Supported' },
+  partial: { icon: Clock, tone: 'warning' as const, label: 'Partial / Config Required' },
+  not_implemented: { icon: XCircle, tone: 'neutral' as const, label: 'Not Implemented' },
 };
 
-function IntegrationCard({ integration }: { integration: Integration }) {
-  const cfg = statusConfig[integration.status];
-  return (
-    <div className={cn('rounded-lg border bg-bg-card p-5 flex flex-col gap-4', 'border-border hover:border-border-bright/20 transition-colors')}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-bg-elevated border border-border flex items-center justify-center text-xs font-bold text-text-secondary shrink-0">
-            {integration.logo}
-          </div>
-          <div>
-            <h3 className="text-sm font-semibold text-text-primary">{integration.name}</h3>
-            <div className={cn('flex items-center gap-1.5 text-[10px] font-medium mt-0.5', cfg.color)}>
-              {cfg.icon}
-              {cfg.label}
-            </div>
-          </div>
-        </div>
-        <a href={integration.docs_url} target="_blank" rel="noopener noreferrer" className="text-text-muted hover:text-accent-green transition-colors" title="Documentation">
-          <ExternalLink className="w-3.5 h-3.5" />
-        </a>
-      </div>
-      <p className="text-xs text-text-secondary leading-relaxed">{integration.description}</p>
-      <div className={cn('rounded px-3 py-2 text-xs border', cfg.bg)}>
-        <span className={cfg.color}>{integration.detail}</span>
-      </div>
-    </div>
-  );
-}
+const ENDPOINTS = [
+  ['POST /api/v1/webhooks/jira', 'Ingest Jira webhook (signature/config required)'],
+  ['POST /api/v1/webhooks/github', 'Ingest GitHub webhook (signature/config required)'],
+  ['GET /api/v1/observability/overview', 'Prometheus/Loki status (live or explicit simulation)'],
+  ['POST /api/v1/duplicates/check', 'Duplicate/similarity check with explainable candidates'],
+  ['GET /api/v1/risk/project', 'Transparent rule-based release risk'],
+];
 
 export function IntegrationsPage() {
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-5 animate-fade-in">
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-xl font-bold text-text-primary flex items-center gap-2">
-            <Plug className="w-5 h-5 text-accent-green" />
-            Integrations
-          </h1>
-          <p className="text-xs text-text-muted mt-0.5">Real integration capabilities exposed by the current BugLens backend.</p>
-        </div>
+    <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+      <PageHeader
+        eyebrow="System / Integrations"
+        title="Integrations"
+        actions={
+          <Link to="/observability" className="font-headline text-xs font-bold text-accent-green hover:underline">
+            View live health →
+          </Link>
+        }
+      />
+
+      <div className="mt-5 flex items-start gap-2.5 border-l-4 border-l-[#a36b00] bg-accent-yellow-soft px-3.5 py-3 text-xs text-[#7a5000]">
+        <Badge tone="warning">Documented capabilities</Badge>
+        <span>
+          This page lists backend integration capabilities, not live connection status. BugLens does not claim
+          OAuth-connected integrations unless configured; check <Link to="/observability" className="font-bold underline">Monitoring & Logs</Link> for live Prometheus/Loki status.
+        </span>
       </div>
 
-      <div className="flex items-start gap-2 rounded-md border border-[#a36b00] bg-[#fff4d6] px-3 py-2.5 text-[11px] text-[#7a5000]">
-        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-        <span>This page shows honest capability status. BugLens does not claim live OAuth-connected integrations unless they are actually configured. Webhook endpoints exist for Jira/GitHub; observability endpoints support live Prometheus/Loki when configured and explicit simulation mode otherwise.</span>
-      </div>
+      <Card className="mt-5">
+        <CardContent>
+          <div className="mb-3 flex items-center gap-2 font-headline text-xs font-bold uppercase tracking-wider text-ink">
+            <Webhook className="h-4 w-4 text-accent-green" aria-hidden /> Available API endpoints
+          </div>
+          <ul className="divide-y divide-border-muted font-mono text-[11px]">
+            {ENDPOINTS.map(([endpoint, desc]) => (
+              <li key={endpoint} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2">
+                <code className="font-bold text-accent-green">{endpoint}</code>
+                <span className="text-ink-muted">— {desc}</span>
+              </li>
+            ))}
+          </ul>
+        </CardContent>
+      </Card>
 
-      <div className="rounded-lg border border-border bg-bg-card p-4 text-xs text-text-secondary space-y-2">
-        <div className="font-medium text-text-primary flex items-center gap-2"><Webhook className="w-4 h-4 text-accent-green" />Available API endpoints</div>
-        <div><code className="text-accent-green">POST /api/v1/webhooks/jira</code> — ingest Jira webhook (signature/config required)</div>
-        <div><code className="text-accent-green">POST /api/v1/webhooks/github</code> — ingest GitHub webhook (signature/config required)</div>
-        <div><code className="text-accent-green">GET /api/v1/observability/overview</code> — Prometheus/Loki status (live or explicit simulation)</div>
-        <div><code className="text-accent-green">POST /api/v1/duplicates/check</code> — duplicate/similarity check with explainable candidates</div>
-        <div><code className="text-accent-green">GET /api/v1/risk/project</code> — transparent rule-based release risk</div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {INTEGRATIONS.map((integration) => (
-          <IntegrationCard key={integration.id} integration={integration} />
-        ))}
+      <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {INTEGRATIONS.map((integration) => {
+          const cfg = STATUS_META[integration.status];
+          const Icon = cfg.icon;
+          return (
+            <Card key={integration.id} className="flex flex-col">
+              <CardContent className="flex flex-1 flex-col gap-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center border border-black bg-bg-elevated font-mono text-xs font-bold text-ink">
+                      {integration.logo}
+                    </span>
+                    <div className="min-w-0">
+                      <h2 className="font-headline text-sm font-bold text-ink">{integration.name}</h2>
+                      <Badge tone={cfg.tone} className="mt-1"><Icon className="h-3 w-3" aria-hidden /> {cfg.label}</Badge>
+                    </div>
+                  </div>
+                  <a
+                    href={integration.docs_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`${integration.name} documentation`}
+                    className="shrink-0 p-1 text-ink-muted hover:text-accent-green"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+                  </a>
+                </div>
+                <p className="text-xs leading-relaxed text-ink-secondary">{integration.description}</p>
+                <p className={cn('mt-auto border-l-2 pl-3 text-[11px] leading-relaxed text-ink-muted', integration.status === 'partial' ? 'border-[#a36b00]' : 'border-border-subtle')}>
+                  {integration.detail}
+                </p>
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
     </div>
   );

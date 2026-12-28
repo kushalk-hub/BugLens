@@ -2,13 +2,13 @@ import { forwardRef, useId } from 'react';
 import { cn } from '@/lib/utils';
 
 export interface FieldProps {
-  label: string;
+  label: React.ReactNode;
   hint?: string;
   error?: string;
   required?: boolean;
   htmlFor?: string;
   className?: string;
-  children: React.ReactNode;
+  children: React.ReactNode | ((id: string, describedBy?: string) => React.ReactNode);
 }
 
 export function Field({ label, hint, error, required, htmlFor, className, children }: FieldProps) {
@@ -20,9 +20,11 @@ export function Field({ label, hint, error, required, htmlFor, className, childr
         {label}
         {required && <span aria-hidden className="ml-1 text-accent-red">*</span>}
       </label>
-      {typeof children === 'function' ? (children as (id: string, describedBy?: string) => React.ReactNode)(id, error || hint ? `${id}-help` : undefined) : children}
+      {typeof children === 'function'
+        ? children(id, error || hint ? `${id}-help` : undefined)
+        : children}
       {(error || hint) && (
-        <p id={`${id}-help`} className={cn('text-xs leading-relaxed', error ? 'text-accent-red font-medium' : 'text-ink-muted')} role={error ? 'alert' : undefined}>
+        <p id={`${id}-help`} className={cn('text-xs leading-relaxed', error ? 'text-accent-red font-medium' : 'text-ink-muted')}>
           {error ?? hint}
         </p>
       )}

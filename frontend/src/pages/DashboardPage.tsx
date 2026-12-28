@@ -21,6 +21,7 @@ import {
   Button,
   Card,
   CardContent,
+  CardFooter,
   CardHeader,
   CardTitle,
   DataTable,
@@ -42,7 +43,6 @@ import {
   type RecentInvestigation,
 } from '@/services/investigations';
 import { buildStepTimeline, type TimelineEvent } from '@/services/reportAggregation';
-import { mapStepsToStages } from '@/services/stageMapping';
 import type { InvestigationStatus, MetricsResponse } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
 

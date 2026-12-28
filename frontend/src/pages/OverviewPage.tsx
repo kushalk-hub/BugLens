@@ -242,7 +242,7 @@ export function OverviewPage() {
     return () => {
       cancelled = true;
     };
-  }, [reloadTick, activeProject?.id]);
+  }, [reloadTick, activeProject]);
 
   const recent = [...items]
     .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))

@@ -1,19 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { NAV_GROUPS, Sidebar, type SidebarActive } from '@/components/light/Sidebar';
+import { Sidebar } from '@/components/light/Sidebar';
+import { NAV_GROUPS, type SidebarActive } from '@/components/light/navGroups';
 import { MaterialIcon } from '@/components/light/MaterialIcon';
 import { Breadcrumb, Button, ToastProvider } from '@/components/ui';
 import { getHealth } from '@/services/investigations';
 import { cn } from '@/lib/utils';
 
-const EXTRA_ACTIVE: Array<{ prefix: string; id: SidebarActive }> = [
-  { prefix: '/integrations', id: 'integrations' },
-];
-
-const NAV_ACTIVE: Array<{ to: string; id: SidebarActive }> = [
-  ...NAV_GROUPS.flatMap((group) => group.items.map((item) => ({ to: item.to, id: item.id }))),
-  ...EXTRA_ACTIVE,
-];
+const NAV_ACTIVE: Array<{ to: string; id: SidebarActive }> =
+  NAV_GROUPS.flatMap((group) => group.items.map((item) => ({ to: item.to, id: item.id })));
 
 function activeFor(pathname: string): SidebarActive {
   const match = NAV_ACTIVE
@@ -31,7 +26,7 @@ export function AppShell() {
   );
   const [query, setQuery] = useState('');
   const [apiStatus, setApiStatus] = useState<'checking' | 'online' | 'degraded' | 'offline'>('checking');
-  const mobileNavRef = useRef<HTMLElement>(null);
+  const mobileNavRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const location = useLocation();
 

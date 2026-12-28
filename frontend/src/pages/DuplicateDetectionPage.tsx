@@ -1,5 +1,5 @@
 ﻿import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, CheckCircle2, CopyCheck, ExternalLink, History, Link2, Search, Trash2, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ExternalLink, History, Link2, Search, Trash2, XCircle } from 'lucide-react';
 import { ApiError, request } from '@/services/apiClient';
 import { useAuth } from '@/contexts/AuthContext';
 import { PageHeader } from '@/components/light/Panels';
@@ -425,7 +425,7 @@ export function DuplicateDetectionPage() {
               <Badge tone="neutral">{decisions.length} recorded</Badge>
             )}
           </CardHeader>
-          <CardContent className="max-h-[360px] overflow-y-auto bl-scroll">
+          <CardContent role="region" aria-label="Duplicate candidates" tabIndex={0} className="max-h-[360px] overflow-y-auto bl-scroll">
             {decisionsLoading && <LoadingState label="Loading decision history" rows={3} />}
             {!decisionsLoading && decisionsError && (
               <div className="space-y-2">
