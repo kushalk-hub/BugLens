@@ -1,109 +1,140 @@
-﻿import { useEffect, useState } from 'react';
-import { ShieldAlert, RefreshCw, AlertTriangle } from 'lucide-react';
-import { request } from '@/services/apiClient';
+﻿import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { RefreshCw } from 'lucide-react';
+import { ApiError, request } from '@/services/apiClient';
+import { PageHeader } from '@/components/light/Panels';
+import { useAuth } from '@/contexts/AuthContext';
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  MetricCard,
+} from '@/components/ui';
+import { cn } from '@/lib/utils';
 
+// Backend risk payloads include heuristic factor/recommendation objects.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyObj = Record<string, any>;
 
-function badge(category: string) {
-  if (category === 'high') return 'text-[#8c1d18] border-[#b3261e] bg-[#fdeceb]';
-  if (category === 'medium') return 'text-[#7a5000] border-[#a36b00] bg-[#fff4d6]';
-  return 'text-accent-green border-accent-green/30 bg-accent-green/10';
+function categoryTone(category: string): 'danger' | 'warning' | 'success' | 'neutral' {
+  if (category === 'high' || category === 'critical') return 'danger';
+  if (category === 'medium') return 'warning';
+  if (category === 'low') return 'success';
+  return 'neutral';
 }
 
 export function ReleaseRiskPage() {
+  const { activeProject } = useAuth();
   const [data, setData] = useState<AnyObj | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
 
-  const load = async () => {
+  const load = useCallback(() => {
+    let active = true;
     setLoading(true);
     setError(null);
-    try {
-      const res = await request<AnyObj>('/risk/project');
-      setData(res);
-    } catch (e: any) {
-      setError(e?.message || 'Failed to load release risk');
-    } finally {
-      setLoading(false);
-    }
-  };
+    const suffix = activeProject?.id ? `?project_id=${encodeURIComponent(activeProject.id)}` : '';
+    request<AnyObj>(`/risk/project${suffix}`)
+      .then((res) => { if (active) setData(res); })
+      .catch((e: unknown) => {
+        if (active) setError(e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : String(e));
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [activeProject?.id]);
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => load(), [load, tick]);
+
+  const investigations: AnyObj[] = data?.investigations ?? [];
 
   return (
-    <div className="p-6 max-w-6xl mx-auto space-y-5 animate-fade-in">
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-xl font-bold text-text-primary flex items-center gap-2"><ShieldAlert className="w-5 h-5 text-accent-green" />Release Risk Assessment</h1>
-          <p className="text-xs text-text-muted mt-0.5">Transparent rule-based risk score computed from real investigation records. Not a statistical probability.</p>
-        </div>
-        <button onClick={load} className="flex items-center gap-2 text-xs px-3 py-2 rounded border border-border text-text-secondary hover:text-text-primary"><RefreshCw className="w-3.5 h-3.5" />Refresh</button>
-      </div>
+    <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+      <PageHeader
+        eyebrow="Engineering / Release Risk"
+        title="Release Risk Assessment"
+        actions={
+          <Button variant="secondary" size="sm" onClick={() => setTick((t) => t + 1)} disabled={loading}>
+            <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} aria-hidden /> Refresh
+          </Button>
+        }
+      />
 
-      <div className="flex items-start gap-2 rounded-md border border-[#a36b00] bg-[#fff4d6] px-3 py-2.5 text-[11px] text-[#7a5000]">
-        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+      <div className="mt-5 flex items-start gap-2.5 border-l-4 border-l-[#a36b00] bg-accent-yellow-soft px-3.5 py-3 text-xs text-[#7a5000]">
+        <Badge tone="warning">Heuristic</Badge>
         <span>{data?.disclaimer || 'This score is a transparent rule-based heuristic derived from recorded investigation evidence. It is not a statistical probability of failure.'}</span>
       </div>
 
-      {error && <div className="rounded border border-[#b3261e] bg-[#fdeceb] px-3 py-2 text-xs text-[#8c1d18]">{error}</div>}
-      {loading && <div className="text-xs text-text-muted">Loading risk assessment...</div>}
+      {loading && <div className="mt-5"><LoadingState label="Loading risk assessment" rows={3} /></div>}
+      {error && <div className="mt-5"><ErrorState code="RISK_UNAVAILABLE" message={error} onRetry={() => setTick((t) => t + 1)} /></div>}
 
-      {data && (
+      {!loading && !error && data && (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div className="rounded-lg border border-border bg-bg-card p-4">
-              <div className="text-[10px] uppercase tracking-wide text-text-muted">Project risk score</div>
-              <div className="mt-1 text-2xl font-bold text-text-primary">{data.score}</div>
-              <div className={`mt-2 inline-flex text-[10px] px-2 py-1 rounded border capitalize ${badge(data.category)}`}>{data.category}</div>
-            </div>
-            <div className="rounded-lg border border-border bg-bg-card p-4">
-              <div className="text-[10px] uppercase tracking-wide text-text-muted">Investigations</div>
-              <div className="mt-1 text-2xl font-bold text-text-primary">{data.investigation_count}</div>
-            </div>
-            <div className="rounded-lg border border-border bg-bg-card p-4">
-              <div className="text-[10px] uppercase tracking-wide text-text-muted">High risk</div>
-              <div className="mt-1 text-2xl font-bold text-text-primary">{data.high_risk_count}</div>
-            </div>
-            <div className="rounded-lg border border-border bg-bg-card p-4">
-              <div className="text-[10px] uppercase tracking-wide text-text-muted">Method</div>
-              <div className="mt-1 text-sm font-medium text-text-primary">{data.method}</div>
-              <div className="mt-1 text-[10px] text-text-muted">Generated {data.generated_at}</div>
-            </div>
+          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <MetricCard
+              label="Project risk score"
+              value={data.score ?? '—'}
+              hint={data.method ? `Method: ${data.method}` : undefined}
+              tone={categoryTone(data.category)}
+            />
+            <MetricCard label="Risk category" value={<span className="text-lg capitalize">{data.category ?? '—'}</span>} hint={data.generated_at ? `Generated ${data.generated_at}` : undefined} />
+            <MetricCard label="Investigations" value={data.investigation_count ?? 0} hint="Recorded investigations" />
+            <MetricCard label="High risk" value={data.high_risk_count ?? 0} hint="Investigations in high-risk category" tone="danger" />
           </div>
 
-          <div className="rounded-lg border border-border bg-bg-card p-4">
-            <h2 className="text-sm font-semibold text-text-primary mb-3">Investigation risk breakdown</h2>
-            <div className="space-y-2">
-              {(data.investigations || []).map((inv: any) => (
-                <div key={inv.investigation_id} className="rounded border border-border bg-bg-elevated p-3">
-                  <div className="flex items-center justify-between gap-3 flex-wrap">
-                    <div>
-                      <div className="text-sm text-text-primary font-medium">{inv.title || inv.investigation_id}</div>
-                      <div className="text-[10px] text-text-muted">{inv.investigation_id} • status={inv.status} • verification={inv.verification_status || 'none'}</div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold text-text-primary">{inv.score}</span>
-                      <span className={`text-[10px] px-2 py-1 rounded border capitalize ${badge(inv.category)}`}>{inv.category}</span>
-                    </div>
-                  </div>
-                  <div className="mt-2 grid grid-cols-1 md:grid-cols-2 gap-2">
-                    <div>
-                      <div className="text-[10px] uppercase tracking-wide text-text-muted mb-1">Factors</div>
-                      <ul className="text-xs text-text-secondary space-y-1">
-                        {(inv.factors || []).map((f: any, i: number) => <li key={i}>[{f.weight > 0 ? `+${f.weight}` : f.weight}] {f.evidence}</li>)}
-                      </ul>
-                    </div>
-                    <div>
-                      <div className="text-[10px] uppercase tracking-wide text-text-muted mb-1">Recommendations</div>
-                      <ul className="text-xs text-text-secondary space-y-1">
-                        {(inv.recommendations || []).map((r: string, i: number) => <li key={i}>- {r}</li>)}
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-              ))}
-              {!data.investigations?.length && <div className="text-xs text-text-muted">No investigations found. Submit a bug to generate risk assessments.</div>}
-            </div>
+          <div className="mt-6">
+            <h2 className="bl-label mb-2">Investigation risk breakdown</h2>
+            {investigations.length ? (
+              <div className="grid gap-4 lg:grid-cols-2">
+                {investigations.map((inv: AnyObj) => (
+                  <Card key={inv.investigation_id}>
+                    <CardHeader className="bg-bg-elevated/40">
+                      <div className="flex min-w-0 items-start justify-between gap-3">
+                        <CardTitle
+                          title={
+                            <Link to={`/investigations/${inv.investigation_id}`} className="hover:underline">
+                              {inv.title || inv.investigation_id}
+                            </Link>
+                          }
+                          subtitle={`${inv.status ?? '—'} · verification=${inv.verification_status || 'none'}`}
+                        />
+                        <span className="flex shrink-0 items-center gap-2">
+                          <span className="font-mono text-sm font-bold tabular-nums text-ink">{inv.score}</span>
+                          <Badge tone={categoryTone(inv.category)}>{inv.category}</Badge>
+                        </span>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="grid gap-4 sm:grid-cols-2">
+                      <div>
+                        <p className="bl-label mb-1.5">Factors</p>
+                        <ul className="space-y-1 text-xs text-ink-secondary">
+                          {(inv.factors ?? []).map((f: AnyObj, i: number) => (
+                            <li key={i} className="flex gap-1.5">
+                              <span className="shrink-0 font-mono font-bold text-ink">{f.weight > 0 ? `+${f.weight}` : f.weight}</span>
+                              <span>{f.evidence}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                      <div>
+                        <p className="bl-label mb-1.5">Recommendations</p>
+                        <ul className="list-disc space-y-1 pl-4 text-xs text-ink-secondary">
+                          {(inv.recommendations ?? []).map((r: string, i: number) => <li key={i}>{r}</li>)}
+                        </ul>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            ) : (
+              <EmptyState icon="gavel" title="No investigations to assess" body="Submit a bug to generate rule-based risk assessments." />
+            )}
           </div>
         </>
       )}

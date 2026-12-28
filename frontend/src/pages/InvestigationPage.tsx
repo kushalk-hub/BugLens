@@ -1,13 +1,20 @@
 import { useParams, Link } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Copy, RefreshCw, FileBarChart2, AlertTriangle, Pause } from 'lucide-react';
+import { ArrowLeft, Copy, FileBarChart2, RefreshCw } from 'lucide-react';
 import { useInvestigation } from '@/hooks/useInvestigation';
-import { StatusPill } from '@/components/light/StatusPill';
-import { ErrorPanel, LoadingPanel } from '@/components/light/Panels';
-import { LButton } from '@/components/light/LButton';
-import { MaterialIcon } from '@/components/light/MaterialIcon';
-import { StageProcessView } from '@/components/process/StageProcessView';
-import { cn } from '@/lib/utils';
+import { PageHeader } from '@/components/light/Panels';
+import { StageProcessView, type DisplayStage } from '@/components/process/StageProcessView';
+import {
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  StatusBadge,
+} from '@/components/ui';
 import {
   getRememberedInvestigations,
   getReport,
@@ -20,9 +27,10 @@ import { ApiError } from '@/services/apiClient';
 import {
   mapStepsToStages,
   type GraphifyState,
-  type StageId,
   type StageState,
 } from '@/services/stageMapping';
+import type { ReviewDecision, StepStatus, VerificationStatus } from '@/types';
+import { cn } from '@/lib/utils';
 
 function copyToClipboard(text: string) {
   navigator.clipboard.writeText(text).catch(() => {});
@@ -38,7 +46,7 @@ function formatDateTime(iso: string) {
 function formatDuration(started: string | null, finished: string | null): string | null {
   if (!started || !finished) return null;
   const ms = new Date(finished).getTime() - new Date(started).getTime();
-  if (Number.isNaN(ms)) return null;
+  if (Number.isNaN(ms) || ms < 0) return null;
   if (ms < 1000) return `${ms}ms`;
   return `${(ms / 1000).toFixed(1)}s`;
 }
@@ -61,6 +69,8 @@ interface ReportMeta {
   graphFiles: number | null;
   graphSymbols: number | null;
   graphEdges: number | null;
+  verificationStatus: VerificationStatus | null;
+  reviewDecision: ReviewDecision | null;
 }
 
 const INITIAL_META: ReportMeta = {
@@ -74,9 +84,22 @@ const INITIAL_META: ReportMeta = {
   graphFiles: null,
   graphSymbols: null,
   graphEdges: null,
+  verificationStatus: null,
+  reviewDecision: null,
 };
 
-/** Stitch inspector (code.html:381-447): real step data only. No log stream — the backend exposes none. */
+const STAGE_TITLES: Record<string, string> = {
+  submit: 'Bug Submission',
+  retrieve: 'Historical Retrieval',
+  duplicate: 'Duplicate Detection',
+  localize: 'Code Analysis',
+  graph: 'Graphify Impact Analysis',
+  plan: 'Preliminary GPT-2 Draft',
+  report: 'Fix Proposal & Evidence Report',
+  verification: 'Verification',
+  review: 'Human Review',
+};
+
 function StageInspector({
   stage,
   meta,
@@ -84,7 +107,7 @@ function StageInspector({
   investigationId,
   onClose,
 }: {
-  stage: StageState;
+  stage: DisplayStage;
   meta: ReportMeta;
   timeline: ReturnType<typeof buildStepTimeline>;
   investigationId: string;
@@ -93,8 +116,6 @@ function StageInspector({
   const src = stage.sourceStep;
   const duration = formatDuration(src?.started_at ?? null, src?.finished_at ?? null);
 
-  // The stage's own summary (set by the backend with what it actually produced) is
-  // more specific than any report-level count, so it wins when present.
   let evidence: string;
   if (stage.detail) {
     evidence = stage.detail;
@@ -104,7 +125,7 @@ function StageInspector({
     if (meta.graphFiles !== null) {
       evidence = `${meta.graphFiles} files · ${meta.graphSymbols} symbols · ${meta.graphEdges} edges (graphify meta).`;
     } else {
-      evidence = stage.status === 'DONE' ? 'Graphify artifact available.' : (stage.detail ?? 'Graph generation pending.');
+      evidence = stage.status === 'DONE' ? 'Graphify artifact available.' : 'Graph generation pending.';
     }
   } else if (stage.id === 'plan') {
     evidence = meta.ready ? `${meta.hypotheses} hypotheses in report.` : 'Hypotheses pending.';
@@ -115,86 +136,94 @@ function StageInspector({
   } else if (stage.id === 'report') {
     evidence = meta.ready ? 'Report ready.' : 'Report locked until ready.';
   } else {
-    evidence = stage.detail ?? 'No details available yet.';
+    evidence = 'No details available yet.';
   }
 
   return (
-    <div role="dialog" aria-label={`${stage.label} details`} className="flex flex-col gap-4 border-2 border-black bg-white p-5 shadow-brutal">
-      <div className="flex flex-col gap-2 border-b-2 border-black pb-3">
-        <div className="flex items-center justify-between">
-          <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#555]">Inspection node</span>
-          <StatusPill status={stage.status} />
+    <Card strong>
+      <CardHeader className="bg-bg-elevated/40">
+        <div className="flex min-w-0 items-start justify-between gap-3">
+          <CardTitle
+            title={STAGE_TITLES[stage.id] ?? stage.label}
+            subtitle={src?.name && src.name !== stage.label ? `Backend step: ${src.name}` : undefined}
+          />
+          <StatusBadge status={stage.status} dot />
         </div>
-        <h2 className="font-headline text-lg font-bold text-black">{stage.label}</h2>
-        <p className="font-body text-xs text-[#4a4a4a]">
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <p className="text-xs leading-relaxed text-ink-secondary">
           {stage.detail ?? 'No additional details reported by the backend for this stage.'}
         </p>
-      </div>
 
-      <div className="flex flex-col gap-2 border-2 border-black bg-[#f5f0e8] p-3 font-mono text-xs shadow-brutal-sm">
-        <div className="flex items-center justify-between">
-          <span className="text-[#555]">Started</span>
-          <span className="font-bold text-black">{src?.started_at ? formatDateTime(src.started_at) : '—'}</span>
+        <div className="divide-y divide-border-subtle border border-border-subtle bg-bg-elevated/30 font-mono text-xs">
+          {[
+            ['Started', src?.started_at ? formatDateTime(src.started_at) : '—'],
+            ['Finished', src?.finished_at ? formatDateTime(src.finished_at) : src ? 'In progress…' : '—'],
+            ['Duration', duration ?? '—'],
+            ['Evidence', evidence],
+            ['Evidence total', String(meta.hypotheses + meta.locations + meta.testRuns + meta.history)],
+          ].map(([label, value]) => (
+            <div key={label} className="flex flex-wrap items-start justify-between gap-2 px-3 py-2">
+              <span className="bl-label">{label}</span>
+              <span className={cn('min-w-0 break-words text-right font-semibold text-ink', label === 'Evidence' && 'text-accent-green')}>
+                {value}
+              </span>
+            </div>
+          ))}
         </div>
-        <div className="flex items-center justify-between border-t border-black/10 pt-1.5">
-          <span className="text-[#555]">Finished</span>
-          <span className={cn('font-bold', src?.finished_at ? 'text-black' : 'text-[#e63b2e]')}>
-            {src?.finished_at ? formatDateTime(src.finished_at) : 'In progress…'}
-          </span>
-        </div>
-        <div className="flex items-center justify-between border-t border-black/10 pt-1.5">
-          <span className="text-[#555]">Duration</span>
-          <span className="font-bold text-black">{duration ?? '—'}</span>
-        </div>
-        <div className="flex items-center justify-between border-t border-black/10 pt-1.5">
-          <span className="text-[#555]">Evidence</span>
-          <span className="font-bold text-[#0055ff]">{evidence}</span>
-        </div>
-        <div className="flex items-center justify-between border-t border-black/10 pt-1.5">
-          <span className="text-[#555]">Evidence total</span>
-          <span className="font-bold text-[#0055ff]">
-            {meta.hypotheses + meta.locations + meta.testRuns + meta.history}
-          </span>
-        </div>
-      </div>
 
-      {timeline.length > 0 && (
-        <div className="border-2 border-black bg-white p-3 shadow-brutal-sm">
-          <h3 className="mb-2 font-headline text-xs font-bold uppercase tracking-wider text-black">Step timeline</h3>
-          <ul className="space-y-1 font-mono text-[11px] text-[#555]">
-            {timeline.map((e, i) => (
-              <li key={`${e.at}-${i}`} className="flex gap-2">
-                <span className="shrink-0 text-black">{new Date(e.at).toLocaleTimeString()}</span>
-                <span className={e.kind === 'error' ? 'text-[#e63b2e]' : ''}>{e.label}</span>
-              </li>
-            ))}
-          </ul>
+        {timeline.length > 0 && (
+          <div className="border border-border-subtle bg-white p-3">
+            <h3 className="bl-label mb-2">Step timeline</h3>
+            <ul className="space-y-1 font-mono text-[11px] text-ink-secondary">
+              {timeline.map((e, i) => (
+                <li key={`${e.at}-${i}`} className="flex gap-2">
+                  <span className="shrink-0 text-ink">{new Date(e.at).toLocaleTimeString()}</span>
+                  <span className={e.kind === 'error' ? 'font-semibold text-accent-red' : ''}>{e.label}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {src?.error && (
+          <div role="alert" className="border-2 border-[#e8a39d] bg-accent-red-soft p-3 font-mono text-xs font-semibold text-accent-red">
+            {src.error}
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-3">
+          {stage.id === 'graph' && stage.status === 'DONE' ? (
+            <Link to={`/investigations/${investigationId}/report#repository-graph`} className="font-mono text-xs font-bold text-accent-green hover:underline">
+              Open repository graph in report →
+            </Link>
+          ) : <span />}
+          <Button variant="secondary" size="sm" onClick={onClose}>Close</Button>
         </div>
-      )}
-
-      {src?.error && (
-        <p className="border-2 border-black bg-[#ffdad6] p-2 font-mono text-xs font-bold text-black">{src.error}</p>
-      )}
-
-      {stage.id === 'graph' && stage.status === 'DONE' && (
-        <Link to={`/investigations/${investigationId}/report#repository-graph`} className="font-mono text-[11px] font-bold text-[#0055ff] underline hover:text-[#e63b2e]">
-          Open repository graph in report →
-        </Link>
-      )}
-
-      <div className="border-t-2 border-black pt-3">
-        <LButton variant="white" onClick={onClose}>Close</LButton>
-      </div>
-    </div>
+      </CardContent>
+    </Card>
   );
+}
+
+function verificationStageStatus(value: VerificationStatus | null): StepStatus {
+  if (!value) return 'PENDING';
+  if (value === 'VERIFIED') return 'DONE';
+  if (value === 'NEEDS_REVIEW') return 'RUNNING';
+  return 'FAILED';
+}
+
+function reviewStageStatus(value: ReviewDecision | null): StepStatus {
+  if (!value || value === 'PENDING') return 'PENDING';
+  if (value === 'APPROVED') return 'DONE';
+  return 'FAILED';
 }
 
 export function InvestigationPage() {
   const { id } = useParams<{ id: string }>();
   const investigationId = id ?? '';
-  const { data, error, loading, refresh, stalled } = useInvestigation(investigationId);
+  const { data, error, loading, refresh } = useInvestigation(investigationId);
   const [reportTitle, setReportTitle] = useState('');
-  const [selected, setSelected] = useState<StageId | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
   const [meta, setMeta] = useState<ReportMeta>(INITIAL_META);
   const [graphify, setGraphify] = useState<GraphifyState>('pending');
   const [graphifyError, setGraphifyError] = useState<string | null>(null);
@@ -202,9 +231,7 @@ export function InvestigationPage() {
 
   useEffect(() => {
     mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-    };
+    return () => { mountedRef.current = false; };
   }, []);
 
   useEffect(() => {
@@ -219,15 +246,14 @@ export function InvestigationPage() {
   const statusKey = data?.status ?? null;
 
   useEffect(() => {
-    // Only fetch the report once the run is terminal: while PENDING/RUNNING
-    // the endpoint correctly answers 409, which just spams the console.
     if (!investigationId || !statusKey || !isTerminal) return;
     let cancelled = false;
     getReport(investigationId)
       .then((report) => {
         if (cancelled || !mountedRef.current) return;
         const runnerError = report.test_runs.find((r) => r.error)?.error ?? null;
-        setMeta({
+        setMeta((prev) => ({
+          ...prev,
           ready: true,
           hypotheses: report.hypotheses.length,
           testRuns: report.test_runs.length,
@@ -235,10 +261,9 @@ export function InvestigationPage() {
           limitations: report.limitations,
           locations: report.code_locations.length,
           history: report.history_matches.length,
-          graphFiles: meta.graphFiles,
-          graphSymbols: meta.graphSymbols,
-          graphEdges: meta.graphEdges,
-        });
+          verificationStatus: report.verification_status,
+          reviewDecision: report.review_decision,
+        }));
         const graphLim = report.limitations.find((l) => l.toLowerCase().startsWith('graphify:'));
         if (graphLim) {
           setGraphify('failed');
@@ -251,9 +276,7 @@ export function InvestigationPage() {
           setMeta((m) => ({ ...m, ready: false }));
         }
       });
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, [investigationId, statusKey, isTerminal]);
 
   useEffect(() => {
@@ -275,49 +298,40 @@ export function InvestigationPage() {
 
   useEffect(() => {
     if (!investigationId) return;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 150_000);
+    let active = true;
     probeGraphify(getGraphifyUrl(investigationId), 150_000)
       .then((res) => {
-        if (!mountedRef.current) return;
+        if (!active) return;
         const ct = res.headers.get('content-type') ?? '';
-        if (res.ok && ct.includes('text/html')) {
-          setGraphify('ready');
-        } else if (!res.ok) {
+        if (res.ok && ct.includes('text/html')) setGraphify('ready');
+        else if (!res.ok) {
           setGraphify('failed');
           setGraphifyError(`Graphify unavailable (HTTP ${res.status}).`);
         }
       })
       .catch(() => {
-        if (!mountedRef.current) return;
-        setGraphify((g) => (g === 'ready' ? g : 'pending'));
-      })
-      .finally(() => clearTimeout(timer));
-    return () => {
-      controller.abort();
-      clearTimeout(timer);
-    };
+        if (active) setGraphify((g) => (g === 'ready' ? g : 'pending'));
+      });
+    return () => { active = false; };
   }, [investigationId]);
 
   if (loading && !data) {
     return (
-      <div className="mx-auto w-full max-w-5xl flex-1 p-8">
-        <LoadingPanel message="Loading investigation..." />
+      <div className="mx-auto w-full max-w-5xl flex-1 p-6">
+        <LoadingState label="Loading investigation" rows={5} />
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="mx-auto w-full max-w-2xl flex-1 p-8">
-        <Link to="/investigations" className="mb-4 flex items-center gap-1.5 font-mono text-xs text-[#555] hover:text-black">
-          <ArrowLeft className="h-3.5 w-3.5" /> Back to investigations
+      <div className="mx-auto w-full max-w-3xl flex-1 p-6">
+        <Link to="/investigations" className="mb-4 inline-flex items-center gap-1.5 font-headline text-xs font-bold text-ink-muted hover:text-ink">
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden /> Back to investigations
         </Link>
-        <ErrorPanel code={error.code} message={error.message} onRetry={refresh} />
+        <ErrorState code={error.code} message={error.message} onRetry={refresh} />
         {error.status === 404 && (
-          <p className="mt-3 text-center font-body text-sm text-[#555]">
-            Investigation not found. Check the ID and try again.
-          </p>
+          <p className="mt-3 text-xs text-ink-muted">Investigation not found. Check the ID and try again.</p>
         )}
       </div>
     );
@@ -327,11 +341,10 @@ export function InvestigationPage() {
 
   const doneSteps = data.steps.filter((s) => s.status === 'DONE').length;
   const totalSteps = data.steps.length;
-  const progress = totalSteps > 0 ? (doneSteps / totalSteps) * 100 : 0;
   const runningCount = data.steps.filter((s) => s.status === 'RUNNING').length;
 
   const graphLimitation = meta.limitations.find((l) => l.toLowerCase().startsWith('graphify:'));
-  const { stages } = mapStepsToStages(data.steps, {
+  const { stages: mapped } = mapStepsToStages(data.steps, {
     submitted: true,
     investigationStatus: data.status,
     reportReady: meta.ready,
@@ -341,96 +354,116 @@ export function InvestigationPage() {
     graphifyState: graphLimitation ? 'failed' : graphify,
     graphifyError: graphifyError ?? graphLimitation ?? null,
   });
-  const selectedStage = stages.find((s) => s.id === selected) ?? null;
+
+  // Build the full 9-stage workflow from backend steps + report state only.
+  const displayStages: DisplayStage[] = [];
+  const rename = (stage: StageState): DisplayStage => ({
+    ...stage,
+    label: STAGE_TITLES[stage.id] ?? stage.label,
+  });
+  for (const stage of mapped) {
+    displayStages.push(rename(stage));
+    if (stage.id === 'retrieve') {
+      const hasMatches = meta.ready && meta.history > 0;
+      displayStages.push({
+        id: 'duplicate',
+        label: 'Duplicate Detection',
+        status: hasMatches ? 'DONE' : 'PENDING',
+        detail: meta.ready
+          ? (hasMatches ? `${meta.history} historical matches recorded in the report.` : 'No duplicate candidates recorded in the report.')
+          : 'Awaiting historical retrieval and report.',
+      });
+    }
+  }
+  const verificationValue = meta.verificationStatus ?? data.verification_status;
+  displayStages.push({
+    id: 'verification',
+    label: 'Verification',
+    status: verificationStageStatus(verificationValue),
+    detail: verificationValue
+      ? `Verification status: ${verificationValue.replace('_', ' ')}.`
+      : 'Verification has not been recorded yet.',
+  });
+  displayStages.push({
+    id: 'review',
+    label: 'Human Review',
+    status: reviewStageStatus(meta.reviewDecision),
+    detail: meta.reviewDecision && meta.reviewDecision !== 'PENDING'
+      ? `Review decision: ${meta.reviewDecision.replace('_', ' ')}.`
+      : 'Human review is mandatory before any Draft PR is created.',
+  });
+
+  const selectedStage = displayStages.find((s) => s.id === selected) ?? null;
 
   return (
-    <div className="mx-auto w-full max-w-6xl flex-1 p-6 md:p-8">
-      {/* Header: breadcrumbs + status + timer + actions (Stitch code.html:169-204) */}
-      <div className="flex flex-col gap-4 border-2 border-black bg-white p-4 shadow-brutal md:flex-row md:items-center md:justify-between">
-        <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-          <Link to="/investigations" className="font-bold text-black hover:underline">investigations</Link>
-          <span className="font-bold text-[#d0cbc3]">/</span>
-          <span className="max-w-xs truncate border border-black bg-[#f5f0e8] px-2 py-0.5 font-bold text-black" title={data.id}>
-            {reportTitle || data.id.slice(0, 8)}
-          </span>
-          <button onClick={() => copyToClipboard(data.id)} className="text-[#555] hover:text-black" title="Copy ID">
-            <Copy className="h-3 w-3" />
-          </button>
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <StatusPill status={data.status} />
-          {data.verification_status && <StatusPill status={data.verification_status} />}
-          {!isTerminal && (
-            <span className="flex items-center gap-1 font-mono text-xs text-[#555]">
-              <MaterialIcon name="schedule" className="text-[15px]" />
-              {formatElapsed(data.created_at)}
+    <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+      <PageHeader
+        eyebrow="Workspace / Investigations"
+        title={reportTitle || `Investigation ${data.id.slice(0, 8)}`}
+        actions={
+          <>
+            <span className="inline-flex max-w-[180px] items-center gap-1.5 border border-border-subtle bg-white px-2 py-1 font-mono text-[11px] text-ink-muted" title={data.id}>
+              <span className="truncate">{data.id.slice(0, 8)}</span>
+              <button type="button" onClick={() => copyToClipboard(data.id)} aria-label="Copy investigation ID" title="Copy ID" className="shrink-0 hover:text-ink">
+                <Copy className="h-3 w-3" aria-hidden />
+              </button>
             </span>
-          )}
-          <LButton variant="white" onClick={refresh} title="Refresh" aria-label="Refresh">
-            <RefreshCw className="h-3.5 w-3.5" />
-          </LButton>
-          <button
-            type="button"
-            disabled
-            title="Pause is not available in this demo build"
-            className="flex cursor-not-allowed items-center gap-1.5 border-2 border-black bg-white px-3 py-1.5 font-headline text-xs font-bold text-black opacity-60"
-          >
-            <Pause className="h-3.5 w-3.5" /> Pause
-          </button>
-          <Link
-            to={`/investigations/${data.id}/report`}
-            className="flex items-center gap-1 border-2 border-black bg-[#e63b2e] px-3.5 py-1.5 font-headline text-xs font-bold text-white shadow-brutal-sm transition-all hover:translate-x-[1px] hover:translate-y-[1px] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
-          >
-            View Report <MaterialIcon name="arrow_forward" className="text-[16px]" />
-          </Link>
-        </div>
-      </div>
+            <Button variant="secondary" size="sm" onClick={refresh} title="Refresh status">
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden /> Refresh
+            </Button>
+            {meta.ready && (
+              <Button variant="primary" size="sm" asChild>
+                <Link to={`/investigations/${data.id}/report`}>
+                  <FileBarChart2 className="h-3.5 w-3.5" aria-hidden /> View Report
+                </Link>
+              </Button>
+            )}
+          </>
+        }
+      />
 
-      {/* Stalled banner */}
-      {stalled && !isTerminal && (
-        <div className="mt-4 flex items-start gap-2 border-2 border-black bg-white px-3 py-2.5 text-[11px] text-black shadow-brutal-sm" role="status">
-          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#e63b2e]" />
-          <span>
-            Investigation has not progressed in 60s — the backend may still be working.{' '}
-            <button type="button" onClick={refresh} className="font-bold underline">
-              Refresh to keep watching.
-            </button>
-          </span>
-        </div>
-      )}
-
-      {/* Progress */}
-      {totalSteps > 0 && (
-        <div className="mt-4 space-y-2 border-2 border-black bg-white p-4 shadow-brutal">
-          <div className="flex items-center justify-between font-mono text-xs">
-            <span className="font-bold uppercase tracking-wider text-black">
-              Investigation Progress{!isTerminal && runningCount > 0 && ` (step ${doneSteps + 1}/${totalSteps})`}
-            </span>
-            <span className="text-[#555]">{doneSteps} / {totalSteps} steps</span>
+      <Card className="mt-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge status={data.status} dot />
+            {data.verification_status && <StatusBadge status={data.verification_status} />}
+            {!isTerminal && (
+              <span className="font-mono text-xs text-ink-muted">{formatElapsed(data.created_at)}</span>
+            )}
           </div>
-          <div className="h-2.5 overflow-hidden border-2 border-black bg-[#f5f0e8]">
+          <div className="flex items-center gap-3 font-mono text-xs text-ink-muted">
+            <span>{doneSteps} / {totalSteps} backend steps complete</span>
+            {runningCount > 0 && <StatusBadge status="RUNNING" dot />}
+          </div>
+        </div>
+        {totalSteps > 0 && (
+          <div
+            role="progressbar"
+            aria-label="Completed backend steps"
+            aria-valuenow={doneSteps}
+            aria-valuemin={0}
+            aria-valuemax={totalSteps}
+            className="h-1.5 w-full bg-bg-elevated"
+          >
             <div
-              className={cn(
-                'h-full border-r-2 border-black transition-all duration-700',
-                data.status === 'FAILED' ? 'bg-[#e63b2e]' : data.status === 'COMPLETED' ? 'bg-[#10b981]' : 'bg-[#ffcc00]'
-              )}
-              style={{ width: `${progress}%` }}
+              className={cn('h-full transition-[width] duration-300', data.status === 'FAILED' ? 'bg-accent-red' : data.status === 'COMPLETED' ? 'bg-accent-green' : 'bg-accent-yellow')}
+              style={{ width: `${(doneSteps / totalSteps) * 100}%` }}
             />
           </div>
-        </div>
-      )}
+        )}
+      </Card>
 
-      {/* Canvas + inspector */}
-      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <div className="lg:col-span-1">
-          <h2 className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#555]">Pipeline</h2>
+      <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <section className="lg:col-span-4" aria-label="Investigation pipeline">
+          <h2 className="bl-label mb-2">Workflow · 9 Stages</h2>
           <StageProcessView
-            stages={stages}
+            stages={displayStages}
             selected={selected}
             onSelect={(stageId) => setSelected((cur) => (cur === stageId ? null : stageId))}
           />
-        </div>
-        <div className="lg:col-span-2">
+        </section>
+        <section className="min-w-0 lg:col-span-8" aria-label="Stage inspection">
+          <h2 className="bl-label mb-2">Stage Evidence</h2>
           {selectedStage ? (
             <StageInspector
               stage={selectedStage}
@@ -440,35 +473,39 @@ export function InvestigationPage() {
               onClose={() => setSelected(null)}
             />
           ) : (
-            <div className="flex h-full min-h-[200px] items-center justify-center border-2 border-dashed border-black bg-white p-6 text-center font-mono text-xs text-[#555]">
-              Select a stage to inspect it.
-            </div>
+            <EmptyState
+              icon="view_in_ar"
+              title="Select a stage to inspect its evidence"
+              body="Each stage shows real backend step timings, produced summaries, and recorded errors — never simulated progress."
+            />
           )}
-        </div>
+        </section>
       </div>
 
-      {/* Report link */}
       {isTerminal && (
-        <div className={cn(
-          'mt-4 flex items-center justify-between gap-4 border-2 border-black p-4 shadow-brutal',
-          data.status === 'COMPLETED' || data.status === 'NEEDS_REVIEW' ? 'bg-[#ffcc00]' : 'bg-white'
-        )}>
-          <div>
-            <p className="font-headline text-sm font-bold text-black">Investigation complete</p>
-            <p className="mt-0.5 font-body text-xs text-[#4a4a4a]">
-              {data.status === 'FAILED'
-                ? 'The investigation failed. Some evidence may still be available.'
-                : 'View the full evidence report with hypotheses, code locations, and test results.'}
-            </p>
+        <Card className={cn('mt-5', data.status === 'COMPLETED' || data.status === 'NEEDS_REVIEW' ? 'border-l-4 border-l-accent-green' : 'border-l-4 border-l-accent-red')}>
+          <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+            <div className="min-w-0">
+              <p className="font-headline text-sm font-bold text-ink">
+                {data.status === 'FAILED' ? 'Investigation failed' : 'Investigation finished'}
+              </p>
+              <p className="mt-0.5 text-xs text-ink-muted">
+                {meta.ready
+                  ? 'Full evidence report is available for review.'
+                  : data.status === 'FAILED'
+                    ? 'The investigation failed. No completed report is available.'
+                    : 'Waiting for the evidence report to become ready.'}
+              </p>
+            </div>
+            {meta.ready && (
+              <Button variant="dark" size="md" asChild>
+                <Link to={`/investigations/${data.id}/report`}>
+                  <FileBarChart2 className="h-4 w-4" aria-hidden /> View Report
+                </Link>
+              </Button>
+            )}
           </div>
-          <Link
-            to={`/investigations/${data.id}/report`}
-            className="flex shrink-0 items-center gap-2 border-2 border-black bg-black px-4 py-2 font-headline text-sm font-bold text-white shadow-brutal transition-all hover:translate-x-[1px] hover:translate-y-[1px] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
-          >
-            <FileBarChart2 className="h-4 w-4" />
-            View Report
-          </Link>
-        </div>
+        </Card>
       )}
     </div>
   );

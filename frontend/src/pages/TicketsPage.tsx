@@ -38,6 +38,8 @@ interface TicketRow {
   linked_investigation_status: string | null;
 }
 
+const EMPTY_TICKETS: TicketRow[] = [];
+
 const SEVERITY_LABEL: Record<Severity, string> = {
   critical: 'P0 — Critical',
   high: 'P1 — High',
@@ -106,7 +108,7 @@ export function TicketsPage() {
 
   // The queue is the (currently empty) list of tickets known to the backend.
   // Data would arrive from the webhook integration once it is connected.
-  const tickets: TicketRow[] = [];
+  const tickets = EMPTY_TICKETS;
   const hasTicketSource = false;
 
   const filtered = useMemo(() => {

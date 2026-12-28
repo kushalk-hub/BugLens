@@ -1,7 +1,8 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { MaterialIcon } from '@/components/light/MaterialIcon';
 import { Button } from './Button';
+import { ToastContext, type ToastItem } from './toast';
 import { cn } from '@/lib/utils';
 
 export function Skeleton({ className }: { className?: string }) {
@@ -55,11 +56,13 @@ export function EmptyState({
 export function ErrorState({
   code,
   message,
+  details,
   onRetry,
   className,
 }: {
   code?: string;
   message: string;
+  details?: Array<{ field?: string | null; issue: string }>;
   onRetry?: () => void;
   className?: string;
 }) {
@@ -70,25 +73,22 @@ export function ErrorState({
         <div className="min-w-0 flex-1">
           {code && <p className="font-mono text-[11px] font-bold uppercase text-accent-red">{code}</p>}
           <p className="mt-0.5 text-xs font-medium text-ink">{message}</p>
+          {details && details.length > 0 && (
+            <ul className="mt-2 space-y-1 font-mono text-[11px] text-ink-secondary">
+              {details.map((d, i) => (
+                <li key={i}>
+                  {d.field && <span className="font-bold text-ink">{d.field}: </span>}
+                  <span>{d.issue}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
         {onRetry && <Button variant="secondary" size="xs" onClick={onRetry}>Retry</Button>}
       </div>
     </div>
   );
 }
-
-export interface ToastItem {
-  id: number;
-  title: string;
-  tone: 'success' | 'error' | 'info';
-  description?: string;
-}
-
-interface ToastContextValue {
-  toast: (title: string, tone?: ToastItem['tone'], description?: string) => void;
-}
-
-const ToastContext = createContext<ToastContextValue>({ toast: () => undefined });
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
@@ -129,5 +129,3 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     </ToastContext.Provider>
   );
 }
-
-export const useToast = () => useContext(ToastContext);

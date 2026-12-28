@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { HTMLAttributes, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 export function Card({ className, strong = false, children }: { className?: string; strong?: boolean; children: ReactNode }) {
@@ -18,8 +18,8 @@ export function CardTitle({ title, subtitle, className }: { title: ReactNode; su
   );
 }
 
-export function CardContent({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cn('p-4 sm:p-5', className)}>{children}</div>;
+export function CardContent({ className, children, ...props }: HTMLAttributes<HTMLDivElement>) {
+  return <div className={cn('p-4 sm:p-5', className)} {...props}>{children}</div>;
 }
 
 export function CardFooter({ className, children }: { className?: string; children: ReactNode }) {
@@ -63,7 +63,7 @@ export function MetricCard({
   label: string;
   value: ReactNode;
   hint?: string;
-  tone?: 'neutral' | 'accent' | 'success' | 'danger';
+  tone?: 'neutral' | 'accent' | 'success' | 'danger' | 'warning';
   className?: string;
 }) {
   const bar = {
@@ -71,6 +71,7 @@ export function MetricCard({
     accent: 'bg-accent-yellow',
     success: 'bg-accent-green',
     danger: 'bg-accent-red',
+    warning: 'bg-[#a36b00]',
   }[tone];
   return (
     <Card className={cn('relative overflow-hidden', className)}>

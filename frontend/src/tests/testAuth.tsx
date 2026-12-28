@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { AuthProvider } from '@/contexts/AuthContext';
 import type { AuthSession } from '@/services/auth';
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const testAuthSession: AuthSession = {
   user: { id: 'user-1', email: 'developer@example.test', display_name: 'Test Developer' },
   csrf_token: 'csrf-test',

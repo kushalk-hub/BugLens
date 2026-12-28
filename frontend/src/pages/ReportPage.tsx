@@ -488,8 +488,8 @@ Policy: ${report.policy_version}`;
               {report.limitations.length === 0 ? (
                 <p className="font-body text-sm text-[#555]">No limitations reported.</p>
               ) : (
-                report.limitations.map((l) => (
-                  <div key={l.slice(0, 64)} className="flex items-start gap-2 font-body text-sm text-black">
+                report.limitations.map((l, i) => (
+                  <div key={`${i}:${l}`} className="flex items-start gap-2 font-body text-sm text-black">
                     <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#e63b2e]" />
                     {l}
                   </div>
@@ -572,8 +572,8 @@ Policy: ${report.policy_version}`;
                     <span className="text-[#555] italic">No confirmed facts.</span>
                   </div>
                 ) : (
-                  report.facts.map((f) => (
-                    <div key={f.slice(0, 64)} className="flex items-start gap-2 border border-black bg-[#f5f0e8] p-2.5">
+                  report.facts.map((f, i) => (
+                    <div key={`${i}:${f}`} className="flex items-start gap-2 border border-black bg-[#f5f0e8] p-2.5">
                       <CheckCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#10b981]" />
                       <span className="leading-snug text-black">{f}</span>
                     </div>
@@ -594,8 +594,8 @@ Policy: ${report.policy_version}`;
                     <span className="text-[#555] italic">No open questions.</span>
                   </div>
                 ) : (
-                  report.unknowns.map((u) => (
-                    <div key={u.slice(0, 64)} className="flex items-start gap-2 border border-black bg-[#f5f0e8] p-2.5">
+                  report.unknowns.map((u, i) => (
+                    <div key={`${i}:${u}`} className="flex items-start gap-2 border border-black bg-[#f5f0e8] p-2.5">
                       <HelpCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#e6b800]" />
                       <span className="leading-snug text-black">{u}</span>
                     </div>
@@ -673,7 +673,7 @@ Policy: ${report.policy_version}`;
               Graphify-Labs produced no highlights for this repository.
             </p>
           ) : (
-            <pre className="max-h-72 overflow-auto border-2 border-black bg-[#faf9f5] p-3 font-mono text-[11px] leading-relaxed text-[#333] shadow-brutal-sm">
+            <pre tabIndex={0} aria-label="Evidence report context" className="max-h-72 overflow-auto border-2 border-black bg-[#faf9f5] p-3 font-mono text-[11px] leading-relaxed text-[#333] shadow-brutal-sm">
               {graphifyReport}
             </pre>
           )}
